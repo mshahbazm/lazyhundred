@@ -120,6 +120,7 @@ export const it: Messages = {
     cancelBody: 'Apri Impostazioni e scegli «Gestisci abbonamento». Mantieni Pro fino alla fine del periodo pagato, poi torni al piano gratuito. Puoi riattivare Pro su Stripe prima della scadenza. Dopo, puoi abbonarti di nuovo qui.',
     earlyAccess: 'Accesso anticipato',
     unlock: 'Sblocca con Pro',
+    hiddenJobs: 'Accedi alle offerte nascoste con Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'offerta' : 'offerte'} in accesso anticipato`,
     earlyBody: (days: number) => `Scopri chi assume e candidati fino a ${days} giorni prima di chi usa il piano gratuito.`,
     olderJobs: 'Includi offerte precedenti',

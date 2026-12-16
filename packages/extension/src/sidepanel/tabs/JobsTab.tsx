@@ -216,8 +216,8 @@ function JobList({
                 {!search?.country && <p className="m-0 text-[13px] text-muted">{t.noCountry}</p>}
                 {!!access?.count && (
                   <p className="m-0 text-[13px] text-muted">
-                    <span className="font-semibold text-accent-dark">{t.earlyCount(fmt.number(access.count) + (access.more ? '+' : ''), access.count === 1)}</span>
-                    {' '}{t.earlyBody(access.days)}
+                    <button type="button" className="block cursor-pointer font-semibold text-accent-dark hover:underline" onClick={openPro}>{t.earlyCount(fmt.number(access.count) + (access.more ? '+' : ''), access.count === 1)}</button>
+                    {t.hiddenJobs}
                   </p>
                 )}
                 {recentOnly && (

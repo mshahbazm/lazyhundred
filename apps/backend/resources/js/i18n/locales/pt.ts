@@ -121,6 +121,7 @@ export const pt: Messages = {
     cancelBody: 'Abre as Definições e escolhe «Gerir subscrição». Manténs o Pro até ao fim do período pago e depois voltas ao plano gratuito. Podes anular o cancelamento no Stripe antes do fim do período. Depois disso, podes voltar a subscrever aqui.',
     earlyAccess: 'Acesso antecipado',
     unlock: 'Desbloquear com Pro',
+    hiddenJobs: 'Acede às vagas ocultas com o Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'vaga' : 'vagas'} com acesso antecipado`,
     earlyBody: (days: number) => `Vê quem está a contratar e candidata-te até ${days} dias antes de quem usa o plano gratuito.`,
     olderJobs: 'Incluir vagas anteriores',

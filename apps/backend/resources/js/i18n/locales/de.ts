@@ -120,6 +120,7 @@ export const de: Messages = {
     cancelBody: 'Wähle in den Einstellungen „Abo verwalten“. Pro bleibt bis zum Ende des bezahlten Zeitraums aktiv. Danach nutzt du wieder das kostenlose Konto. Du kannst die Kündigung vorher in Stripe zurücknehmen. Danach kannst du Pro hier erneut abonnieren.',
     earlyAccess: 'Vorabzugang',
     unlock: 'Mit Pro freischalten',
+    hiddenJobs: 'Mit Pro siehst du verborgene Stellenangebote.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'Stelle' : 'Stellen'} im Vorabzugang`,
     earlyBody: (days: number) => `Sieh, wer einstellt, und bewirb dich bis zu ${days} Tage früher als mit dem kostenlosen Tarif.`,
     olderJobs: 'Ältere Stellen einbeziehen',

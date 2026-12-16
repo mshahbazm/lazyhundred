@@ -120,6 +120,7 @@ export const nl: Messages = {
     cancelBody: 'Open Instellingen en kies ‘Abonnement beheren’. Je houdt Pro tot het einde van de betaalde periode. Daarna ga je terug naar het gratis abonnement. Je kunt de opzegging vóór het einde van de periode ongedaan maken via Stripe. Daarna kun je hier opnieuw een abonnement nemen.',
     earlyAccess: 'Vroege toegang',
     unlock: 'Ontgrendel met Pro',
+    hiddenJobs: 'Bekijk verborgen vacatures met Pro.',
     earlyCount: (count: string, one: boolean) => `Vroege toegang tot ${count} ${one ? 'vacature' : 'vacatures'}`,
     earlyBody: (days: number) => `Bekijk wie er mensen zoekt en solliciteer tot ${days} dagen eerder dan met een gratis account.`,
     olderJobs: 'Ook oudere vacatures tonen',

@@ -120,6 +120,7 @@ export const pl: Messages = {
     cancelBody: 'Otwórz Ustawienia i wybierz „Zarządzaj subskrypcją”. Zachowasz Pro do końca opłaconego okresu, a potem wrócisz do darmowego planu. Przed końcem okresu możesz cofnąć rezygnację w Stripe. Później możesz tutaj odnowić subskrypcję.',
     earlyAccess: 'Wcześniejszy dostęp',
     unlock: 'Odblokuj z Pro',
+    hiddenJobs: 'Odblokuj ukryte oferty z Pro.',
     earlyCount: (count: string, _one: boolean) => `Wcześniejszy dostęp · ${count}`,
     earlyBody: (days: number) => `Zobacz, kto rekrutuje, i aplikuj nawet ${days} dni wcześniej niż osoby z darmowym kontem.`,
     olderJobs: 'Uwzględnij starsze oferty',

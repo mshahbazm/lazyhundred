@@ -337,7 +337,7 @@ export default function JobsPage({
             ) : (
               <>
                 {locked && (
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                  <p className="flex flex-col items-start gap-1 text-sm text-muted-foreground">
                     <Link
                       href={pageHref('/pro')}
                       title={support.earlyBody(locked.days)}
@@ -346,6 +346,7 @@ export default function JobsPage({
                       <LockKeyholeIcon aria-hidden className="size-3.5" />
                       {support.earlyCount(f.number(locked.count) + (locked.more ? '+' : ''), locked.count === 1)}
                     </Link>
+                    <span>{support.hiddenJobs}</span>
                   </p>
                 )}
                 {recentOnly && (

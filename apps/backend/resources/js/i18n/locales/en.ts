@@ -123,6 +123,7 @@ export const en = {
     cancelBody: 'Open Settings and choose Manage subscription. You’ll keep Pro until the end of the period you’ve paid for, then your account goes back to Free. To keep Pro, undo the cancellation in Stripe before the period ends. After that, you can subscribe again here.',
     earlyAccess: 'Early Access',
     unlock: 'Unlock with Pro',
+    hiddenJobs: 'Access hidden jobs with Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'job' : 'jobs'} in Early Access`,
     earlyBody: (days: number) => `See who’s hiring and apply up to ${days} days before Free members.`,
     olderJobs: 'Include older jobs',

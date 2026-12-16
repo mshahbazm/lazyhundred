@@ -3,6 +3,7 @@
 export const jobs = {
   earlyAccess: 'Early Access',
   unlock: 'Unlock with Pro',
+  hiddenJobs: 'Access hidden jobs with Pro.',
   earlyCount: (count: string, one: boolean) => `${count} ${one ? 'job' : 'jobs'} in Early Access`,
   earlyBody: (days: number) => `See employers and apply in the first ${days} days with Pro.`,
   olderJobs: 'Include older jobs',

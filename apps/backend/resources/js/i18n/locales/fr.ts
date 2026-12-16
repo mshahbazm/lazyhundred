@@ -120,6 +120,7 @@ export const fr: Messages = {
     cancelBody: 'Dans Paramètres, choisissez « Gérer l’abonnement ». Vous gardez Pro jusqu’à la fin de la période payée, puis votre compte repasse à la formule gratuite. Vous pouvez annuler la résiliation dans Stripe avant la fin de la période. Ensuite, vous pourrez vous réabonner ici.',
     earlyAccess: 'Accès anticipé',
     unlock: 'Débloquer avec Pro',
+    hiddenJobs: 'Accédez aux offres masquées avec Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'offre' : 'offres'} en accès anticipé`,
     earlyBody: (days: number) => `Découvrez qui recrute et postulez jusqu’à ${days} jours avant les membres de l’offre gratuite.`,
     olderJobs: 'Inclure les offres plus anciennes',
