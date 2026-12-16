@@ -1,5 +1,4 @@
-// The admin area's places, in sidebar order: a group of their own under the person's places
-// (nav.ts), shown only to staff (`me.isAdmin`). The shell draws them and their breadcrumbs.
+// Admin links in account menu order. The shell also uses these for breadcrumbs.
 import {
   BriefcaseBusinessIcon,
   Building2Icon,

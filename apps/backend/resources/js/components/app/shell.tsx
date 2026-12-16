@@ -322,8 +322,7 @@ function Hint({ rail, label, children }: { rail: boolean; label: string; childre
 function Sidebar({ rail }: { rail: boolean }) {
   const t = useT()
   const path = usePath()
-  const adminCurrent = adminNavItemFor(path)
-  const current = adminCurrent ? null : navItemFor(path)
+  const current = adminNavItemFor(path) ? null : navItemFor(path)
   const me = useMaybeMe()
   const home = useHome()
   return (
@@ -371,8 +370,6 @@ function Sidebar({ rail }: { rail: boolean }) {
           )
         })}
       </ul>
-
-      {me?.isAdmin && <AdminNav rail={rail} current={adminCurrent} />}
 
       <div className="mt-auto">
         {rail && (!me || me.plan === 'free') && current?.to !== '/pro' && <RailOffer />}
@@ -488,45 +485,24 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
   )
 }
 
-/** Staff's places: their own group under a rule, so they never read as part of the person's own. */
-function AdminNav({ rail, current }: { rail: boolean; current: (typeof ADMIN_NAV)[number] | null }) {
+function AdminMenuGroup() {
   const t = useT()
+  const current = adminNavItemFor(usePath())
   return (
-    <div className="space-y-1.5 border-t border-foreground/8 pt-4">
-      {!rail && (
-        <p className="flex items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground">
-          {t.admin.nav.section}
-        </p>
-      )}
-      <ul className={cn('sidebar-links flex flex-col', rail ? 'gap-1.5' : 'gap-0.5')}>
-        {ADMIN_NAV.map((item) => {
-          const label = t.admin.nav[item.label]
-          const active = item === current
-          return (
-            <li key={item.to}>
-              <Hint rail={rail} label={label}>
-                <Link
-                  href={pageHref(item.to)}
-                  aria-label={rail ? label : undefined}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'group flex h-8 items-center gap-2.5 rounded-lg text-sm text-muted-foreground transition-colors outline-none hover:bg-background/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0',
-                    rail ? RAIL_ITEM : 'px-2.5',
-                    active &&
-                      'bg-ink-panel font-medium text-primary-foreground hover:bg-ink-panel hover:text-primary-foreground',
-                  )}
-                >
-                  <item.icon />
-                  <span aria-hidden={rail} className="flex-1 truncate aria-hidden:opacity-0">
-                    {label}
-                  </span>
-                </Link>
-              </Hint>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>{t.admin.nav.section}</DropdownMenuLabel>
+      {ADMIN_NAV.map((item) => (
+        <DropdownMenuItem
+          key={item.to}
+          render={<Link href={pageHref(item.to)} />}
+          aria-current={item === current ? 'page' : undefined}
+          className="aria-[current=page]:bg-brand-soft aria-[current=page]:font-medium aria-[current=page]:text-brand-strong"
+        >
+          <item.icon />
+          {t.admin.nav[item.label]}
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuGroup>
   )
 }
 
@@ -592,6 +568,12 @@ function UserMenu({ rail }: { rail: boolean }) {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
+        {me.isAdmin && (
+          <>
+            <AdminMenuGroup />
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon />
           {t.nav.signOut}
