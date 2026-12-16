@@ -88,10 +88,14 @@ func jobLocation(job directory.Summary) string {
 	}
 	if len(job.Locations) > 0 {
 		loc := job.Locations[0]
-		city := cmp.Or(loc.AddressLocality, loc.AddressRegion)
-		country := loc.AddressCountry
+		city := strings.TrimSpace(cmp.Or(loc.AddressLocality, loc.AddressRegion))
+		country := strings.TrimSpace(loc.AddressCountry)
 		if region, err := language.ParseRegion(country); err == nil && region.IsCountry() {
 			country = cmp.Or(display.English.Regions().Name(region), country)
+		}
+		// Remote postings often repeat the country in the locality field.
+		if strings.EqualFold(city, country) || strings.EqualFold(city, loc.AddressCountry) {
+			city = ""
 		}
 		where := strings.Trim(strings.Join([]string{city, country}, ", "), ", ")
 		if where != "" {
@@ -113,7 +117,7 @@ func Job(job directory.Summary, url string) head.Head {
 		alt += " · " + place
 	}
 	return head.Head{Title: title, Description: desc, Meta: map[string]string{"og:url": url},
-		Images: imageTags("/jobs/"+job.ID.String()+"/card.png?v="+strconv.FormatInt(job.UpdatedAt.Unix(), 10), alt)}
+		Images: imageTags("/jobs/"+job.ID.String()+"/card.png?v=2-"+strconv.FormatInt(job.UpdatedAt.Unix(), 10), alt)}
 }
 
 func JobImage(job directory.Summary) ([]byte, error) {
