@@ -10,7 +10,7 @@
  * How it works, Sign up free and Sign in. On phones the bottom bar has a Sign in tab and
  * More opens the same sidebar.
  */
-import { Link, router, usePage } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -319,8 +319,6 @@ function Hint({ rail, label, children }: { rail: boolean; label: string; childre
 }
 
 function Sidebar({ rail }: { rail: boolean }) {
-  const page = usePage()
-  const inviting = page.component === 'Jobs/Index'
   const t = useT()
   const path = usePath()
   const adminCurrent = adminNavItemFor(path)
@@ -374,7 +372,7 @@ function Sidebar({ rail }: { rail: boolean }) {
       {me?.isAdmin && <AdminNav rail={rail} current={adminCurrent} />}
 
       <div className="mt-auto">
-        {!rail && !inviting && me?.plan === 'free' && current?.to !== '/pro' && (
+        {!rail && me?.plan === 'free' && current?.to !== '/pro' && (
           <div className="mb-3">
             <MascotCard mood="excited">
               <p className="px-1 text-[0.9375rem] leading-snug font-semibold text-balance">{t.support.fresh}</p>
@@ -406,7 +404,6 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
   const t = useT()
   const signIn = useSignInHref()
   const path = usePath()
-  const board = usePage().component === 'Jobs/Index'
   if (rail) {
     return (
       <div className="flex flex-col items-center gap-1.5">
@@ -423,48 +420,34 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
       </div>
     )
   }
-  const buttons = (
-    <div className="mt-3 grid gap-2">
-      <a href={signIn} className={buttonVariants({ variant: 'brand', size: 'lg' })}>
-        {t.nav.signUp}
-      </a>
-      <a
-        href={signIn}
-        className={cn(
-          buttonVariants({ variant: 'outline', size: 'lg' }),
-          'border-brand/20 text-brand-strong hover:bg-brand-wash hover:text-brand-strong',
-        )}
-      >
-        {t.nav.signIn}
-      </a>
-    </div>
-  )
-  // The board already explains matching above the results.
-  if (board)
-    return (
-      <>
-        <Link href={ABOUT_HREF} className={cn(PLACE, 'px-2.5')}>
-          <InfoIcon />
-          {t.nav.howItWorks}
-        </Link>
-        {buttons}
-      </>
-    )
-  // Avoid linking How it works to itself.
-  if (path === '/about') return buttons
   return (
     <MascotCard>
       <p className="px-1 text-[0.9375rem] leading-snug font-semibold text-balance">
         {applying ? t.nav.applyHelp : t.nav.matchHelp}
       </p>
-      <Link
-        href={ABOUT_HREF}
-        className="mt-1 inline-flex min-h-7 items-center gap-1 rounded-md text-xs font-medium text-brand-strong hover:underline focus-ring"
-      >
-        {t.nav.howItWorks}
-        <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-      </Link>
-      {buttons}
+      {path !== '/about' && (
+        <Link
+          href={ABOUT_HREF}
+          className="mt-1 inline-flex min-h-7 items-center gap-1 rounded-md text-xs font-medium text-brand-strong hover:underline focus-ring"
+        >
+          {t.nav.howItWorks}
+          <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+        </Link>
+      )}
+      <div className="mt-3 grid gap-2">
+        <a href={signIn} className={buttonVariants({ variant: 'brand', size: 'lg' })}>
+          {t.nav.signUp}
+        </a>
+        <a
+          href={signIn}
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'lg' }),
+            'border-brand/20 text-brand-strong hover:bg-brand-wash hover:text-brand-strong',
+          )}
+        >
+          {t.nav.signIn}
+        </a>
+      </div>
     </MascotCard>
   )
 }
