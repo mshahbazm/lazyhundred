@@ -612,7 +612,7 @@ export const nl: Messages = {
     pickOne: 'Kies er een',
 
     matchTitle: 'Vind vacatures die bij je cv passen',
-    matchHint: 'Upload je cv en we laten eerst de vacatures zien die het beste bij je vaardigheden en ervaring passen. Geen filters nodig.',
+    matchHint: 'Upload je cv en zie de vacatures die het best bij je passen. Geen filters nodig.',
     matchNote: 'Gratis · Alleen pdf',
     matchSignIn: 'Log gratis in voor vacatures die bij je cv passen.',
     matchReading: 'We zoeken banen die bij je ervaring passen',

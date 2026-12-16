@@ -607,7 +607,7 @@ export const en = {
     pickOne: 'Pick one',
 
     matchTitle: 'Find jobs that match your résumé',
-    matchHint: 'Upload your résumé and we’ll show you the jobs that best fit your skills and experience. No filters needed.',
+    matchHint: 'Upload your résumé and see the jobs that fit you best. No filters needed.',
     matchNote: 'Free to use · PDF only',
     matchSignIn: 'Sign in for free to match jobs to your résumé.',
     matchReading: 'Finding jobs that fit your experience',

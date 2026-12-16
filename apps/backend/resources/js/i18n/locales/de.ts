@@ -611,7 +611,7 @@ export const de: Messages = {
     pickOne: 'Bitte wählen',
 
     matchTitle: 'Finde Jobs, die zu deinem Lebenslauf passen',
-    matchHint: 'Lade deinen Lebenslauf hoch. Wir zeigen dir zuerst die Jobs, die am besten zu deinen Fähigkeiten und deiner Erfahrung passen. Ganz ohne Filter.',
+    matchHint: 'Lade deinen Lebenslauf hoch und sieh die Jobs, die am besten passen. Ohne Filter.',
     matchNote: 'Kostenlos · Nur PDF',
     matchSignIn: 'Melde dich kostenlos an, um passende Jobs zu deinem Lebenslauf zu finden.',
     matchReading: 'Wir suchen Jobs, die zu deiner Erfahrung passen',

@@ -610,7 +610,7 @@ export const es: Messages = {
     pickOne: 'Elige uno',
 
     matchTitle: 'Encuentra ofertas que encajen con tu CV',
-    matchHint: 'Sube tu CV y te mostraremos primero las ofertas que mejor encajen con tus habilidades y experiencia. Sin usar filtros.',
+    matchHint: 'Sube tu CV y mira las ofertas que mejor encajan contigo. Sin filtros.',
     matchNote: 'Gratis · Solo PDF',
     matchSignIn: 'Inicia sesión gratis para ver ofertas que encajan con tu CV.',
     matchReading: 'Buscando ofertas que encajen con tu experiencia',

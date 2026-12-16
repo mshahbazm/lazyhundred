@@ -609,7 +609,7 @@ export const pt: Messages = {
     pickOne: 'Escolhe um',
 
     matchTitle: 'Encontra ofertas que combinam com o teu CV',
-    matchHint: 'Carrega o teu CV para veres primeiro as ofertas mais adequadas às tuas competências e experiência. Sem filtros.',
+    matchHint: 'Carrega o teu CV e vê as ofertas que melhor se ajustam a ti. Sem filtros.',
     matchNote: 'Grátis · Apenas PDF',
     matchSignIn: 'Inicia sessão grátis para veres ofertas adequadas ao teu CV.',
     matchReading: 'A procurar ofertas adequadas à tua experiência',
