@@ -1,6 +1,8 @@
 import { Link, usePage } from '@inertiajs/react'
 import {
+  ArrowDownIcon,
   ArrowRightIcon,
+  ArrowUpRightIcon,
   ArrowUpIcon,
   CheckIcon,
   FilePenLineIcon,
@@ -11,8 +13,13 @@ import {
   MinusIcon,
   PlusIcon,
   PlugIcon,
+  PuzzleIcon,
+  RotateCcwIcon,
+  WandSparklesIcon,
+  type LucideIcon,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { ChromeIcon, FirefoxIcon, GitHubIcon } from '@/components/app/brand-icons'
 import { CopyButton } from '@/components/app/copy-block'
 import { ManageBilling } from '@/components/app/manage-billing'
 import { LogoMark, Mascot } from '@/components/app/logo'
@@ -41,17 +48,46 @@ type Props = {
 }
 
 export default function Support(props: Props) {
+  const { support: t, mcp, nav } = useT()
   return (
     <>
-      <section id="plans" className="relative isolate scroll-mt-14 pt-6 pb-9 sm:pt-9 md:scroll-mt-0 lg:pb-13">
+      <section className="relative isolate py-10 sm:py-16 lg:py-20">
         <div className="@container mx-auto max-w-5xl px-4 sm:px-8">
           <HeroBackdrop />
           <Plans {...props} />
         </div>
       </section>
-      <div className="@container mx-auto max-w-5xl space-y-20 px-4 pt-11 pb-16 sm:px-8 sm:pb-19 lg:space-y-28 lg:pt-15">
-        <Examples />
+      <div className="@container mx-auto grid max-w-5xl gap-24 px-4 py-24 sm:px-8 sm:gap-32 sm:py-32 lg:gap-36 lg:py-36">
+        <Feature
+          icon={FilePenLineIcon}
+          label={nav.howItWorks}
+          title={t.lead}
+          body={t.story}
+          action={<FeatureLink to="/cvs">{t.tryCv}</FeatureLink>}
+        >
+          <ResumePreview />
+        </Feature>
+        <Feature
+          reverse
+          icon={PlugIcon}
+          label={t.integration}
+          title={t.mcpTitle}
+          body={t.mcpBody}
+          action={<FeatureLink to="/mcp">{mcp.setup}</FeatureLink>}
+        >
+          <McpPreview />
+        </Feature>
         <Comparison {...props} />
+        <Feature
+          icon={PuzzleIcon}
+          label={t.extensions}
+          title={t.extensionTitle}
+          body={t.extensionBody}
+          action={<BrowserReleases />}
+        >
+          <AutofillPreview />
+        </Feature>
+        <OpenSource />
         <Questions {...props} />
       </div>
     </>
@@ -94,7 +130,7 @@ function Plans(props: Props) {
     t.letters(props.proLimits.dailyLetters),
   ]
   return (
-    <div className="grid grid-cols-1 items-center gap-7 pt-2 @sm:pt-5 @2xl:grid-cols-[1fr_45%] @2xl:gap-8 @2xl:pt-10 @3xl:gap-x-12 @4xl:gap-x-16">
+    <div className="grid grid-cols-1 items-center gap-7 @2xl:grid-cols-[1fr_45%] @2xl:gap-8 @3xl:gap-x-12 @4xl:gap-x-16">
       <div className="text-center @2xl:self-end @2xl:text-left">
         <div className="mb-5 flex items-center justify-center gap-3 text-lg font-semibold tracking-tight @2xl:mb-7 @2xl:justify-start">
           <Mascot mood="excited" className="size-8 @3xl:size-10" />
@@ -107,15 +143,27 @@ function Plans(props: Props) {
         </h1>
         <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">{t.intro}</p>
       </div>
-      <ul className="mx-auto grid gap-3.5 text-[0.9375rem] @2xl:mx-0 @2xl:self-start @4xl:text-base">
-        {benefits.map((benefit) => (
-          <li key={benefit} className="flex items-start gap-2.5">
-            <CheckIcon className="mt-0.5 size-5 shrink-0 text-black" strokeWidth={2.5} aria-hidden="true" />
-            {benefit}
-          </li>
-        ))}
-      </ul>
-      <div className="mx-auto w-full min-w-0 max-w-md rounded-2xl border bg-card p-4 shadow-card @xs:p-5 @sm:p-7 @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:p-5 @3xl:p-7 @4xl:p-8">
+      <div className="mx-auto @2xl:mx-0 @2xl:self-start">
+        <ul className="grid gap-3.5 text-[0.9375rem] @4xl:text-base">
+          {benefits.map((benefit) => (
+            <li key={benefit} className="flex items-start gap-2.5">
+              <CheckIcon className="mt-0.5 size-5 shrink-0 text-brand" strokeWidth={2.5} aria-hidden="true" />
+              {benefit}
+            </li>
+          ))}
+        </ul>
+        <a
+          href="#comparison"
+          className="mt-6 inline-flex items-center gap-2 rounded text-sm font-semibold text-brand-strong underline-offset-4 hover:underline focus-ring"
+        >
+          {t.compare}
+          <ArrowDownIcon className="size-4" aria-hidden="true" />
+        </a>
+      </div>
+      <div
+        id="plans"
+        className="mx-auto w-full min-w-0 max-w-md scroll-mt-20 rounded-2xl border bg-card @2xl:scroll-mt-[50vh] p-4 shadow-card @xs:p-5 @sm:p-7 @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:p-5 @3xl:p-7 @4xl:p-8"
+      >
         <Pricing {...props} />
       </div>
     </div>
@@ -193,10 +241,10 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
         {options.map(({ plan, cost }) => (
           <label
             key={plan}
-            className="flex cursor-pointer items-center gap-2 rounded-xl border border-input px-2 py-3.5 transition-colors hover:border-foreground/50 has-checked:border-foreground has-checked:bg-muted/50 has-checked:ring-1 has-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-foreground @xs:px-3 @sm:gap-3 @sm:px-4"
+            className="flex cursor-pointer items-center gap-2 rounded-xl border border-input px-2 py-3.5 transition-colors hover:border-foreground/50 has-checked:border-brand has-checked:bg-brand-wash has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-foreground @xs:px-3 @sm:gap-3 @sm:px-4"
           >
             <input
-              className="size-4 shrink-0 cursor-pointer accent-foreground"
+              className="size-4 shrink-0 cursor-pointer accent-brand"
               type="radio"
               name="plan"
               value={plan}
@@ -258,67 +306,63 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
   )
 }
 
-function Examples() {
-  const { support: t, mcp, nav } = useT()
+function FeatureLink({ to, children }: { to: '/cvs' | '/mcp'; children: ReactNode }) {
   return (
-    <div className="space-y-16 @2xl:space-y-24">
-      <Example label={nav.howItWorks} title={t.lead} body={t.story} link={t.tryCv} to="/cvs">
-        <ResumePreview />
-      </Example>
-      <Example label={t.integration} title={t.mcpTitle} body={t.mcpBody} link={mcp.setup} to="/mcp">
-        <McpPreview />
-      </Example>
-    </div>
+    <Link
+      href={pageHref(to)}
+      className="group/button inline-flex items-center gap-2 rounded font-semibold text-brand-strong underline-offset-4 hover:underline focus-ring"
+    >
+      {children}
+      <ArrowRightIcon
+        className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover/button:translate-x-1"
+        aria-hidden="true"
+      />
+    </Link>
   )
 }
 
-function Example({
+function Feature({
+  icon: Icon,
   label,
   title,
   body,
-  link,
-  to,
+  action,
+  reverse,
   children,
 }: {
+  icon: LucideIcon
   label: string
   title: string
   body: string
-  link: string
-  to: '/cvs' | '/mcp'
+  action: ReactNode
+  reverse?: boolean
   children: ReactNode
 }) {
-  const ai = to === '/mcp'
-  const Icon = ai ? PlugIcon : FilePenLineIcon
   return (
-    <section className="grid items-center gap-7 @2xl:grid-cols-[1fr_45%] @2xl:gap-8 @3xl:gap-12 @4xl:gap-16">
+    <section className="grid min-w-0 items-center gap-9 @2xl:grid-cols-2 @3xl:gap-12 @4xl:gap-16">
       <div className="min-w-0">
-        <div className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-brand-strong">
           <Icon className="size-4.5" aria-hidden="true" />
           {label}
         </div>
-        <h2 className="text-[clamp(1.5rem,8.5cqw,1.875rem)] leading-[1.16] font-semibold tracking-[-0.035em] @4xl:text-[2.125rem]">
+        <h2 className="text-[clamp(1.625rem,8.5cqw,1.875rem)] leading-[1.16] font-semibold tracking-[-0.035em] @4xl:text-4xl">
           {title}
         </h2>
         <p className="mt-4 leading-relaxed text-muted-foreground">{body}</p>
-        <Link
-          href={pageHref(to)}
-          className={
-            ai
-              ? 'group/button mt-5 inline-flex items-center gap-2 rounded py-1 text-[0.9375rem] font-semibold text-black underline-offset-4 hover:underline focus-ring'
-              : cn(
-                  buttonVariants(),
-                  'mt-6 h-auto gap-2 bg-black px-4 py-3 text-center font-semibold whitespace-normal hover:bg-black/80',
-                )
-          }
-        >
-          {link}
-          <ArrowRightIcon
-            className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover/button:translate-x-1"
-            aria-hidden="true"
-          />
-        </Link>
+        <div className="mt-6">{action}</div>
       </div>
-      <div className="mx-auto w-full min-w-0 max-w-[24rem]">{children}</div>
+      <div
+        className={cn(
+          'relative isolate grid min-w-0 place-items-center overflow-hidden rounded-3xl bg-brand-wash px-3 py-9 @sm:px-6 @4xl:py-12',
+          reverse && '@2xl:order-first',
+        )}
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 opacity-15 [background-image:radial-gradient(var(--brand)_1px,transparent_1px)] [background-size:16px_16px]"
+        />
+        <div className="w-full min-w-0 max-w-[23rem]">{children}</div>
+      </div>
     </section>
   )
 }
@@ -331,12 +375,16 @@ function ResumePreview() {
   ]
   return (
     <Tabs defaultValue={0} className="items-center gap-6">
-      <TabsList activateOnFocus aria-label={t.example} className="h-auto! max-w-full rounded-full bg-band p-1">
+      <TabsList
+        activateOnFocus
+        aria-label={t.example}
+        className="h-auto! max-w-full rounded-full bg-card p-1 shadow-card ring-1 ring-border"
+      >
         {roles.map(({ name, icon: Icon }, index) => (
           <TabsTrigger
             key={name}
             value={index}
-            className="h-auto flex-initial rounded-full px-3 py-2 text-[0.8125rem] font-semibold whitespace-normal text-foreground/75 data-active:bg-card data-active:text-black @3xl:px-4"
+            className="h-auto flex-initial rounded-full px-3 py-2 text-[0.8125rem] font-semibold whitespace-normal text-foreground/75 data-active:bg-brand data-active:text-brand-foreground @3xl:px-4"
           >
             <Icon className="hidden @xs:block" aria-hidden="true" />
             {name}
@@ -437,10 +485,24 @@ function McpPreview() {
   )
 }
 
+function PricingLink() {
+  const { support: t } = useT()
+  const me = useMaybeMe()
+  if (me && me.plan !== 'free') return null
+  return (
+    <a
+      href="#plans"
+      className="inline-flex items-center gap-1.5 justify-self-start rounded text-[0.9375rem] font-semibold text-brand-strong underline-offset-4 hover:underline focus-ring"
+    >
+      {t.seePlans}
+      <ArrowUpIcon className="size-4" aria-hidden="true" />
+    </a>
+  )
+}
+
 function Comparison({ freeHours, freeLimits, proLimits }: Props) {
   const { support: t, settings, mcp } = useT()
   const { locale } = useLocale()
-  const me = useMaybeMe()
   const included = <CheckIcon className="mx-auto size-5" aria-label={settings.included} />
   const excluded = <MinusIcon className="mx-auto size-5 text-muted-foreground" aria-label={settings.notIncluded} />
   const rows = [
@@ -452,24 +514,16 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
     [settings.features.queue, freeLimits.dailyQueue, proLimits.dailyQueue],
     [mcp.searches, freeLimits.mcpReads.searchesPerDay, proLimits.mcpReads.searchesPerDay],
     [mcp.views, freeLimits.mcpReads.jobViewsPerDay, proLimits.mcpReads.jobViewsPerDay],
-    [t.autofill, included, included],
+    [t.autofill, included, included, t.soon],
   ] as const
 
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="comparison" className="text-3xl font-semibold tracking-tight @4xl:text-4xl">
+        <h2 id="comparison" className="scroll-mt-20 text-3xl font-semibold tracking-tight @4xl:text-4xl">
           {t.compare}
         </h2>
-        {(!me || me.plan === 'free') && (
-          <a
-            href="#plans"
-            className="inline-flex items-center gap-1.5 rounded text-[0.9375rem] font-semibold underline-offset-4 hover:underline focus-ring"
-          >
-            {t.seePlans}
-            <ArrowUpIcon className="size-4" aria-hidden="true" />
-          </a>
-        )}
+        <PricingLink />
       </div>
       <table
         aria-labelledby="comparison"
@@ -487,10 +541,11 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(([feature, free, pro]) => (
+          {rows.map(([feature, free, pro, note]) => (
             <tr key={feature} className="group odd:bg-muted/70">
               <th scope="row" className="rounded-l-xl py-4 pr-3 pl-2 text-left font-medium @sm:pl-4">
                 {feature}
+                {note && <span className="block text-xs text-brand-strong">{note}</span>}
               </th>
               <td className="px-1 py-4 text-muted-foreground">{free === 0 ? excluded : free}</td>
               <td className="bg-brand-soft/60 px-1 py-4 font-semibold text-brand-strong group-odd:bg-brand-soft group-last:rounded-b-xl">
@@ -500,6 +555,126 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
           ))}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+function BrowserReleases() {
+  const { support: t } = useT()
+  return (
+    <ul className="flex flex-wrap gap-x-7 gap-y-4">
+      {[
+        { name: t.chrome, icon: ChromeIcon },
+        { name: t.firefox, icon: FirefoxIcon },
+      ].map(({ name, icon: Icon }) => (
+        <li key={name} className="flex items-center gap-2.5">
+          <Icon />
+          <div className="text-sm font-semibold">
+            {name}
+            <span className="block text-xs font-medium text-muted-foreground">{t.soon}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function AutofillPreview() {
+  const { support: t, settings, common } = useT()
+  const [filled, setFilled] = useState(false)
+  const Icon = filled ? RotateCcwIcon : WandSparklesIcon
+  return (
+    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border">
+      <div className="flex items-center gap-1.5 border-b bg-muted px-4 py-3">
+        <div className="size-2 rounded-full bg-input" />
+        <div className="size-2 rounded-full bg-input" />
+        <div className="size-2 rounded-full bg-input" />
+        <h3 className="mx-2 flex-1 text-center text-xs font-semibold">{t.exampleForm}</h3>
+        <LogoMark className="size-5" />
+      </div>
+      <div className="p-4 @sm:p-6">
+        <dl className="grid gap-3" aria-live="polite" aria-atomic="true">
+          {[
+            [settings.name, t.exampleName],
+            [settings.email, t.exampleEmail],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="mb-1.5 text-xs font-medium">{label}</dt>
+              <dd
+                className={cn(
+                  'flex min-h-10 items-center justify-between gap-1 rounded-lg border px-3 text-sm [overflow-wrap:anywhere] motion-safe:transition-colors',
+                  filled && 'border-brand/30 bg-brand-wash',
+                )}
+              >
+                {filled && (
+                  <>
+                    {value}
+                    <CheckIcon className="size-4 shrink-0 text-success" aria-hidden="true" />
+                  </>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Button
+          type="button"
+          variant={filled ? 'secondary' : 'brand'}
+          className="mt-5 h-auto min-h-10 w-full py-2 whitespace-normal"
+          onClick={() => setFilled(!filled)}
+        >
+          <Icon aria-hidden="true" />
+          {filled ? common.clear : t.fillExample}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function OpenSource() {
+  const { support: t } = useT()
+  return (
+    <section className="relative isolate grid min-w-0 items-center overflow-hidden rounded-3xl bg-ink-panel px-6 py-10 text-primary-foreground @sm:p-12 @2xl:grid-cols-[3fr_2fr] @4xl:p-16">
+      <div>
+        <h2 className="text-3xl font-semibold tracking-tight @4xl:text-4xl">{t.openSource}</h2>
+        <p className="mt-4 leading-relaxed text-primary-foreground/80">{t.sourceBody}</p>
+        <a
+          href="https://github.com/mshahbazm/lazyhundred"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            buttonVariants({ variant: 'outline' }),
+            'mt-7 h-auto gap-2.5 px-4 py-3 font-semibold whitespace-normal text-foreground focus-visible:ring-brand-foreground',
+          )}
+        >
+          <GitHubIcon />
+          {t.github}
+          <ArrowUpRightIcon aria-hidden="true" />
+        </a>
+      </div>
+      <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 hidden w-2/5 place-items-center @2xl:grid">
+        <svg
+          viewBox="0 0 360 320"
+          className="absolute w-full text-brand"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M0 160H360 M12 160c70 0 42-96 112-96h236 M54 160c70 0 42 96 112 96h194" />
+          <path d="M200 64c70 0 42 96 112 96 M224 256c70 0 42-96 112-96" />
+          {[
+            [32, 160],
+            [118, 64],
+            [200, 64],
+            [304, 64],
+            [154, 256],
+            [222, 256],
+            [312, 160],
+          ].map(([cx, cy]) => (
+            <circle key={cx} cx={cx} cy={cy} r="7" fill="var(--ink-panel)" stroke="var(--brand-soft)" />
+          ))}
+        </svg>
+        <Mascot mood="love" className="size-20 -rotate-6 @4xl:size-26" />
+      </div>
     </section>
   )
 }
@@ -516,15 +691,12 @@ function Questions({ guestHours, freeHours, weekly, monthly }: Props) {
     [t.cancel, t.cancelBody],
   ]
   return (
-    <section>
-      <h2 className="text-3xl font-semibold tracking-tight @4xl:text-4xl">{t.questions}</h2>
-      <div className="mt-6 space-y-2.5 @sm:mt-8">
+    <section className="grid min-w-0 gap-7 @2xl:grid-cols-[1fr_2fr] @2xl:grid-rows-[auto_1fr] @2xl:items-start @2xl:gap-x-12 @2xl:gap-y-5">
+      <h2 className="text-3xl font-semibold tracking-tight @2xl:pt-5 @4xl:text-4xl">{t.questions}</h2>
+      <div className="divide-y border-y @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1">
         {questions.map(([title, body]) => (
-          <details
-            key={title}
-            className="group rounded-2xl bg-muted px-4 transition-colors open:bg-brand-wash @sm:px-6"
-          >
-            <summary className="flex list-none items-center justify-between gap-4 rounded py-4 font-medium focus-ring @sm:py-6 @sm:text-lg [&::-webkit-details-marker]:hidden">
+          <details key={title} className="group">
+            <summary className="flex list-none items-center justify-between gap-4 rounded py-5 font-semibold hover:text-brand-strong focus-ring group-open:text-brand-strong @sm:text-lg [&::-webkit-details-marker]:hidden">
               {title}
               <PlusIcon aria-hidden="true" className="size-5 shrink-0 group-open:hidden" />
               <MinusIcon aria-hidden="true" className="hidden size-5 shrink-0 group-open:block" />
@@ -533,6 +705,7 @@ function Questions({ guestHours, freeHours, weekly, monthly }: Props) {
           </details>
         ))}
       </div>
+      <PricingLink />
     </section>
   )
 }
