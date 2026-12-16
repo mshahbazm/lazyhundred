@@ -72,9 +72,6 @@ func searchKey(key string) bool {
 func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Response {
 	props := inertia.Props{
 		"delayHours": int(reader.Delay().Hours()),
-		"earlyAccess": inertia.Lazy(func(ctx context.Context) (*directory.EarlyAccess, error) {
-			return directory.Preview(ctx, reader, q), nil
-		}),
 		// Filter and scroll requests only need jobs. Skip the extra profile read on those visits.
 		"savedSearch": inertia.Lazy(func(ctx context.Context) (map[string]any, error) {
 			if reader.Guest {

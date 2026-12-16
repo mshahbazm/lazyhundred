@@ -1,7 +1,7 @@
 // Package directory is the job directory, read side: the list with its
 // filters and orders, the newer-jobs count, one job with
 // its company, and reports. Signed-in readers on /v1; guests too on the
-// public job board (GuestReader: Early Access previews, time-limited, their
+// public job board (GuestReader: a 72-hour delay, time-limited, their
 // searches capped at GuestMax and shared from a cache). Jobs aren't personal,
 // so nothing is scoped by person except reports, saved and dismissed jobs,
 // and the free plan's delay.
@@ -353,7 +353,7 @@ func CountNewer(ctx context.Context, r Reader, f Filters) (Newer, error) {
 	if err != nil {
 		return out, err
 	}
-	cs := newerConditions(r, f)
+	cs := append(matching(r, f, false), cond(mainT.postedAt()+" > ?", r.cutoff()))
 	out.Count, err = where(mainT.from(), cs).Count(ctx)
 	return out, err
 }
