@@ -123,7 +123,6 @@ export const pl: Messages = {
     hiddenJobs: 'Odblokuj ukryte oferty z Pro.',
     earlyCount: (count: string, _one: boolean) => `Wcześniejszy dostęp · ${count}`,
     earlyBody: (days: number) => `Zobacz, kto rekrutuje, i aplikuj nawet ${days} dni wcześniej niż osoby z darmowym kontem.`,
-    olderJobs: 'Uwzględnij starsze oferty',
     opportunity: 'Nowa oferta',
     seePlans: 'Zobacz ceny Pro',
     fresh: 'Uzyskaj wcześniejszy dostęp do ofert',

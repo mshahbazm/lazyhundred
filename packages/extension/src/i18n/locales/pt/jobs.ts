@@ -6,7 +6,6 @@ export const jobs: tLocale['jobs'] = {
   hiddenJobs: 'Acede às vagas ocultas com o Pro.',
   earlyCount: (count: string, one: boolean) => `${count} ${one ? 'vaga' : 'vagas'} com acesso antecipado`,
   earlyBody: (days: number) => `Estas vagas são exclusivas para membros Pro nos primeiros ${days} dias.`,
-  olderJobs: 'Incluir vagas anteriores',
   opportunity: 'Nova vaga',
   title: 'Vagas',
   find: "Procurar ofertas",

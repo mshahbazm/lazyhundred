@@ -123,7 +123,6 @@ export const nl: Messages = {
     hiddenJobs: 'Bekijk verborgen vacatures met Pro.',
     earlyCount: (count: string, one: boolean) => `Vroege toegang tot ${count} ${one ? 'vacature' : 'vacatures'}`,
     earlyBody: (days: number) => `Bekijk wie er mensen zoekt en solliciteer tot ${days} dagen eerder dan met een gratis account.`,
-    olderJobs: 'Ook oudere vacatures tonen',
     opportunity: 'Nieuwe vacature',
     seePlans: 'Bekijk Pro-prijzen',
     fresh: 'Bekijk nieuwe vacatures eerder',

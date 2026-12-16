@@ -125,7 +125,6 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
   const shown = feed && feed.key === key ? feed : null
   return {
     feed: shown,
-    delayDays: (plan?.limits.jobDelayHours ?? 0) / 24,
     state,
     loadingMore,
     loadMore,

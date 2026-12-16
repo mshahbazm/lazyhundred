@@ -223,7 +223,6 @@ export default function JobsPage({
   const chips = activeChips(search, t, f, employer?.name)
   // Saved jobs need an account: a guest gets the list alone.
   const me = useMaybeMe()
-  const recentOnly = !!address.postedWithinDays && address.postedWithinDays * 24 <= delayHours
   const locked = jobs.earlyAccess
 
   const personalized = !!me && matchSetup === ''
@@ -348,11 +347,6 @@ export default function JobsPage({
                     </Link>
                     <span>{support.hiddenJobs}</span>
                   </p>
-                )}
-                {recentOnly && (
-                  <Button variant="outline" onClick={() => set({ postedWithinDays: undefined })}>
-                    {support.olderJobs}
-                  </Button>
                 )}
                 <JobList
                   jobs={jobs}

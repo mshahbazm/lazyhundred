@@ -123,7 +123,6 @@ export const it: Messages = {
     hiddenJobs: 'Accedi alle offerte nascoste con Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'offerta' : 'offerte'} in accesso anticipato`,
     earlyBody: (days: number) => `Scopri chi assume e candidati fino a ${days} giorni prima di chi usa il piano gratuito.`,
-    olderJobs: 'Includi offerte precedenti',
     opportunity: 'Nuova offerta',
     seePlans: 'Vedi i prezzi di Pro',
     fresh: 'Scopri le nuove offerte in anteprima',

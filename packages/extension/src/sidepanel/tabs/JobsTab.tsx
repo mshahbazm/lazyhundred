@@ -124,7 +124,6 @@ function JobList({
   const chips = activeChips(search, prefs, t, fmt)
   const access = jobs.feed?.earlyAccess
   const rows = jobs.feed?.items ?? []
-  const recentOnly = prefs.postedWithinDays != null && prefs.postedWithinDays <= jobs.delayDays
   const isDefault = JSON.stringify(normalizeJobFilters(prefs)) === JSON.stringify(defaultJobFilters())
 
   return (
@@ -219,11 +218,6 @@ function JobList({
                     <button type="button" className="block cursor-pointer font-semibold text-accent-dark hover:underline" onClick={openPro}>{t.earlyCount(fmt.number(access.count) + (access.more ? '+' : ''), access.count === 1)}</button>
                     {t.hiddenJobs}
                   </p>
-                )}
-                {recentOnly && (
-                  <Button variant="ghost" size="sm" onClick={() => setPrefs({ ...prefs, postedWithinDays: null })}>
-                    {t.olderJobs}
-                  </Button>
                 )}
                 {rows.length ? (
                   <div className="shrink-0 divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">

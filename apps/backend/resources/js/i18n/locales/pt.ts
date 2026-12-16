@@ -124,7 +124,6 @@ export const pt: Messages = {
     hiddenJobs: 'Acede às vagas ocultas com o Pro.',
     earlyCount: (count: string, one: boolean) => `${count} ${one ? 'vaga' : 'vagas'} com acesso antecipado`,
     earlyBody: (days: number) => `Vê quem está a contratar e candidata-te até ${days} dias antes de quem usa o plano gratuito.`,
-    olderJobs: 'Incluir vagas anteriores',
     opportunity: 'Nova vaga',
     seePlans: 'Ver preços Pro',
     fresh: 'Vê as novas vagas mais cedo',
