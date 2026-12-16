@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/react'
-import { UploadIcon, XIcon } from 'lucide-react'
+import { Link, usePage } from '@inertiajs/react'
+import { ArrowUpRightIcon, UploadIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cvFileProblem, readingMood, useCvUpload } from '@/components/app/cv'
 import { Mascot } from '@/components/app/logo'
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useT } from '@/i18n'
 import { errorMessage } from '@/lib/actions'
-import { useMaybeMe } from '@/lib/me'
+import { pageHref, useMaybeMe } from '@/lib/me'
 import { useReloadWhile } from '@/lib/reload'
 import type { ReadingStatus } from '@/types/account'
 
@@ -19,11 +19,13 @@ export type MatchSetup = '' | 'first' | 'upload' | ReadingStatus
 /** Keep the file here, outside the per-account prompt, across the guest → signed-in transition. */
 export function MatchPrompt({
   state,
+  earlyDays,
   providers,
   forYou,
   onReady,
 }: {
   state: MatchSetup
+  earlyDays: number
   providers: SignInProvider[]
   forYou: boolean
   onReady: () => void
@@ -43,10 +45,11 @@ export function MatchPrompt({
 
   return (
     <>
-      {(!me || state) && (
+      {(!me || state || earlyDays > 0) && (
         <Invitation
           key={me?.id ?? 'guest'}
           state={me ? state : 'first'}
+          earlyDays={earlyDays}
           slow={slow}
           busy={upload.isPending}
           pick={async (pdf) => {
@@ -87,11 +90,13 @@ export function MatchPrompt({
 
 function Invitation({
   state,
+  earlyDays,
   slow,
   busy,
   pick,
 }: {
   state: MatchSetup
+  earlyDays: number
   slow: boolean
   busy: boolean
   pick: (file: File) => Promise<void>
@@ -127,9 +132,10 @@ function Invitation({
     }
   }
 
-  if (!state || hidden) return null
+  if (hidden) return null
   const reading = state === 'learning' || state === 'pending'
   const retry = state === 'failed' || state === 'done'
+  const early = earlyDays > 0 && !reading && !retry
   const mood = busy ? 'thinking' : problem || retry ? 'concerned' : reading ? readingMood(state, slow) : 'wink'
   const message = reading
     ? state === 'pending'
@@ -139,7 +145,9 @@ function Invitation({
         : t.cvs.readLearning
     : retry
       ? t.profile.matchRetry
-      : t.profile.matchHint
+      : early
+        ? t.support.earlyBody(earlyDays)
+        : t.profile.matchHint
 
   return (
     <section className="@container relative rounded-2xl border border-brand/20 bg-brand-wash">
@@ -156,36 +164,46 @@ function Invitation({
         <Mascot mood={mood} className="size-7 justify-self-center @2xl:size-10" />
         <div role="status" className="contents @2xl:block">
           <h2 className="pr-5 text-[1.0625rem] leading-snug tracking-tight @2xl:pr-0 @2xl:text-[1.1875rem]">
-            {reading ? t.profile.matchReading : t.profile.matchTitle}
+            {reading ? t.profile.matchReading : early ? t.support.fresh : t.profile.matchTitle}
           </h2>
           <p className="col-span-full max-w-[52ch] text-sm leading-relaxed text-muted-foreground @2xl:mt-1">
             {message}
           </p>
         </div>
         {!reading && (
-          <>
-            <input
-              ref={input}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const pdf = e.target.files?.[0]
-                e.target.value = ''
-                if (pdf) void choose(pdf)
-              }}
-            />
-            <Button
-              variant="brand"
-              size="lg"
-              className="col-span-full mt-1 h-10 justify-self-start px-4 @2xl:col-auto @2xl:mt-0"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              {busy ? <Spinner /> : <UploadIcon />}
-              {retry ? t.profile.startCvUpload : t.profile.matchAction}
-            </Button>
-          </>
+          <div className="col-span-full mt-1 flex flex-wrap items-center gap-2 @2xl:col-auto @2xl:mt-0 @2xl:flex-col">
+            {early && (
+              <Button variant="brand" size="lg" className="h-10 px-4" nativeButton={false} render={<Link href={pageHref('/pro')} />}>
+                {t.support.unlock}
+                <ArrowUpRightIcon aria-hidden="true" />
+              </Button>
+            )}
+            {state && (
+              <>
+                <input
+                  ref={input}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const pdf = e.target.files?.[0]
+                    e.target.value = ''
+                    if (pdf) void choose(pdf)
+                  }}
+                />
+                <Button
+                  variant={early ? 'link' : 'brand'}
+                  size={early ? 'sm' : 'lg'}
+                  className={early ? 'text-brand-strong' : 'h-10 px-4'}
+                  disabled={busy}
+                  onClick={() => input.current?.click()}
+                >
+                  {busy ? <Spinner /> : <UploadIcon />}
+                  {early || retry ? t.profile.startCvUpload : t.profile.matchAction}
+                </Button>
+              </>
+            )}
+          </div>
         )}
         {problem && (
           <p role="alert" className="col-span-full text-sm text-destructive">

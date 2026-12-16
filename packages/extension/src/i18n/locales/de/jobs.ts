@@ -1,6 +1,12 @@
 import type { tLocale } from '../en'
 
 export const jobs: tLocale['jobs'] = {
+  earlyAccess: 'Vorabzugang',
+  unlock: 'Mit Pro freischalten',
+  earlyCount: (count: string, one: boolean) => `${count} ${one ? 'Stelle' : 'Stellen'} im Vorabzugang`,
+  earlyBody: (days: number) => `In den ersten ${days} Tagen sind diese Stellen Pro-Mitgliedern vorbehalten.`,
+  olderJobs: 'Ältere Stellen einbeziehen',
+  opportunity: 'Neue Stelle',
   title: 'Jobs',
   find: "Jobs finden",
   search: "Jobs suchen",

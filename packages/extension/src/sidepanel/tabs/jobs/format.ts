@@ -52,6 +52,11 @@ export function useFormat() {
       const range = s.min != null && s.max != null && s.min !== s.max ? `${fmt(s.min)}–${fmt(s.max)}` : fmt((s.max ?? s.min)!)
       return s.unit ? `${range}${t.per[s.unit]}` : range
     },
+    age: (hours: number) => {
+      if (hours < 1) return t.posted.today
+      const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+      return hours < 24 ? relative.format(-hours, 'hour') : relative.format(-Math.floor(hours / 24), 'day')
+    },
     posted: (iso: string) => {
       const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
       if (!Number.isFinite(days)) return ''

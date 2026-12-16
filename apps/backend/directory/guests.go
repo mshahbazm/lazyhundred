@@ -17,7 +17,7 @@ const (
 
 // BoardPage keeps the underlying directory cursors private for guests.
 type BoardPage struct {
-	Page[Summary]
+	SearchPage
 	Cursor        string
 	SignInForMore bool
 }
@@ -29,7 +29,7 @@ func BoardList(ctx context.Context, r Reader, q Query) (BoardPage, error) {
 	q.Limit = boardPageSize
 	if !r.Guest {
 		result, err := List(ctx, r, q)
-		return BoardPage{Page: result, Cursor: q.Cursor}, err
+		return BoardPage{SearchPage: result, Cursor: q.Cursor}, err
 	}
 	page, _ := strconv.Atoi(q.Cursor)
 	if page < 2 || page > GuestMax/boardPageSize {
@@ -44,7 +44,7 @@ func BoardList(ctx context.Context, r Reader, q Query) (BoardPage, error) {
 	if err != nil {
 		return BoardPage{}, err
 	}
-	out := BoardPage{Page: result, Cursor: q.Cursor}
+	out := BoardPage{SearchPage: result, Cursor: q.Cursor}
 	if result.Next != nil {
 		if page*boardPageSize >= GuestMax {
 			out.Next, out.SignInForMore = nil, true
@@ -56,33 +56,35 @@ func BoardList(ctx context.Context, r Reader, q Query) (BoardPage, error) {
 	return out, nil
 }
 
-func guestPage(ctx context.Context, r Reader, q Query, page int) (_ Page[Summary], err error) {
+func guestPage(ctx context.Context, r Reader, q Query, page int) (_ SearchPage, err error) {
 	ctx, done := r.boundFor(ctx, listTimeout(q))
 	defer done(&err)
-	if q.Sort == Relevance {
-		q.Cursor = relevancePrefix + strconv.Itoa((page-1)*boardPageSize)
-		return List(ctx, r, q)
-	}
 	// Walking the cached keys keeps a pasted page number bounded even on a cold
 	// server. A normal scroll reads one more page, with just one lookahead row.
 	q.Cursor = ""
 	key := q.key()
+	cache := guestPages
+	if q.Sort == Relevance {
+		cache = guestRelevantPages
+	}
 	for n := 1; ; n++ {
 		query := q
-		result, err := guestPages.get(ctx, key+"|"+query.Cursor, func(ctx context.Context) (Page[Summary], error) {
+		result, err := cache.get(ctx, key+"|"+query.Cursor, func(ctx context.Context) (SearchPage, error) {
 			return List(ctx, r, query)
 		})
 		if err != nil || n == page {
 			return result, err
 		}
 		if result.Next == nil {
-			return Page[Summary]{}, nil
+			return SearchPage{}, nil
 		}
 		q.Cursor = *result.Next
 	}
 }
 
-var guestPages = newSharedCache[Page[Summary]](guestListFor, guestTimeout, 600)
+var guestPages = newSharedCache[SearchPage](guestListFor, guestTimeout, 600)
+
+var guestRelevantPages = newSharedCache[SearchPage](guestListFor, guestRelevanceTimeout, 300)
 
 // Relevance already ranks a bounded set of IDs. Keep just that order across
 // pages, fetching the summaries only for the requested slice. Don't cache

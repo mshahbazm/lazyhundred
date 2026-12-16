@@ -2,9 +2,9 @@
 // lib/jobQuery.ts), more pages on demand, and the saved jobs.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { JobSummary, SavedJob } from '@lazyhundred/shared'
+import type { SavedJob } from '@lazyhundred/shared'
 import * as api from '../../../lib/api'
-import type { JobFilterPrefs, JobSearch } from '../../../lib/types'
+import type { JobFilterPrefs, JobListItem, JobSearch } from '../../../lib/types'
 import {
   cacheKey,
   currentUser,
@@ -18,7 +18,7 @@ import { usePlan } from '../../live'
 import { showToast } from '../../toast'
 
 /** `pages`: how many pages the list holds (1 = only the first, the one that is cached). */
-type Feed = { key: string; items: JobSummary[]; nextCursor: string | null; pages: number }
+type Feed = api.JobsPage & { key: string; pages: number }
 
 /**
  * The list's first page for these filters: from the session cache
@@ -28,7 +28,7 @@ type Feed = { key: string; items: JobSummary[]; nextCursor: string | null; pages
 export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs, enabled: boolean, failedText: string) {
   const query = useMemo(() => toListQuery(search, prefs), [search, prefs])
   const { plan } = usePlan()
-  const key = (plan?.plan ?? 'unknown') + ':' + cacheKey(query)
+  const key = [plan?.plan, plan?.limits.jobDelayHours, cacheKey(query)].join(':')
   const [feed, setFeed] = useState<Feed | null>(null)
   // 'idle' until the cache has been read: nothing flashes before a cached list.
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
@@ -61,19 +61,19 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
         setFeed((f) =>
           f && f.key === key && (f.pages > 1 || editedAt.current > startedAt)
             ? f // paged further, or changed since this began: a background refresh leaves the list alone
-            : { key, items: page.items, nextCursor: page.nextCursor, pages: 1 },
+            : { key, ...page, pages: 1 },
         )
         setState('ready')
       }
       await planCall
-      if (current() && user && plan) await writeJobsCache(key, { at: Date.now(), items: page.items, nextCursor: page.nextCursor }, user, startedAt)
+      if (current() && user && plan) await writeJobsCache(key, { at: Date.now(), ...page }, user, startedAt)
     }
 
     void (async () => {
       const hit = plan ? await readJobsCache(key) : null
       if (!current()) return
       if (hit) {
-        setFeed({ key, items: hit.entry.items, nextCursor: hit.entry.nextCursor, pages: 1 })
+        setFeed({ key, ...hit.entry, pages: 1 })
         setState('ready')
         if (!hit.fresh) return void fetchFirst().catch(() => undefined) // the cached list stays if this fails
         return
@@ -104,8 +104,9 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
       // Only onto the list this cursor came from (a refresh may have replaced it meanwhile).
       setFeed((f) => {
         if (!f || f.key !== key || f.nextCursor !== cursor) return f
-        const seen = new Set(f.items.map((j) => j.id))
-        return { ...f, items: [...f.items, ...page.items.filter((j) => !seen.has(j.id))], nextCursor: page.nextCursor, pages: f.pages + 1 }
+        const seen = new Set(f.items.flatMap((job) => 'id' in job ? [job.id] : []))
+        const added = page.items.filter((job) => !('id' in job) || !seen.has(job.id))
+        return { ...f, items: [...f.items, ...added], nextCursor: page.nextCursor, pages: f.pages + 1 }
       })
     } catch {
       if (!signal.aborted) showToast(failedText)
@@ -115,7 +116,7 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
   }
 
   /** A save or hide on one job: the list on screen and the cached copies agree with it. */
-  const editItems = (edit: (items: JobSummary[]) => JobSummary[]) => {
+  const editItems = (edit: (items: JobListItem[]) => JobListItem[]) => {
     editedAt.current = Date.now()
     setFeed((f) => (f ? { ...f, items: edit(f.items) } : f))
     void editCachedJobs(edit)
@@ -124,6 +125,7 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
   const shown = feed && feed.key === key ? feed : null
   return {
     feed: shown,
+    delayDays: (plan?.limits.jobDelayHours ?? 0) / 24,
     state,
     loadingMore,
     loadMore,

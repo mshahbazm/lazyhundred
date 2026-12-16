@@ -1,6 +1,12 @@
 // The Jobs tab: the job list, saved jobs, and one job's details.
 
 export const jobs = {
+  earlyAccess: 'Early Access',
+  unlock: 'Unlock with Pro',
+  earlyCount: (count: string, one: boolean) => `${count} ${one ? 'job' : 'jobs'} in Early Access`,
+  earlyBody: (days: number) => `See employers and apply in the first ${days} days with Pro.`,
+  olderJobs: 'Include older jobs',
+  opportunity: 'New opportunity',
   title: 'Jobs',
   find: "Find jobs",
   search: "Search jobs",

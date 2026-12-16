@@ -9,7 +9,7 @@
  * jobs, with a card asking them to sign in for the rest.
  */
 import { InfiniteScroll, Link, router, usePage } from '@inertiajs/react'
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { LockKeyholeIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingRows, Spinner } from '@/components/app/page'
 import type { SignInProvider } from '@/components/app/sign-in-form'
@@ -25,8 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { useLocale, useT } from '@/i18n'
-import { jobAge } from '@/lib/format'
+import { useT } from '@/i18n'
 import {
   homeCountryOf,
   initialJobsSearch,
@@ -75,7 +74,7 @@ function useListRequest(request: SearchRequest | null, typing: boolean, finish: 
       // page needs a full response to replace its title and canonical link.
       const partial = location.pathname === '/'
       router.get(pageHref('/jobs'), request.search, {
-        only: partial ? ['jobs'] : [],
+        only: partial ? ['jobs', 'delayHours'] : [],
         preserveState: true,
         preserveScroll: true,
         // Keep the landing page in history. Inertia updates server head tags on navigation.
@@ -138,9 +137,15 @@ function useTypedWords(inAddress: string | undefined) {
   return { text, setText, words, typing: words !== sent, sending: setSent }
 }
 
-export default function JobsPage({ delayHours, jobs, savedSearch, employer, matchSetup, providers }: Props) {
+export default function JobsPage({
+  delayHours,
+  jobs,
+  savedSearch,
+  employer,
+  matchSetup,
+  providers,
+}: Props) {
   const { jobs: t, support } = useT()
-  const { locale } = useLocale()
   const f = useJobFormat()
   const url = usePage().url
   const path = url.split('?')[0]
@@ -218,6 +223,9 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
   const chips = activeChips(search, t, f, employer?.name)
   // Saved jobs need an account: a guest gets the list alone.
   const me = useMaybeMe()
+  const recentOnly = !!address.postedWithinDays && address.postedWithinDays * 24 <= delayHours
+  const locked = jobs.earlyAccess
+
   const personalized = !!me && matchSetup === ''
 
   return (
@@ -317,6 +325,7 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
             {page && <BrowseHeading page={page} />}
             <MatchPrompt
               state={matchSetup}
+              earlyDays={delayHours / 24}
               providers={providers ?? []}
               onReady={() => go(current, 0)}
               forYou={!waiting && !pending && !box.typing && (search.sort ? search.sort === 'forYou' : !search.q)}
@@ -325,35 +334,34 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
 
             {waiting ? (
               <LoadingRows rows={8} />
-            ) : !jobs.tooSlow &&
-              !jobs.data.length &&
-              address.postedWithinDays &&
-              address.postedWithinDays * 24 <= delayHours ? (
-              <EmptyState
-                className="border-solid bg-card"
-                mood="sleepy"
-                title={(me ? support.freeAge : support.guestAge)(jobAge(locale, delayHours))}
-                description={support.immediate}
-                action={
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button variant="outline" onClick={() => set({ postedWithinDays: 7 })}>
-                      {t.postedWithin(7)}
-                    </Button>
-                    <Button variant="brand" nativeButton={false} render={<Link href={pageHref('/pro')} />}>
-                      {support.seePlans}
-                    </Button>
-                  </div>
-                }
-              />
             ) : (
-              <JobList
-                jobs={jobs}
-                browsePath={!me ? page?.path : undefined}
-                onRetry={() => go(address, 0)}
-                paused={!!pending || box.typing || composing}
-                homeCountry={search.from ?? homeCountry}
-                onReset={chips.length ? reset : undefined}
-              />
+              <>
+                {locked && (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    <Link
+                      href={pageHref('/pro')}
+                      title={support.earlyBody(locked.days)}
+                      className="inline-flex items-center gap-1.5 font-medium text-brand-strong hover:underline"
+                    >
+                      <LockKeyholeIcon aria-hidden className="size-3.5" />
+                      {support.earlyCount(f.number(locked.count) + (locked.more ? '+' : ''), locked.count === 1)}
+                    </Link>
+                  </p>
+                )}
+                {recentOnly && (
+                  <Button variant="outline" onClick={() => set({ postedWithinDays: undefined })}>
+                    {support.olderJobs}
+                  </Button>
+                )}
+                <JobList
+                  jobs={jobs}
+                  browsePath={!me ? page?.path : undefined}
+                  onRetry={() => go(address, 0)}
+                  paused={!!pending || box.typing || composing}
+                  homeCountry={search.from ?? homeCountry}
+                  onReset={chips.length ? reset : undefined}
+                />
+              </>
             )}
           </div>
         </div>
@@ -466,7 +474,7 @@ function JobList({
     if (paused) cancelPage.current?.()
   }, [paused])
   const { jobs: t, common, browse, profile } = useT()
-  const recommended = !!useMaybeMe() && !!jobs.data[0]?.recommended
+  const recommended = !!useMaybeMe() && !!jobs.data[0] && 'id' in jobs.data[0] && !!jobs.data[0].recommended
   if (!jobs.data.length)
     return (
       <EmptyState
@@ -490,6 +498,7 @@ function JobList({
         }
       />
     )
+  const start = recommended ? jobs.data.findIndex((job) => 'id' in job && !job.recommended) : -1
   return (
     // The cursor stays out of the address: a reload starts the search from the top.
     <InfiniteScroll
@@ -537,7 +546,10 @@ function JobList({
                 <h2 className="text-lg tracking-tight">{t.recommended}</h2>
                 <p className="text-sm text-muted-foreground">{t.basedOnProfile}</p>
               </div>
-              <Link href={pageHref('/profile')} className="rounded text-sm font-medium text-brand-strong hover:underline focus-ring">
+              <Link
+                href={pageHref('/profile')}
+                className="rounded text-sm font-medium text-brand-strong hover:underline focus-ring"
+              >
                 {profile.editProfile}
               </Link>
             </div>
@@ -547,8 +559,8 @@ function JobList({
             className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card"
           >
             {jobs.data.map((job, i) => (
-              <Fragment key={job.id}>
-                {recommended && !job.recommended && jobs.data[i - 1]?.recommended && (
+              <Fragment key={'id' in job ? job.id : 'locked-' + i}>
+                {recommended && i === start && (
                   <li className="bg-job-results px-5 py-3">
                     <h2 className="text-sm font-semibold">{t.moreJobs}</h2>
                   </li>
@@ -565,7 +577,8 @@ function JobList({
               {browse.next}
             </Link>
           )}
-          {!loading &&
+          {jobs.data.length > 0 &&
+            !loading &&
             !jobs.nextCursor &&
             (jobs.signInForMore ? (
               <SignInForMore />

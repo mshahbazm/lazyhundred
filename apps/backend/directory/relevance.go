@@ -355,11 +355,9 @@ func listRelevant(ctx context.Context, r Reader, q Query, f Filters) (Page[Summa
 // summariesOf are the jobs with these ids, in this order.
 func summariesOf(ctx context.Context, r Reader, order []uuid.UUID) ([]Summary, error) {
 	cs := []clause{cond("j.id = any(?::uuid[])", pg.UUIDs(order))}
-	if r.Guest && r.board {
-		// Cached IDs can outlive a closed or reposted job.
-		cs = append(cs, mainT.visible(r)...)
-		cs = append(cs, cond("j.status = 'open'"))
-	}
+	// A job can close or be reposted between ranking and reading its details.
+	cs = append(cs, mainT.visible(r)...)
+	cs = append(cs, cond("j.status = 'open'"))
 	rows, err := limited(ctx, where(selectSummaries(r), cs).Get[summaryRow])
 	if err != nil {
 		return nil, err

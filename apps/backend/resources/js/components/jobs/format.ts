@@ -26,6 +26,7 @@ export function useJobFormat() {
       }
     }
     const regionName = names('region')
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
     const numbers = new Intl.NumberFormat(locale)
     const number = (n: number) => numbers.format(n)
 
@@ -76,6 +77,10 @@ export function useJobFormat() {
         return s.unit ? `${range}${t.per[s.unit]}` : range
       },
       /** "today", "3 days ago"; past a month, the date ("8 Dec", "8 Dec 2025"). */
+      age: (hours: number) => {
+        if (hours < 1) return t.ago.today
+        return hours < 24 ? relative.format(-hours, 'hour') : relative.format(-Math.floor(hours / 24), 'day')
+      },
       ago: (iso: string) => {
         const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
         if (days > 30) return shortDate(locale, iso)

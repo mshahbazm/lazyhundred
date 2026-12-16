@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/apply"
+	"app/directory"
 	"app/forms"
 	"app/models"
 	"app/profile"
@@ -64,7 +65,7 @@ func loadJobs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]job, error) {
 		from app.jobs j
 		join crawl.feeds f on f.id = j.feed_id
 		left join app.employers e on e.id = j.employer_id
-		where j.id in (?)`, db.In(ids))
+		where j.id in (?) and `+directory.AccessibleJobSQL, db.In(ids), directory.AccessLimit(ctx))
 	for _, r := range rows {
 		out[r.ID] = r
 	}
@@ -125,8 +126,9 @@ func lockRow(ctx context.Context, userID uuid.UUID, by string, key uuid.UUID) (*
 	return selectRow(ctx, `select * from app.prepared_applications where user_id = ? and `+by+` = ? for update`, userID, key)
 }
 
+// ownRow is a signed-in read, including the current plan. Workers use findRow.
 func ownRow(ctx context.Context, userID, id uuid.UUID) (models.PreparedApplication, error) {
-	row, err := findRow(ctx, userID, "id", id)
+	row, err := selectRow(ctx, `select * from app.prepared_applications where user_id = ? and id = ? and `+directory.AccessibleRecordSQL, userID, id, directory.AccessLimit(ctx))
 	if err != nil {
 		return models.PreparedApplication{}, err
 	}

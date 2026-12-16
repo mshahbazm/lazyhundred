@@ -155,6 +155,7 @@ export type JobPlace = { addressLocality?: string; addressRegion?: string; addre
 
 /** A job in a list: everything but the long text. */
 export type JobSummary = {
+  earlyAccessDays?: number
   id: string
   title: string
   /**
@@ -221,4 +222,25 @@ export type JobDetail = JobSummary & {
 export type ReportJobInput = {
   reason: JobReportReasonValue
   note?: string
+}
+
+/** Locked previews have no job identity, employer or links.
+ * Count is a lower bound when more is true. */
+export type EarlyAccess = {
+  days: number
+  count: number
+  more: boolean
+  previews: {
+    /** Zero-based position in the combined page of open and locked results. */
+    position: number
+    title: string
+    category: JobCategory | null
+    seniority: JobSeniority | null
+    workplaceType: JobWorkplaceType | null
+    country: string
+    applicantLocations: string[]
+    salary: JobSalary | null
+    skills: string[]
+    ageHours: number
+  }[]
 }

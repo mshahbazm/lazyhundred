@@ -320,7 +320,7 @@ function Hint({ rail, label, children }: { rail: boolean; label: string; childre
 
 function Sidebar({ rail }: { rail: boolean }) {
   const page = usePage()
-  const inviting = page.component === 'Jobs/Index' && !!page.props.matchSetup
+  const inviting = page.component === 'Jobs/Index'
   const t = useT()
   const path = usePath()
   const adminCurrent = adminNavItemFor(path)

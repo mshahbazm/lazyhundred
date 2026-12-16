@@ -10,6 +10,7 @@ package writing
 import (
 	"context"
 	"strings"
+	"time"
 	"uuid"
 
 	"go.laravel.com/db"
@@ -17,6 +18,7 @@ import (
 	"app/ai"
 	"app/ai/tasks"
 	"app/api"
+	"app/directory"
 	"app/joburl"
 	"app/profile"
 )
@@ -89,8 +91,17 @@ type Job struct {
 	Pages []string
 }
 
-// LoadJob is a directory job's posting; NOT_FOUND when there is no such job.
+// LoadJob checks the signed-in reader before using a directory posting in a draft.
 func LoadJob(ctx context.Context, jobID uuid.UUID) (Job, error) {
+	return loadJob(ctx, jobID, directory.AccessLimit(ctx))
+}
+
+// LoadQueuedJob is used by background workers for already authorized jobs.
+func LoadQueuedJob(ctx context.Context, jobID uuid.UUID) (Job, error) {
+	return loadJob(ctx, jobID, nil)
+}
+
+func loadJob(ctx context.Context, jobID uuid.UUID, until *time.Time) (Job, error) {
 	rows, err := db.Select[struct {
 		Title       string  `db:"title"`
 		Company     *string `db:"company"`
@@ -98,7 +109,7 @@ func LoadJob(ctx context.Context, jobID uuid.UUID) (Job, error) {
 		URL         string  `db:"url"`
 		ApplyURL    *string `db:"apply_url"`
 	}](ctx, `select j.title, coalesce(j.hiring_for, e.name) as company, j.description, j.url, j.apply_url
-		from app.jobs j left join app.employers e on e.id = j.employer_id where j.id = ?`, jobID)
+		from app.jobs j left join app.employers e on e.id = j.employer_id where j.id = ? and `+directory.AccessibleJobSQL, jobID, until)
 	if err != nil {
 		return Job{}, err
 	}

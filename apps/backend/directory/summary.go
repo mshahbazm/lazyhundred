@@ -9,15 +9,18 @@ import (
 
 	"app/company"
 	"app/pg"
+	"app/plans"
 	"app/posting"
 )
 
 // Summary is a job in a list: everything but the long text (JobSummary in
 // packages/shared/src/contracts/jobs.ts).
 type Summary struct {
-	ID       uuid.UUID `json:"id"`
-	Title    string    `json:"title"`
-	Employer Employer  `json:"employer"`
+	// Set on full listings that are still in the Pro window.
+	EarlyAccessDays int       `json:"earlyAccessDays,omitzero"`
+	ID              uuid.UUID `json:"id"`
+	Title           string    `json:"title"`
+	Employer        Employer  `json:"employer"`
 	// HiringFor is the client's name, when an agency says who it hires for.
 	HiringFor      *string                  `json:"hiringFor"`
 	Category       *posting.Category        `json:"category"`
@@ -263,14 +266,28 @@ func utc(t *time.Time) *time.Time {
 	return &u
 }
 
+func (r summaryRow) salary() *Salary {
+	if r.SalaryMin == nil && r.SalaryMax == nil {
+		return nil
+	}
+	return &Salary{Currency: r.SalaryCurrency, Min: r.SalaryMin, Max: r.SalaryMax, Unit: r.SalaryUnit}
+}
+
+func (r summaryRow) postedAt() time.Time {
+	if r.DatePosted != nil {
+		return *r.DatePosted
+	}
+	return r.FirstSeenAt
+}
+
 func (r summaryRow) summary(now time.Time) Summary {
 	kind := company.Unknown
 	if r.EmployerKind != nil {
 		kind = *r.EmployerKind
 	}
-	var salary *Salary
-	if r.SalaryMin != nil || r.SalaryMax != nil {
-		salary = &Salary{Currency: r.SalaryCurrency, Min: r.SalaryMin, Max: r.SalaryMax, Unit: r.SalaryUnit}
+	earlyDays := 0
+	if r.ClosedAt == nil && r.postedAt().After(now.Add(-plans.FreeJobDelay)) {
+		earlyDays = plans.EarlyAccessDays
 	}
 	types := make([]posting.EmploymentType, len(r.EmploymentType))
 	for i, t := range r.EmploymentType {
@@ -285,8 +302,9 @@ func (r summaryRow) summary(now time.Time) Summary {
 		applicants = []string{}
 	}
 	return Summary{
-		ID:    r.ID,
-		Title: r.Title,
+		EarlyAccessDays: earlyDays,
+		ID:              r.ID,
+		Title:           r.Title,
 		Employer: Employer{
 			ID: r.EmployerID, Name: r.EmployerName, LogoURL: r.EmployerLogo, Kind: kind,
 			Country: r.EmployerCountry, City: r.EmployerCity, Industry: company.Shown(r.EmployerIndustry),
@@ -296,7 +314,7 @@ func (r summaryRow) summary(now time.Time) Summary {
 		Seniority:          r.Seniority,
 		WorkplaceType:      r.WorkplaceType,
 		EmploymentType:     types,
-		Salary:             salary,
+		Salary:             r.salary(),
 		ApplicantLocations: applicants,
 		Locations:          places,
 		RequiredLanguages:  orEmpty(r.RequiredLanguages),

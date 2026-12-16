@@ -1,6 +1,12 @@
 import type { tLocale } from '../en'
 
 export const jobs: tLocale['jobs'] = {
+  earlyAccess: 'Vroege toegang',
+  unlock: 'Ontgrendel met Pro',
+  earlyCount: (count: string, one: boolean) => `Vroege toegang tot ${count} ${one ? 'vacature' : 'vacatures'}`,
+  earlyBody: (days: number) => `Deze vacatures zijn de eerste ${days} dagen alleen beschikbaar voor Pro-leden.`,
+  olderJobs: 'Ook oudere vacatures tonen',
+  opportunity: 'Nieuwe vacature',
   title: 'Vacatures',
   find: "Vacatures zoeken",
   search: "Vacatures zoeken",

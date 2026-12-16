@@ -29,6 +29,7 @@ import type {
   FitDepth,
   JobDetail,
   JobFit,
+  EarlyAccess,
   JobSummary,
   BuildMasterInput,
   ListJobsQuery,
@@ -57,7 +58,7 @@ import type {
 } from '@lazyhundred/shared'
 import * as store from './store'
 import { sendMsg } from './messaging'
-import type { AuthState } from './types'
+import type { AuthState, JobListItem, JobsCacheEntry } from './types'
 
 /** The production API: what every production build (`bun run build`) talks to. */
 const PRODUCTION_API_URL = 'https://api.lazyhundred.com'
@@ -236,11 +237,17 @@ export const getMe = () => data<Me>('GET', '/v1/me')
 // ---------------------------------------------------------------------------
 // Jobs (signed-in only)
 
-export type JobsPage = { items: JobSummary[]; nextCursor: string | null }
+export type JobsPage = Omit<JobsCacheEntry, 'at'>
 
 export async function listJobs(query: Partial<ListJobsQuery>, signal?: AbortSignal): Promise<JobsPage> {
-  const res = await call<ApiPage<JobSummary>>('GET', '/v1/jobs', { query: query as Query, signal })
-  return { items: res.data, nextCursor: res.nextCursor }
+  const res = await call<ApiPage<JobSummary> & { earlyAccess?: EarlyAccess }>('GET', '/v1/jobs', { query: query as Query, signal })
+  const { data: items, nextCursor, earlyAccess } = res
+  if (!earlyAccess) return { items, nextCursor }
+  // Merge once per page so saves, dismissals and pagination preserve row order.
+  const { previews, ...counts } = earlyAccess
+  const rows: JobListItem[] = [...items]
+  for (const preview of previews) rows.splice(preview.position, 0, preview)
+  return { items: rows, nextCursor, earlyAccess: counts }
 }
 
 export const getJob = (id: string) => data<JobDetail>('GET', `/v1/jobs/${id}`)

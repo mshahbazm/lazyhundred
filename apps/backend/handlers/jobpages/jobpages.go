@@ -72,7 +72,7 @@ func searchKey(key string) bool {
 func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Response {
 	props := inertia.Props{
 		"delayHours": int(reader.Delay().Hours()),
-		// Filter and scroll requests only need jobs. Skip the extra profile read on those visits.
+		// Filter and scroll requests skip the extra profile read.
 		"savedSearch": inertia.Lazy(func(ctx context.Context) (map[string]any, error) {
 			if reader.Guest {
 				return savedSearchProp(profile.JobSearch{}), nil
@@ -114,7 +114,7 @@ func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Resp
 			if errors.Is(err, directory.ErrTooSlow) {
 				// Appending an empty page must not signal the end. Keep the failed
 				// cursor available for a manual retry, without loading it in a loop.
-				out := jobsPage{Data: []listedJob{}, TooSlow: true, cursor: q.Cursor}
+				out := jobsPage{Data: []any{}, TooSlow: true, cursor: q.Cursor}
 				if q.Cursor != "" {
 					out.NextCursor = &out.cursor
 				}
@@ -123,7 +123,7 @@ func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Resp
 			if err != nil {
 				return nil, err
 			}
-			return jobsPage{Data: listed(page.Items, page.ProfileMatches), NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore}, nil
+			return listed(page), nil
 		}),
 	}
 	if reader.Guest {
@@ -293,6 +293,7 @@ func slugOf(words string) string {
 // Only the fields JobRow displays. Posting links and full employer data
 // belong on the detail page, never in the accumulating scroll payload.
 type listedJob struct {
+	EarlyAccessDays    int                    `json:"earlyAccessDays,omitzero"`
 	Recommended        bool                   `json:"recommended,omitempty"`
 	MatchedSkills      []string               `json:"matchedSkills,omitempty"`
 	ID                 uuid.UUID              `json:"id"`
@@ -316,11 +317,25 @@ type listedEmployer struct {
 	Kind    company.Kind `json:"kind"`
 }
 
-func listed(items []directory.Summary, profileMatches int) []listedJob {
-	out := make([]listedJob, len(items))
-	for i, s := range items {
-		out[i] = listedJob{
-			Recommended: i < profileMatches, MatchedSkills: s.MatchedSkills,
+func listed(page directory.BoardPage) jobsPage {
+	out := jobsPage{NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore}
+	var previews []directory.LockedJob
+	if page.EarlyAccess != nil {
+		out.EarlyAccess = &page.EarlyAccess.EarlyCount
+		previews = page.EarlyAccess.Previews
+	}
+	out.Data = make([]any, len(page.Items)+len(previews))
+	for _, preview := range previews {
+		out.Data[preview.Position] = preview
+	}
+	pos := 0
+	for i, s := range page.Items {
+		for out.Data[pos] != nil {
+			pos++
+		}
+		out.Data[pos] = listedJob{
+			EarlyAccessDays: s.EarlyAccessDays,
+			Recommended:     i < page.ProfileMatches, MatchedSkills: s.MatchedSkills,
 			ID: s.ID, Path: Path(s), Title: s.Title,
 			Employer:      listedEmployer{Name: s.Employer.Name, LogoURL: s.Employer.LogoURL, Kind: s.Employer.Kind},
 			WorkplaceType: s.WorkplaceType, Salary: s.Salary, ApplicantLocations: s.ApplicantLocations, Locations: s.Locations,
@@ -341,10 +356,11 @@ func withoutPosting(s directory.Summary) directory.Summary {
 // asked for with ?cursor=. SignInForMore, on a guest's last page: more jobs
 // match than a guest sees. TooSlow keeps the same page available for retry.
 type jobsPage struct {
-	Data          []listedJob `json:"data"`
-	NextCursor    *string     `json:"nextCursor"`
-	SignInForMore bool        `json:"signInForMore"`
-	TooSlow       bool        `json:"tooSlow"`
+	EarlyAccess   *directory.EarlyCount `json:"earlyAccess"`
+	Data          []any                 `json:"data"`
+	NextCursor    *string               `json:"nextCursor"`
+	SignInForMore bool                  `json:"signInForMore"`
+	TooSlow       bool                  `json:"tooSlow"`
 	cursor        string
 }
 

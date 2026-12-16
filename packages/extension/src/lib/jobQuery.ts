@@ -2,10 +2,10 @@
 // list's first page. Pure mapping plus a thin cache over lib/store.ts's
 // session area; no React here.
 
-import type { JobCategory, JobFilters, JobSummary, ListJobsQuery } from '@lazyhundred/shared'
+import type { JobCategory, JobFilters, ListJobsQuery } from '@lazyhundred/shared'
 import { currencyOfCountry } from '@lazyhundred/shared/currency'
 import * as store from './store'
-import type { JobFilterPrefs, JobSearch, JobsCacheEntry, SessionStorage } from './types'
+import type { JobFilterPrefs, JobListItem, JobSearch, JobsCacheEntry, SessionStorage } from './types'
 
 /** The kinds of work searched: picked in the filters, else the saved search's. */
 export function activeCategories(search: JobSearch | undefined, prefs: JobFilterPrefs): JobCategory[] {
@@ -150,7 +150,7 @@ export const writeJobsCache = (key: string, entry: JobsCacheEntry, user: string,
   })
 
 /** Changes the cached copies of jobs (saved, hidden) so the list agrees with what just happened. */
-export const editCachedJobs = (edit: (items: JobSummary[]) => JobSummary[]): Promise<void> =>
+export const editCachedJobs = (edit: (items: JobListItem[]) => JobListItem[]): Promise<void> =>
   oneAtATime(async () => {
     const cache = await readCache()
     if (!cache) return

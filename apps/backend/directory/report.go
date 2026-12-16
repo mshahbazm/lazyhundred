@@ -29,10 +29,10 @@ func ReportJob(ctx context.Context, userID, jobID uuid.UUID, reason string, note
 		note = nil
 	}
 	rows, err := db.Select[Report](ctx, `insert into app.job_reports (job_id, user_id, reason, note)
-		select id, ?, ?, ? from app.jobs where id = ?
+		select id, ?, ?, ? from app.jobs j where j.id = ? and `+AccessibleJobSQL+`
 		on conflict (job_id, user_id) do update
 			set reason = excluded.reason, note = excluded.note, resolved_at = null, created_at = now()
-		returning job_id, reason, note, created_at`, userID, reason, note, jobID)
+		returning job_id, reason, note, created_at`, userID, reason, note, jobID, AccessLimit(ctx))
 	if err != nil {
 		return Report{}, err
 	}

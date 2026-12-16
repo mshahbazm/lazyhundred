@@ -17,6 +17,7 @@ import (
 
 	"app/api"
 	"app/apply"
+	"app/directory"
 	"app/forms"
 	"app/models"
 	"app/writing"
@@ -164,7 +165,7 @@ func SaveAnswers(ctx context.Context, userID, jobID uuid.UUID, in SaveInput, by 
 	}
 	// Locked from read to write: two saves at once each merge into the other's answers.
 	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.PreparedApplication, error) {
-		row, err := lockRow(ctx, userID, "job_id", jobID)
+		row, err := selectRow(ctx, `select * from app.prepared_applications where user_id = ? and job_id = ? and `+directory.AccessibleRecordSQL+` for update`, userID, jobID, directory.AccessLimit(ctx))
 		if err != nil {
 			return models.PreparedApplication{}, err
 		}

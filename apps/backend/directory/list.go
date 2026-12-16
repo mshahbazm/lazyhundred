@@ -1,7 +1,7 @@
 // Package directory is the job directory, read side: the list with its
 // filters and orders, the newer-jobs count, one job with
 // its company, and reports. Signed-in readers on /v1; guests too on the
-// public job board (GuestReader: a 72-hour delay, time-limited, their
+// public job board (GuestReader: Early Access previews, time-limited, their
 // searches capped at GuestMax and shared from a cache). Jobs aren't personal,
 // so nothing is scoped by person except reports, saved and dismissed jobs,
 // and the free plan's delay.
@@ -36,9 +36,9 @@ type Page[T any] struct {
 	ProfileMatches int
 }
 
-// List is the open jobs one reader sees in the chosen order: their filters,
+// listOpen is the open jobs one reader sees in the chosen order: their filters,
 // what their plan shows, less what they dismissed.
-func List(ctx context.Context, r Reader, q Query) (_ Page[Summary], err error) {
+func listOpen(ctx context.Context, r Reader, q Query) (_ Page[Summary], err error) {
 	// No overlap between the requested window and this reader's access.
 	// A newest-first scan can otherwise walk the entire board to find nothing.
 	if q.PostedDays > 0 && time.Duration(q.PostedDays)*day <= r.Delay() {
@@ -73,12 +73,7 @@ func listInOrder(ctx context.Context, r Reader, q Query, f Filters) (Page[Summar
 		if err != nil {
 			return Page[Summary]{}, err
 		}
-		return pageOf(rows, q.Limit, r.Now, postedPrefix, func(row summaryRow) time.Time {
-			if row.DatePosted != nil {
-				return *row.DatePosted
-			}
-			return row.FirstSeenAt
-		}), nil
+		return pageOf(rows, q.Limit, r.Now, postedPrefix, summaryRow.postedAt), nil
 	default:
 		after, err := decodeCursor(q.Cursor, "")
 		if err != nil {
@@ -353,7 +348,7 @@ func CountNewer(ctx context.Context, r Reader, f Filters) (Newer, error) {
 	if err != nil {
 		return out, err
 	}
-	cs := append(matching(r, f, false), cond(mainT.postedAt()+" > ?", r.cutoff()))
+	cs := newerConditions(r, f)
 	out.Count, err = where(mainT.from(), cs).Count(ctx)
 	return out, err
 }

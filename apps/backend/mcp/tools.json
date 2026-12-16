@@ -2,7 +2,7 @@
   {
     "name": "search_jobs",
     "title": "Search jobs",
-    "description": "Open jobs matching the filters, 20 at most per page: with search words (q), the best fits first, by meaning as well as by the words; else newest first. Filters combine; values inside one filter match any. The answer has nextCursor for the next page (null on the last). For jobs that fit the person, get_profile shows readiness and update_profile can fill gaps. With sort forYou, profileMatches counts the leading results on this page ranked by profile. The rest are fallback jobs, including when profileMatches is zero.",
+    "description": "Open jobs matching the filters, 20 at most per page: with search words (q), the best fits first, by meaning as well as by the words; else newest first. Filters combine; values inside one filter match any. On Free, each page can include earlyAccess (days, count, more, previews) for matching locked jobs. Each preview has a zero-based position in the combined page of up to 20 results. When more is true, count is a lower bound. Only items can be opened or queued. The answer has nextCursor for the next page (null on the last). For jobs that fit the person, get_profile shows readiness and update_profile can fill gaps. With sort forYou, profileMatches counts the leading results on this page ranked by profile. The rest are fallback jobs, including when profileMatches is zero.",
     "annotations": {
       "title": "Search jobs",
       "readOnlyHint": true,
@@ -348,7 +348,7 @@
         "cursor": {
           "description": "nextCursor from the previous page",
           "type": "string",
-          "maxLength": 200
+          "maxLength": 1024
         }
       }
     }

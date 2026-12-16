@@ -1,6 +1,6 @@
 /** Pieces the job list, the saved list and one job share: the company logo, the save button, the badges, a row. */
 import { Link, router } from '@inertiajs/react'
-import { BookmarkIcon, CheckIcon, MapPinIcon } from 'lucide-react'
+import { BookmarkIcon, CheckIcon, LockKeyholeIcon, MapPinIcon } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { jobLink } from '@/lib/job-navigation'
 import { pageHref, useMaybeMe } from '@/lib/me'
-import type { JobSummary, ListedJob } from '@/types/jobs'
+import type { JobSummary, ListedJob, LockedJob } from '@/types/jobs'
 import { isNew, useJobFormat } from './format'
 
 /** The company's logo, or its first letter on a quiet tile when it has none (or it fails to load). */
@@ -122,13 +122,22 @@ export function JobBadges({
   job,
   closed,
 }: {
-  job: Pick<JobSummary, 'datePosted' | 'firstSeenAt' | 'reposted' | 'longOpen'>
+  job: Pick<JobSummary, 'earlyAccessDays' | 'datePosted' | 'firstSeenAt' | 'reposted' | 'longOpen'>
   closed?: boolean
 }) {
-  const t = useT().jobs
+  const { jobs: t, support } = useT()
   const badges = [
+    !closed &&
+      !!job.earlyAccessDays && {
+        key: 'earlyAccess',
+        label: support.earlyAccess,
+        hint: support.early(job.earlyAccessDays),
+        tone: 'bg-brand-soft text-brand-strong',
+      },
     closed && { key: 'closed', label: t.closed, hint: t.closedHint, tone: 'bg-destructive/10 text-destructive' },
-    !closed && isNew(job) && { key: 'new', label: t.new, hint: t.newHint, tone: 'bg-brand-soft text-brand-strong' },
+    !closed &&
+      !job.earlyAccessDays &&
+      isNew(job) && { key: 'new', label: t.new, hint: t.newHint, tone: 'bg-brand-soft text-brand-strong' },
     job.reposted && { key: 'reposted', label: t.reposted, hint: t.repostedHint, tone: 'bg-warning-soft text-warning' },
     job.longOpen && { key: 'long', label: t.longOpen, hint: t.longOpenHint, tone: 'bg-tint text-muted-foreground' },
   ].filter((b) => !!b)
@@ -153,12 +162,19 @@ export function JobBadges({
  * The right edge holds only when and the save button (signed in), so the details stay together on
  * any width. The whole row opens the job.
  */
-export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob; country?: string }) {
-  const t = useT().jobs
+export const JobRow = memo(function JobRow({
+  job,
+  country,
+}: {
+  job: ListedJob | LockedJob
+  country?: string
+}) {
+  const { jobs: t, support } = useT()
+  const locked = 'ageHours' in job
   const f = useJobFormat()
   const signedIn = !!useMaybeMe()
   const workplace = f.workplace(job.workplaceType)
-  const places = f.places(job)
+  const places = locked ? job.country && f.regionName(job.country) : f.places(job)
   const remote = job.workplaceType === 'REMOTE'
   // Hybrid / on-site read as part of the place ("Hybrid, Chennai"); remote gets its own tag.
   const where = remote
@@ -170,26 +186,43 @@ export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob; c
   const openToReader =
     !!country && (job.applicantLocations.includes(country) || job.applicantLocations.includes('WORLDWIDE'))
   const pay = f.salary(job.salary)
-  const kind =
-    job.employer.kind === 'agency' || job.employer.kind === 'staffing' || job.employer.kind === 'marketplace'
-      ? t[job.employer.kind]
-      : null
-  const when = job.datePosted ?? job.firstSeenAt
+  const kind = !locked && job.employer.kind
+  const when = locked ? undefined : (job.datePosted ?? job.firstSeenAt)
+  const age = locked ? f.age(job.ageHours) : f.ago(job.datePosted ?? job.firstSeenAt)
+  const title =
+    locked && !job.title
+      ? job.category && job.category !== 'other'
+        ? t.categories[job.category]
+        : support.opportunity
+      : job.title
   return (
     <li className="group relative flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-band/60 sm:px-5">
-      <CompanyLogo name={job.employer.name} url={job.employer.logoUrl} className="mt-0.5" />
+      {locked ? (
+        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-strong">
+          <LockKeyholeIcon aria-hidden className="size-4.5" />
+        </span>
+      ) : (
+        <CompanyLogo name={job.employer.name} url={job.employer.logoUrl} className="mt-0.5" />
+      )}
       <div className="min-w-0 flex-1">
         <Link
-          href={job.path}
-          {...jobLink('board')}
+          href={locked ? pageHref('/pro') : job.path}
+          aria-label={locked ? [title, support.unlock].join(' · ') : undefined}
+          {...(locked ? {} : jobLink('board'))}
           className="font-medium leading-snug outline-none data-loading:text-brand-strong after:absolute after:inset-0 after:content-[''] focus-visible:underline"
         >
-          {job.title}
+          {title}
         </Link>
-        <p className="mt-0.5 truncate text-sm text-muted-foreground">
-          {job.employer.name}
-          {kind && <span className="text-muted-foreground/80"> ({kind})</span>}
-        </p>
+        {locked ? (
+          <p className="mt-0.5 text-sm font-medium text-brand-strong group-hover:underline">{support.unlock}</p>
+        ) : (
+          <p className="mt-0.5 truncate text-sm text-muted-foreground">
+            {job.employer.name}
+            {(kind === 'agency' || kind === 'staffing' || kind === 'marketplace') && (
+              <span className="text-muted-foreground/80"> ({t[kind]})</span>
+            )}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-muted-foreground">
           {pay && <span className="text-sm font-medium text-success tabular-nums">{pay}</span>}
           {remote && (
@@ -203,13 +236,21 @@ export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob; c
           )}
           {who && <span className={cn(openToReader && 'font-medium text-success')}>{who}</span>}
           <time dateTime={when} className="sm:hidden">
-            {f.ago(when)}
+            {age}
           </time>
-          <span className="relative z-10 flex flex-wrap gap-1.5">
-            <JobBadges job={job} />
-          </span>
+          {locked ? (
+            <>
+              {!job.title && job.seniority && <span>{t.seniorities[job.seniority]}</span>}
+              {job.skills.length > 0 && <span>{job.skills.join(' · ')}</span>}
+              <Badge className="border-transparent bg-brand-soft text-brand-strong">{support.earlyAccess}</Badge>
+            </>
+          ) : (
+            <span className="relative z-10 flex flex-wrap gap-1.5">
+              <JobBadges job={job} />
+            </span>
+          )}
         </div>
-        {signedIn && job.recommended && !!job.matchedSkills?.length && (
+        {!locked && signedIn && job.recommended && !!job.matchedSkills?.length && (
           <p className="mt-2 flex items-start gap-1.5 text-[0.8125rem] wrap-anywhere text-brand-strong">
             <CheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             {t.skillOverlap(job.matchedSkills.join(', '))}
@@ -218,9 +259,9 @@ export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob; c
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <time dateTime={when} className="hidden text-xs text-muted-foreground tabular-nums sm:block">
-          {f.ago(when)}
+          {age}
         </time>
-        {signedIn && <SaveButton job={job} className="relative z-10 -my-1.5 -mr-2" />}
+        {!locked && signedIn && <SaveButton job={job} className="relative z-10 -my-1.5 -mr-2" />}
       </div>
     </li>
   )

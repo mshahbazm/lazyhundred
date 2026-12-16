@@ -9,6 +9,7 @@ import (
 	"time"
 	"uuid"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
@@ -457,4 +458,26 @@ func EmployerName(ctx context.Context, r Reader, id uuid.UUID) (_ string, err er
 		return "", err
 	}
 	return names[0], nil
+}
+
+// AccessLimit is the last posting time a signed-in request can open. SQL
+// consumers outside the directory use NULL for unrestricted Pro access.
+func AccessLimit(ctx context.Context) *time.Time {
+	r := ReaderOf(models.CurrentUser(ctx), date.Now(ctx))
+	if r.Fresh {
+		return nil
+	}
+	cutoff := r.cutoff()
+	return &cutoff
+}
+
+// AccessibleJobSQL is for reads of a job aliased j by ID. Related records
+// (saved jobs and queue items) must also respect an expired subscription.
+var AccessibleJobSQL = mainT.postedAt() + " <= coalesce(?::timestamptz, 'infinity'::timestamptz)"
+var AccessibleRecordSQL = "exists (select 1 from app.jobs j where j.id = job_id and " + AccessibleJobSQL + ")"
+
+// CanOpen checks a job reference without loading the posting.
+func CanOpen(ctx context.Context, id uuid.UUID) (bool, error) {
+	return db.Table("app.jobs as j").WhereEq("j.id", id).
+		WhereRaw(AccessibleJobSQL, AccessLimit(ctx)).Exists(ctx)
 }

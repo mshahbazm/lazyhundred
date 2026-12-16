@@ -230,6 +230,7 @@ type envelope struct {
 	} `json:"error"`
 	NextCursor     json.RawMessage `json:"nextCursor"`
 	ProfileMatches *int            `json:"profileMatches"`
+	EarlyAccess    map[string]any  `json:"earlyAccess"`
 }
 
 // toolResult turns the API's envelope into a tool result: data as structured
@@ -265,6 +266,9 @@ func toolResult(status int, raw []byte, present func(any) any) *sdk.CallToolResu
 		structured = d
 	default:
 		structured["ok"] = true
+	}
+	if body.EarlyAccess != nil {
+		structured["earlyAccess"] = body.EarlyAccess
 	}
 	if body.ProfileMatches != nil {
 		structured["profileMatches"] = *body.ProfileMatches

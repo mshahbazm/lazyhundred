@@ -15,6 +15,7 @@ import (
 
 	"app/agents"
 	"app/api"
+	"app/directory"
 	"app/models"
 	"app/resumes"
 )
@@ -90,6 +91,13 @@ func Store(r *web.Request) *web.Response {
 	_ = json.Unmarshal([]byte(form.Content), &in.Content)
 	if form.JobID != "" {
 		id := uuid.MustParse(form.JobID)
+		ok, err := directory.CanOpen(r, id)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !ok {
+			return web.Invalid("jobId", "No such job")
+		}
 		in.JobID = &id
 	}
 	if form.TemplateID != "" {

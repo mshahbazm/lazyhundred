@@ -10,6 +10,7 @@ import { sendMsg } from '../../lib/messaging'
 
 export function SettingsTab() {
   const t = useContent('settings')
+  const jobs = useContent('jobs')
   const { plan } = usePlan()
   const tacc = useContent('account')
   const [auth] = useStore('auth')
@@ -87,6 +88,10 @@ export function SettingsTab() {
                 onClick={() => void chrome.tabs.create({ url: APP_URL + (plan.plan === 'free' ? '/app/pro' : '/app/settings') })}>
                 {plan.plan === 'free' ? t.upgrade : t.planTitle}<ArrowUpRight aria-hidden size={15} />
               </Button>
+            </div>
+            <div className="border-b border-line px-4 py-3 text-sm">
+              <p className="m-0 font-semibold">{jobs.earlyAccess}</p>
+              {plan.limits.jobDelayHours > 0 && <p className="mt-1 mb-0 text-muted">{jobs.earlyBody(plan.limits.jobDelayHours / 24)}</p>}
             </div>
             <dl className="divide-y divide-line px-4">
               {[[t.cvs, plan.limits.dailyCvs], [t.letters, plan.limits.dailyLetters], [t.fits, plan.limits.dailyFits],

@@ -20,14 +20,16 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	page, err := directory.List(r, Reader(r), q)
+	reader := Reader(r)
+	page, err := directory.List(r, reader, q)
 	if err != nil {
 		return web.Fail(err)
 	}
+	var matches *int
 	if agents.Is(r) && q.Sort == directory.ForYou {
-		return api.ForYouPage(page.Items, page.Next, page.ProfileMatches)
+		matches = &page.ProfileMatches
 	}
-	return api.Page(page.Items, page.Next)
+	return api.JobPage(page.Items, page.Next, matches, page.EarlyAccess)
 }
 
 // Show is one job with its company.

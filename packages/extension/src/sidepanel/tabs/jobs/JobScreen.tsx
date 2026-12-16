@@ -3,7 +3,8 @@
 
 import { ArrowUpRight, Bookmark, EyeOff, ListPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { JobDetail, RatedFit, JobSummary } from '@lazyhundred/shared'
+import type { JobDetail, RatedFit } from '@lazyhundred/shared'
+import type { JobListItem } from '../../../lib/types'
 import { useAccount } from '../../hooks'
 import { useContent } from '../../../i18n'
 import { failureText } from '../../../i18n/failure'
@@ -29,7 +30,7 @@ export function JobScreen({
   onBack: () => void
   onGoProfile?: () => void
   /** The job was saved, unsaved or hidden: how the list should change. */
-  onChanged: (edit: (items: JobSummary[]) => JobSummary[]) => void
+  onChanged: (edit: (items: JobListItem[]) => JobListItem[]) => void
 }) {
   const t = useContent('jobs')
   const { plan } = usePlan()
@@ -85,7 +86,7 @@ export function JobScreen({
       else await api.markJob({ url: job.url, jobId: job.id, title: job.title, company: job.employer.name, status: 'saved' })
       const saved = !job.saved
       setJob({ ...job, saved })
-      onChanged((items) => items.map((j) => (j.id === job.id ? { ...j, saved } : j)))
+      onChanged((items) => items.map((j) => ('id' in j && j.id === job.id ? { ...j, saved } : j)))
     })
 
   const checkFit = async () => {
@@ -145,6 +146,7 @@ export function JobScreen({
 
   const who = f.whoCanApply(job.applicantLocations, country)
   const facts = [
+    job.earlyAccessDays && t.earlyAccess,
     f.workplace(job.workplaceType),
     f.salary(job.salary),
     ...job.employmentType.map((e) => t.types[e]),
@@ -189,7 +191,7 @@ export function JobScreen({
               onClick={() =>
                 act(async () => {
                   await api.markJob({ url: job.url, jobId: job.id, title: job.title, company: job.employer.name, status: 'dismissed' })
-                  onChanged((items) => items.filter((j) => j.id !== job.id))
+                  onChanged((items) => items.filter((j) => !('id' in j) || j.id !== job.id))
                   showToast(t.hidden)
                   onBack()
                 })

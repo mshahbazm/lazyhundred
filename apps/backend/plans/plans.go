@@ -6,12 +6,13 @@ import "time"
 type Plan string
 
 const (
-	Free          Plan = "free"
-	Pro           Plan = "pro"
-	FreeJobDelay       = 24 * time.Hour
-	GuestJobDelay      = 72 * time.Hour
-	QueuePerDay        = 40
-	MCPPageSize        = 20
+	Free            Plan = "free"
+	Pro             Plan = "pro"
+	EarlyAccessDays      = 7
+	FreeJobDelay         = EarlyAccessDays * 24 * time.Hour
+	GuestJobDelay        = FreeJobDelay
+	QueuePerDay          = 40
+	MCPPageSize          = 20
 )
 
 var IDs = []Plan{Free, Pro}

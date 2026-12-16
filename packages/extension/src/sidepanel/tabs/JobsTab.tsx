@@ -12,14 +12,13 @@
 // Screens (useStack): root (list) → job (one job) · search (change picks).
 
 import { useEffect, useState } from 'react'
-import { Bookmark, Search, SlidersHorizontal } from 'lucide-react'
+import { Bookmark, LockKeyhole, Search, SlidersHorizontal } from 'lucide-react'
 import { activeRole } from '../../lib/jobQuery'
 import * as api from '../../lib/api'
 import { showToast } from '../toast'
-import type { JobSummary } from '@lazyhundred/shared'
 import { useStore, useAccount } from '../hooks'
 import { useContent } from '../../i18n'
-import { type JobFilterPrefs, type JobSearch, defaultJobFilters, normalizeJobFilters } from '../../lib/types'
+import { type JobFilterPrefs, type JobListItem, type JobSearch, defaultJobFilters, normalizeJobFilters } from '../../lib/types'
 import { Body, Button, RemovableChip, Segments, ScreenHead, TopBar, useStack } from '../ui'
 import { Spinner } from '../wizard/shell'
 import { WorkStep } from '../wizards/start'
@@ -123,6 +122,9 @@ function JobList({
   const [draft, setDraft] = useState(role)
   useEffect(() => setDraft(role), [role])
   const chips = activeChips(search, prefs, t, fmt)
+  const access = jobs.feed?.earlyAccess
+  const rows = jobs.feed?.items ?? []
+  const recentOnly = prefs.postedWithinDays != null && prefs.postedWithinDays <= jobs.delayDays
   const isDefault = JSON.stringify(normalizeJobFilters(prefs)) === JSON.stringify(defaultJobFilters())
 
   return (
@@ -212,10 +214,27 @@ function JobList({
             {jobs.state === 'ready' && jobs.feed && (
               <>
                 {!search?.country && <p className="m-0 text-[13px] text-muted">{t.noCountry}</p>}
-                {jobs.feed.items.length ? (
-                  <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
-                    {jobs.feed.items.map((job) => (
-                      <JobRow editItems={jobs.editItems} key={job.id} job={job} country={search?.country} onClick={() => onOpen(job.id)} />
+                {!!access?.count && (
+                  <p className="m-0 text-[13px] text-muted">
+                    <span className="font-semibold text-accent-dark">{t.earlyCount(fmt.number(access.count) + (access.more ? '+' : ''), access.count === 1)}</span>
+                    {' '}{t.earlyBody(access.days)}
+                  </p>
+                )}
+                {recentOnly && (
+                  <Button variant="ghost" size="sm" onClick={() => setPrefs({ ...prefs, postedWithinDays: null })}>
+                    {t.olderJobs}
+                  </Button>
+                )}
+                {rows.length ? (
+                  <div className="shrink-0 divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
+                    {rows.map((job, index) => (
+                      <JobRow
+                        editItems={jobs.editItems}
+                        key={'id' in job ? job.id : 'locked-' + index}
+                        job={job}
+                        country={search?.country}
+                        onClick={'id' in job ? () => onOpen(job.id) : openPro}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -284,6 +303,11 @@ function JobList({
 }
 
 // ---------------------------------------------------------------------------
+// Locked jobs have no detail screen, employer assets, or save/apply actions.
+function openPro() {
+  void chrome.tabs.create({ url: api.APP_URL + '/app/pro' })
+}
+
 // One row of the list
 
 function CompanyTile({ name }: { name: string }) {
@@ -294,7 +318,7 @@ function CompanyTile({ name }: { name: string }) {
 }
 
 function JobRow({ job, country, onClick, editItems }: {
-  job: JobSummary
+  job: JobListItem
   country?: string
   onClick: () => void
   editItems: ReturnType<typeof useJobFeed>['editItems']
@@ -302,16 +326,20 @@ function JobRow({ job, country, onClick, editItems }: {
   const t = useContent('jobs')
   const f = useFormat()
   const [saving, setSaving] = useState(false)
-  const who = f.whoCanApply(job.applicantLocations, country)
+  const locked = 'ageHours' in job
+  const title = locked && !job.title
+    ? job.category && job.category !== 'other' ? t.categories[job.category] : t.opportunity
+    : job.title
+  const who = f.whoCanApply(job.applicantLocations, country) || (locked && job.country && f.regionName(job.country))
   const pay = f.salary(job.salary)
   const workplace = f.workplace(job.workplaceType)
   const toggle = async () => {
-    if (saving) return
+    if (locked || saving) return
     setSaving(true)
     try {
       if (job.saved) await api.unsaveJob(job.id)
       else await api.markJob({ url: job.url, jobId: job.id, title: job.title, company: job.employer.name, status: 'saved' })
-      editItems((items) => items.map((j) => j.id === job.id ? { ...j, saved: !job.saved } : j))
+      editItems((items) => items.map((j) => 'id' in j && j.id === job.id ? { ...j, saved: !job.saved } : j))
     } catch {
       showToast(t.failed)
     } finally {
@@ -321,31 +349,46 @@ function JobRow({ job, country, onClick, editItems }: {
   return (
     <div className="relative hover:bg-wash">
       <button onClick={onClick} className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left min-[420px]:p-4">
-        <CompanyTile name={job.employer.name} />
-        <span className="min-w-0 flex-1">
-          <span className="block pr-7 leading-snug font-semibold wrap-anywhere">{job.title}</span>
-          <span className="mt-1 flex items-baseline justify-between gap-2 text-muted">
-            <span className="truncate text-[13px]">{job.employer.name}</span>
-            <span className="shrink-0 text-[11px]">{f.posted(job.datePosted ?? job.firstSeenAt)}</span>
+        {locked ? (
+          <span className="grid size-8 shrink-0 place-items-center rounded-field bg-accent-soft text-accent-dark min-[420px]:size-9">
+            <LockKeyhole size={16} aria-hidden />
           </span>
-          {(pay || workplace || who) && (
+        ) : (
+          <CompanyTile name={job.employer.name} />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block pr-7 leading-snug font-semibold wrap-anywhere">{title}</span>
+          <span className="mt-1 flex items-baseline justify-between gap-2 text-muted">
+            {locked ? (
+              <span className="text-[13px] font-medium text-accent-dark">{t.unlock}</span>
+            ) : (
+              <span className="truncate text-[13px]">{job.employer.name}</span>
+            )}
+            <span className="shrink-0 text-[11px]">{locked ? f.age(job.ageHours) : f.posted(job.datePosted ?? job.firstSeenAt)}</span>
+          </span>
+          {(locked || job.earlyAccessDays || pay || workplace || who) && (
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              {(locked || !!job.earlyAccessDays) && <span className="font-semibold text-accent-dark">{t.earlyAccess}</span>}
               {pay && <span className="font-medium text-good">{pay}</span>}
               {workplace && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-accent-dark">{workplace}</span>}
               {who && <span className="text-good">{who}</span>}
+              {locked && !job.title && job.seniority && <span>{t.seniorities[job.seniority]}</span>}
+              {locked && job.skills.length > 0 && <span className="text-muted">{job.skills.join(' · ')}</span>}
             </span>
           )}
         </span>
       </button>
-      <button
-        aria-label={job.saved ? t.unsave : t.save}
-        aria-pressed={!!job.saved}
-        disabled={saving}
-        onClick={() => void toggle()}
-        className="absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center rounded-field text-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 min-[420px]:top-2 min-[420px]:right-2"
-      >
-        <Bookmark aria-hidden size={16} className={job.saved ? 'fill-accent text-accent' : ''} />
-      </button>
+      {!locked && (
+        <button
+          aria-label={job.saved ? t.unsave : t.save}
+          aria-pressed={!!job.saved}
+          disabled={saving}
+          onClick={() => void toggle()}
+          className="absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center rounded-field text-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 min-[420px]:top-2 min-[420px]:right-2"
+        >
+          <Bookmark aria-hidden size={16} className={job.saved ? 'fill-accent text-accent' : ''} />
+        </button>
+      )}
     </div>
   )
 }

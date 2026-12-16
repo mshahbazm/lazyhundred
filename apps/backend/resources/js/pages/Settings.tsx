@@ -194,7 +194,7 @@ function PlanDetails({ plan: status, linked: subscribed, customer, ready }: Prop
     {
       Icon: ClockIcon,
       label: support.newJobs,
-      value: !limits.jobDelayHours ? support.rightAway : support.after(jobAge(locale, limits.jobDelayHours)),
+      value: !limits.jobDelayHours ? support.earlyAccess : support.after(jobAge(locale, limits.jobDelayHours)),
     },
     { Icon: FileTextIcon, label: support.dailyCvs, value: limits.dailyCvs },
     {

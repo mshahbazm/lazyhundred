@@ -16,6 +16,7 @@ import type {
   JobEmploymentType,
   JobSeniority,
   JobSort,
+  EarlyAccess,
   JobSummary,
   JobWorkplaceType,
   LocationRegion,
@@ -469,10 +470,13 @@ export function normalizeJobFilters(raw: unknown): JobFilterPrefs {
   }
 }
 
+export type JobListItem = JobSummary | EarlyAccess['previews'][number]
+
 /** One cached first page of the job list. */
 export interface JobsCacheEntry {
+  earlyAccess?: Omit<EarlyAccess, 'previews'>
   at: number
-  items: JobSummary[]
+  items: JobListItem[]
   nextCursor: string | null
 }
 

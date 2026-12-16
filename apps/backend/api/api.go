@@ -105,27 +105,29 @@ type okEnvelope struct {
 // Page answers a page of a list that can grow: `{ ok: true, data, nextCursor }`,
 // nextCursor nil on the last page. Pages use cursors, never offsets.
 func Page[T any](items []T, nextCursor *string) *web.Response {
-	return page(items, nextCursor, nil)
-}
-
-// ForYouPage tells an AI app where profile recommendations end and the
-// ordinary search results begin, including when ranking fell back entirely.
-func ForYouPage[T any](items []T, nextCursor *string, matches int) *web.Response {
-	return page(items, nextCursor, &matches)
-}
-
-func page[T any](items []T, nextCursor *string, matches *int) *web.Response {
-	if items == nil {
-		items = []T{}
-	}
-	return web.JSON(pageEnvelope[T]{OK: true, Data: items, NextCursor: nextCursor, ProfileMatches: matches})
+	return web.JSON(page(items, nextCursor))
 }
 
 type pageEnvelope[T any] struct {
-	OK             bool    `json:"ok"`
-	Data           []T     `json:"data"`
-	NextCursor     *string `json:"nextCursor"`
-	ProfileMatches *int    `json:"profileMatches,omitzero"`
+	OK         bool    `json:"ok"`
+	Data       []T     `json:"data"`
+	NextCursor *string `json:"nextCursor"`
+}
+
+func page[T any](items []T, nextCursor *string) pageEnvelope[T] {
+	if items == nil {
+		items = []T{}
+	}
+	return pageEnvelope[T]{OK: true, Data: items, NextCursor: nextCursor}
+}
+
+// JobPage adds optional search metadata outside the list of accessible jobs.
+func JobPage[T, P any](items []T, nextCursor *string, matches *int, early *P) *web.Response {
+	return web.JSON(struct {
+		pageEnvelope[T]
+		ProfileMatches *int `json:"profileMatches,omitzero"`
+		EarlyAccess    *P   `json:"earlyAccess,omitzero"`
+	}{page(items, nextCursor), matches, early})
 }
 
 // Render renders every error on a /v1 request as the envelope; nil for any

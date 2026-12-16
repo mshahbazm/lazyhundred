@@ -45,6 +45,7 @@ export type JobPlace = { addressLocality?: string; addressRegion?: string; addre
 
 /** A job in a list: everything but the long text. */
 export type JobSummary = {
+  earlyAccessDays?: number
   id: string
   title: string
   employer: {
@@ -142,6 +143,7 @@ export type ListedJob = Pick<
   | 'salary'
   | 'applicantLocations'
   | 'locations'
+  | 'earlyAccessDays'
   | 'datePosted'
   | 'firstSeenAt'
   | 'longOpen'
@@ -158,7 +160,11 @@ export type ListedJob = Pick<
  * A page of the board's list. A guest's search is its first 60 jobs; on their last page,
  * signInForMore says more jobs match. tooSlow: retry the page with the same filters and cursor.
  */
-export type JobListPage = ScrollPage<ListedJob> & { signInForMore: boolean; tooSlow: boolean }
+export type JobListPage = ScrollPage<ListedJob | LockedJob> & {
+  earlyAccess: { days: number; count: number; more: boolean } | null
+  signInForMore: boolean
+  tooSlow: boolean
+}
 
 /** The person's saved job search (profile.jobSearch): kinds of work, a role in their words, where they live. */
 export type SavedSearch = { categories: string[]; role: string; country: string }
@@ -188,3 +194,17 @@ type FitBase = {
 export type JobFit =
   | (FitBase & { status: 'done'; /** 1-10. */ score: number; verdict: string; failure: null })
   | (FitBase & { status: 'rating' | 'failed'; score: null; verdict: null; failure: string | null })
+
+/** Locked previews have no job identity, employer or links. */
+export type LockedJob = {
+  position: number
+  title: string
+  category: JobCategory | null
+  seniority: JobSeniority | null
+  workplaceType: JobWorkplaceType | null
+  country: string
+  applicantLocations: string[]
+  salary: JobSalary | null
+  skills: string[]
+  ageHours: number
+}

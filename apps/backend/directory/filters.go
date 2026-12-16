@@ -139,7 +139,7 @@ func ParseQuery(values url.Values) (Query, error) {
 	}
 	q.HomeCountry = p.code("homeCountry", 2, strings.ToUpper)
 	if cursor, ok := p.one("cursor"); ok {
-		if len(cursor) > 200 {
+		if len(cursor) > 1024 {
 			p.fail("cursor", "Invalid cursor")
 		}
 		q.Cursor = cursor

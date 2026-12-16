@@ -35,7 +35,6 @@ func Show(r *web.Request) *web.Response {
 		"interval":   interval,
 		"weekly":     plans.Prices[plans.Weekly],
 		"monthly":    plans.Prices[plans.Monthly],
-		"guestHours": int(plans.GuestJobDelay.Hours()),
 		"freeHours":  int(plans.FreeJobDelay.Hours()),
 		"freeLimits": plans.All[plans.Free],
 		"proLimits":  plans.All[plans.Pro],

@@ -12,6 +12,7 @@ import (
 
 	"app/api"
 	"app/apply"
+	"app/directory"
 	"app/forms"
 	"app/joburl"
 	"app/models"
@@ -259,8 +260,8 @@ func List(ctx context.Context, userID uuid.UUID, statuses []apply.Status) ([]Sum
 		return nil, err
 	}
 	isOpen := `status in ('` + strings.Join(statusNames(unfinished), `', '`) + `')`
-	query := `select * from app.prepared_applications where user_id = ?`
-	args := []any{userID}
+	query := `select * from app.prepared_applications where user_id = ? and ` + directory.AccessibleRecordSQL
+	args := []any{userID, directory.AccessLimit(ctx)}
 	if len(statuses) > 0 {
 		query += ` and status in (?)`
 		args = append(args, db.In(statuses))
@@ -340,7 +341,7 @@ func Start(ctx context.Context, userID, id uuid.UUID) (Plan, error) {
 	}
 	row, err := selectRow(ctx, `
 		update app.prepared_applications set status = 'applying', started_at = ?, reason = null, updated_at = now()
-		where id = ? and user_id = ? and status in ('ready', 'needs_you', 'applying') returning *`, now, id, userID)
+		where id = ? and user_id = ? and status in ('ready', 'needs_you', 'applying') and `+directory.AccessibleRecordSQL+` returning *`, now, id, userID, directory.AccessLimit(ctx))
 	if err != nil {
 		return Plan{}, err
 	}

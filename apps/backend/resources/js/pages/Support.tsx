@@ -37,7 +37,6 @@ import type { PlanLimits, PlanStatus } from '@/types/applying'
 type Props = {
   weekly: number
   monthly: number
-  guestHours: number
   freeHours: number
   freeLimits: PlanLimits
   proLimits: PlanLimits
@@ -124,7 +123,7 @@ function HeroBackdrop() {
 function Plans(props: Props) {
   const { support: t, common, settings } = useT()
   const benefits = [
-    t.early(props.freeHours),
+    t.early(props.freeHours / 24),
     t.fit,
     t.cv(props.proLimits.dailyCvs),
     t.letters(props.proLimits.dailyLetters),
@@ -506,7 +505,7 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
   const included = <CheckIcon className="mx-auto size-5" aria-label={settings.included} />
   const excluded = <MinusIcon className="mx-auto size-5 text-muted-foreground" aria-label={settings.notIncluded} />
   const rows = [
-    [t.newJobs, t.after(jobAge(locale, freeHours)), t.rightAway],
+    [t.newJobs, t.after(jobAge(locale, freeHours)), t.earlyAccess],
     [t.dailyCvs, freeLimits.dailyCvs, proLimits.dailyCvs],
     [settings.features.coverLetters, freeLimits.dailyLetters, proLimits.dailyLetters],
     [settings.features.fits, freeLimits.dailyFits, proLimits.dailyFits],
@@ -679,11 +678,11 @@ function OpenSource() {
   )
 }
 
-function Questions({ guestHours, freeHours, weekly, monthly }: Props) {
+function Questions({ freeHours, weekly, monthly }: Props) {
   const { support: t } = useT()
   const { locale } = useLocale()
   const questions = [
-    [t.access, t.accessBody(jobAge(locale, guestHours), jobAge(locale, freeHours))],
+    [t.access, t.accessBody(jobAge(locale, freeHours))],
     [t.free, t.freeBody],
     [t.mcpQuestion, t.mcpAnswer],
     [t.billing, t.billingBody(price(locale, 4 * weekly), price(locale, monthly))],

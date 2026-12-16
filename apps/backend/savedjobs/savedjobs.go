@@ -15,6 +15,7 @@ import (
 
 	"app/api"
 	"app/cursor"
+	"app/directory"
 	"app/joburl"
 )
 
@@ -49,7 +50,8 @@ const columns = "id, job_id, url, title, company, status, created_at, updated_at
 // narrows it to one kind.
 func List(ctx context.Context, userID uuid.UUID, status Status, pageCursor string, limit int) ([]SavedJob, *string, error) {
 	q := db.Table("app.saved_jobs").Select("id", "job_id", "url", "title", "company", "status", "created_at", "updated_at").
-		WhereEq("user_id", userID)
+		WhereEq("user_id", userID).
+		WhereRaw("(job_id is null or "+directory.AccessibleRecordSQL+")", directory.AccessLimit(ctx))
 	if status != "" {
 		q = q.WhereEq("status", status)
 	}
@@ -83,20 +85,21 @@ type Input struct {
 // directory becomes the job's.
 func Save(ctx context.Context, userID uuid.UUID, in Input) (SavedJob, error) {
 	jobID := in.JobID
+	if jobID == nil {
+		found, err := joburl.FindJob(ctx, in.URL)
+		if err != nil {
+			return SavedJob{}, err
+		}
+		jobID = found
+	}
 	if jobID != nil {
-		exists, err := db.Table("app.jobs").WhereEq("id", *jobID).Exists(ctx)
+		exists, err := directory.CanOpen(ctx, *jobID)
 		if err != nil {
 			return SavedJob{}, err
 		}
 		if !exists {
 			return SavedJob{}, &web.InputError{Fields: validation.Errors{{Field: "jobId", Messages: []string{"No such job"}}}}
 		}
-	} else {
-		found, err := joburl.FindJob(ctx, in.URL)
-		if err != nil {
-			return SavedJob{}, err
-		}
-		jobID = found
 	}
 	pageKey := joburl.Key(in.URL)
 	key := joburl.JobKey(jobID, in.URL)

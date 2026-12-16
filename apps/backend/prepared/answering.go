@@ -16,7 +16,6 @@ import (
 	"app/agents"
 	"app/ai/generate"
 	"app/ai/tasks"
-	"app/api"
 	"app/apply"
 	"app/limits"
 	"app/models"
@@ -149,21 +148,18 @@ func answerBlanks(ctx context.Context, userID, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	row, err := ownRow(ctx, userID, id)
-	if coded, ok := errors.AsType[*api.Error](err); ok && coded.Code == api.NotFound {
-		return nil // removed from the queue meanwhile
+	row, err := findRow(ctx, userID, "id", id)
+	if err != nil || row == nil {
+		return err // a missing row was removed from the queue meanwhile
 	}
-	if err != nil {
-		return err
-	}
-	questions, letter := blanks(row), wantsLetter(row)
+	questions, letter := blanks(*row), wantsLetter(*row)
 	if !isIn(row.Status, editable) || len(questions) == 0 && !letter {
 		return nil
 	}
 	if err := AnswerCap.Take(ctx, userID); err != nil {
 		return err
 	}
-	job, err := writing.LoadJob(ctx, row.JobID)
+	job, err := writing.LoadQueuedJob(ctx, row.JobID)
 	if _, gone := errors.AsType[*web.InputError](err); gone {
 		return nil // the job left the directory meanwhile
 	}
