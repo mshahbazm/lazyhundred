@@ -23,6 +23,9 @@ export const common = {
   fitWorthAShot: 'Worth a shot',
   fitGoodFit: 'Good fit',
   fitStrongFit: 'Strong fit',
+  fitOutOf: '/10',
+  fitStrengths: 'What fits',
+  fitGaps: "What's missing",
   // CV template style names — descriptive, so nobody mistakes them for brands.
   tplHarvard: 'Classic serif',
   tplAtlas: 'Modern clean',

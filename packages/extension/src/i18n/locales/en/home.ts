@@ -41,9 +41,8 @@ export const home = {
 
   // --- fit ---
   yourFit: 'Your fit',
-  leadWith: 'Lead with:',
+  fitMustHave: 'Must have',
   howYouMatchUp: 'How you match up',
-  beReadyFor: 'Be ready for these questions',
   gapsAddPrompt: 'Have any of these? Add them',
   relDirect: 'direct',
   relTransferable: 'transferable',

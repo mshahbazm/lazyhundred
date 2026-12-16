@@ -566,7 +566,7 @@ export const en = {
         goodFit: 'Good fit',
         strongFit: 'Strong fit',
       },
-      strengths: 'What you bring',
+      strengths: 'What fits',
       gaps: "What's missing",
       full: 'Rate each requirement',
       requirements: 'Requirement by requirement',

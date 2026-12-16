@@ -14,8 +14,6 @@ export const overlay: tLocale['overlay'] = {
   scoringFit: 'Calcul de votre match…',
   scoringFailed: 'Échec du calcul.',
   scoringFailedRetry: 'Échec du calcul — réessayez.',
-  leadWithHeader: 'Mettez en avant',
-  gapsHeader: 'Attendez-vous à des questions sur',
   languageNotice: (lang: string) => `Cette offre semble être en ${lang} — une langue absente de votre profil. Je peux quand même remplir le formulaire.`,
   updateProfileHint: 'Vous avez une expérience que ces lacunes ignorent — pas encore dans votre profil ? Ajoutez-la ; scores et CV l’utilisent aussitôt.',
   updateProfile: 'Mettre à jour le profil',

@@ -14,8 +14,6 @@ export const overlay: tLocale['overlay'] = {
   scoringFit: 'Calculando tu encaje…',
   scoringFailed: 'No se pudo puntuar.',
   scoringFailedRetry: 'No se pudo puntuar — inténtalo de nuevo.',
-  leadWithHeader: 'Destaca esto',
-  gapsHeader: 'Prepárate para preguntas sobre',
   languageNotice: (lang: string) => `Esta oferta parece estar en ${lang} — un idioma que no está en tu perfil. Aun así puedo rellenar el formulario.`,
   updateProfileHint: '¿Tienes experiencia que estos huecos no ven — algo que aún no está en tu perfil? Añádelo; las puntuaciones y los CV la usan al instante.',
   updateProfile: 'Actualizar perfil',

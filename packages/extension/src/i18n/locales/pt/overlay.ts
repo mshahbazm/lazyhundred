@@ -14,8 +14,6 @@ export const overlay: tLocale['overlay'] = {
   scoringFit: 'A avaliar o teu match…',
   scoringFailed: 'A avaliação falhou.',
   scoringFailedRetry: 'A avaliação falhou — tenta de novo.',
-  leadWithHeader: 'Destaca isto',
-  gapsHeader: 'Prepara-te para perguntas sobre',
   languageNotice: (lang: string) => `Esta vaga parece estar em ${lang} — um idioma que não está no teu perfil. Mesmo assim consigo preencher o formulário.`,
   updateProfileHint: 'Tens experiência que estas lacunas não veem — algo que ainda não está no teu perfil? Adiciona; pontuações e CVs usam-na logo.',
   updateProfile: 'Atualizar perfil',

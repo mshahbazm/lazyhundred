@@ -2,7 +2,7 @@
 // client (the extension) reads and sends. Plain types only: the
 // API validates every request itself. Each API feature has one file in
 // contracts/. Values a client needs at runtime have their own entries:
-// `@lazyhundred/shared/plans`, `/profile`, `/fill`, `/connect`, `/url`, `/currency`.
+// `@lazyhundred/shared/plans`, `/profile`, `/fill`, `/fit`, `/connect`, `/url`, `/currency`.
 
 export * from './api'
 export * from './url'

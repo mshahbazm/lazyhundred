@@ -1,4 +1,5 @@
 /* Schibsted Grotesk for everything people read; Geist Mono for codes and commands. */
+@import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/schibsted-grotesk';
 @import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';

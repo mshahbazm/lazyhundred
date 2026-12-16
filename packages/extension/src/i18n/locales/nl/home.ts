@@ -31,9 +31,8 @@ export const home: tLocale['home'] = {
   statusRejected: 'Afgewezen',
 
   yourFit: 'Jouw match',
-  leadWith: 'Begin met:',
+  fitMustHave: 'Vereist',
   howYouMatchUp: 'Hoe je ervoor staat',
-  beReadyFor: 'Reken op deze vragen',
   gapsAddPrompt: 'Heb je hier iets van? Voeg het toe',
   relDirect: 'direct',
   relTransferable: 'overdraagbaar',

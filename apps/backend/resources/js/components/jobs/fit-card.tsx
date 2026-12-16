@@ -7,29 +7,17 @@
  * both while it is rating. Guests and Free users see what a Pro fit report includes.
  */
 import { Link, router } from '@inertiajs/react'
-import { GaugeIcon } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { fitBand, fitSteps } from '../../../../../../packages/shared/src/fit'
+import { useState } from 'react'
 import { Mascot } from '@/components/app/logo'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { errorText } from '@/lib/errors'
-import { cn } from '@/lib/cn'
 import { hasProAccess, pageHref, useMaybeMe } from '@/lib/me'
 import { useReloadWhile } from '@/lib/reload'
 import fitAnimation from './art/profile-fit.gif'
 import fitStill from './art/profile-fit.png'
 import type { FitDepth, FitRequirement, JobFit } from '@/types/jobs'
-
-type Band = 'longShot' | 'borderline' | 'worthAShot' | 'goodFit' | 'strongFit'
-
-/** The score as a word: the extension's bands (packages/extension/src/lib/fitBands.ts). */
-function bandOf(score: number): Band {
-  if (score <= 4) return 'longShot'
-  if (score === 5) return 'borderline'
-  if (score === 6) return 'worthAShot'
-  if (score <= 8) return 'goodFit'
-  return 'strongFit'
-}
 
 /** `fit` is the current done fit, `run` a rating under way or failed since; both null when there is none. */
 export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | null; run?: JobFit | null }) {
@@ -117,60 +105,62 @@ export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | nul
       </section>
     )
 
-  const band = bandOf(fit.score)
-  const low = band === 'longShot' || band === 'borderline'
   return (
-    <Card>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
-        <div className={cn('shrink-0', low ? 'text-warning' : 'text-success')}>
-          <p className="flex items-baseline tabular-nums">
-            <span className="text-4xl leading-none font-semibold tracking-tight">{fit.score}</span>
-            <span className="text-base font-medium opacity-60">{f.outOf}</span>
+    <section
+      aria-labelledby="job-fit"
+      className="flex flex-col gap-5 rounded-2xl border bg-card p-5 font-fit text-fit-ink wrap-anywhere @xl:p-6"
+    >
+      <h2 id="job-fit" className="text-center text-lg font-semibold tracking-tight @xl:text-left">
+        {f.title}
+      </h2>
+      <div className="grid items-center gap-4 @xl:grid-cols-[10.5rem_minmax(0,1fr)] @xl:gap-8">
+        <div className="text-center" role="status">
+          <p className="text-[4.5rem] leading-none font-medium tracking-[-0.065em]">
+            {fit.score}
+            <span className="text-[0.46em] font-normal tracking-[-0.055em] text-fit-body">{f.outOf}</span>
           </p>
-          <p className="mt-1 text-xs font-semibold tracking-wide uppercase">{f.bands[band]}</p>
+          <div aria-hidden="true" className="mx-auto mt-2 mb-2.5 flex w-32 gap-0.5">
+            {fitSteps.map((step) => (
+              <span key={step} className={`h-1 flex-1 rounded-xs ${step <= fit.score ? 'bg-brand' : 'bg-fit-track'}`} />
+            ))}
+          </div>
+          <p className="text-lg leading-tight font-medium tracking-tight">{f.bands[fitBand(fit.score)]}</p>
         </div>
-        <p className="text-sm text-balance">{fit.verdict}</p>
+        <p className="text-[15px] leading-relaxed text-pretty @xl:border-l @xl:pl-7 @xl:text-base">{fit.verdict}</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Points title={f.strengths} items={fit.strengths} />
-        <Points title={f.gaps} items={fit.gaps} />
-      </div>
+      {(fit.strengths.length > 0 || fit.gaps.length > 0) && (
+        <div className="grid gap-5 border-t pt-5 @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:gap-8">
+          <Points title={f.strengths} items={fit.strengths} />
+          <Points title={f.gaps} items={fit.gaps} />
+        </div>
+      )}
       {fit.depth === 'full' ? (
         <Requirements items={fit.requirements} />
       ) : (
         progress || (
-          <Button variant="outline" className="self-start" onClick={() => check('full')}>
+          <Button
+            variant="outline"
+            className="h-auto min-h-9 max-w-full self-start whitespace-normal"
+            onClick={() => check('full')}
+          >
             {f.full}
           </Button>
         )
       )}
       {failure}
       <p className="text-xs text-muted-foreground">{f.note}</p>
-    </Card>
-  )
-}
-
-function Card({ children }: { children: ReactNode }) {
-  const t = useT().jobs.fit
-  return (
-    <section aria-labelledby="job-fit" className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6">
-      <h2 id="job-fit" className="flex items-center gap-2 text-base font-semibold">
-        <GaugeIcon className="size-4 text-brand" aria-hidden="true" />
-        {t.title}
-      </h2>
-      {children}
     </section>
   )
 }
 
 function Points({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null
+  if (!items.length) return null
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-medium">{title}</h3>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-        {items.map((x) => (
-          <li key={x}>{x}</li>
+    <div className="space-y-2">
+      <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+      <ul className="list-disc space-y-2 pl-4 text-sm leading-relaxed text-fit-body marker:text-muted-foreground/60">
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
         ))}
       </ul>
     </div>
@@ -179,45 +169,33 @@ function Points({ title, items }: { title: string; items: string[] }) {
 
 function Requirements({ items }: { items: FitRequirement[] }) {
   const f = useT().jobs.fit
-  if (items.length === 0) return null
+  if (!items.length) return null
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-medium">{f.requirements}</h3>
-      <ul className="divide-y rounded-lg border">
+    <div className="border-t pt-5">
+      <h3 className="text-base font-semibold tracking-tight">{f.requirements}</h3>
+      <ul className="divide-y">
         {items.map((r, i) => (
-          <li key={i} className="flex items-start gap-3 px-3 py-2.5">
+          <li key={i} className="flex items-start gap-4 py-4 last:pb-0">
             <span
-              className={cn(
-                'mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-xs font-semibold tabular-nums',
-                r.score >= 4
-                  ? 'bg-success-soft text-success'
-                  : r.score >= 3
-                    ? 'bg-brand-soft text-brand-strong'
-                    : 'bg-warning-soft text-warning',
-              )}
+              className="shrink-0 text-lg leading-tight font-medium tabular-nums"
+              role="img"
               aria-label={f.scoreOf(r.score)}
             >
               {r.score}
+              <span className="text-xs font-normal text-fit-body">/5</span>
             </span>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-sm font-medium">
-                {r.requirement}
-                {r.mustHave && <span className="ml-2 text-xs font-normal text-muted-foreground">{f.mustHave}</span>}
-              </p>
-              {!r.notShown && r.commentary && <p className="text-sm text-muted-foreground">{r.commentary}</p>}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="text-sm font-semibold">
+                  {r.requirement}
+                  {r.mustHave && <span className="ml-2 text-xs font-normal text-fit-body">{f.mustHave}</span>}
+                </p>
+                <span className="text-xs font-medium text-fit-body">
+                  {r.notShown ? f.notShown : f.relevance[r.relevance]}
+                </span>
+              </div>
+              {!r.notShown && r.commentary && <p className="text-sm leading-relaxed text-fit-body">{r.commentary}</p>}
             </div>
-            <span
-              className={cn(
-                'mt-0.5 shrink-0 text-xs font-medium',
-                r.notShown || r.relevance === 'unrelated'
-                  ? 'text-warning'
-                  : r.relevance === 'direct'
-                    ? 'text-success'
-                    : 'text-brand-strong',
-              )}
-            >
-              {r.notShown ? f.notShown : f.relevance[r.relevance]}
-            </span>
           </li>
         ))}
       </ul>

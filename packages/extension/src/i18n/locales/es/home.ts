@@ -31,9 +31,8 @@ export const home: tLocale['home'] = {
   statusRejected: 'Rechazada',
 
   yourFit: 'Tu encaje',
-  leadWith: 'Empieza por:',
+  fitMustHave: 'Imprescindible',
   howYouMatchUp: 'Cómo encajas',
-  beReadyFor: 'Prepárate estas preguntas',
   gapsAddPrompt: '¿Tienes algo de esto? Añádelo',
   relDirect: 'directo',
   relTransferable: 'transferible',

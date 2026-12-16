@@ -1,4 +1,11 @@
 /* Shared dashboard and browser panel palette. */
+@theme {
+  --font-fit: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-fit-ink: #17181a;
+  --color-fit-body: #5c6066;
+  --color-fit-track: #e6e7ea;
+}
+
 :root {
   color-scheme: light;
   --radius: 0.625rem;

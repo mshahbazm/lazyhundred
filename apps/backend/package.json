@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@base-ui/react": "^1.9.0",
+        "@fontsource-variable/dm-sans": "^5.3.1",
         "@fontsource-variable/geist-mono": "^5.3.1",
         "@fontsource-variable/schibsted-grotesk": "^5.3.1",
         "@inertiajs/core": "^3.8.0",

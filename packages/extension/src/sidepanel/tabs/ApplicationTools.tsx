@@ -4,16 +4,15 @@ import { useEffect, useState } from 'react'
 import { useAccount } from '../hooks'
 import { usePlan } from '../live'
 import { useContent } from '../../i18n'
-import { failureText } from '../../i18n/failure'
+import { FitPanel } from './FitPanel'
 import { cn } from '../../lib/cn'
-import { Body, Button, Card, Chip, ScreenHead, Textarea, useStack } from '../ui'
+import { Body, Button, Card, ScreenHead, useStack } from '../ui'
 import { PageContext, sendMsg } from '../../lib/messaging'
 import * as account from '../../lib/account'
 import * as api from '../../lib/api'
 import type { RatedFit } from '@lazyhundred/shared'
 import { ApplicationRecord, base64ToBytes, profileStarted } from '../../lib/types'
 import { showToast } from '../toast'
-import { fitBand } from '../../lib/fitBands'
 type FillErrorCode = 'noTab' | 'cannotFill' | 'noForm'
 const FILL_ERRORS = { noTab: 'fillNoTab', cannotFill: 'fillCannotFill', noForm: 'fillNoForm' } as const
 
@@ -346,140 +345,6 @@ function AppliedCard({
   )
 }
 
-
-/** The fit report for one job. Exported for the Jobs tab's job screen. */
-export function FitPanel({
-  t,
-  result,
-  onResult,
-  disabled,
-  run,
-  onUpdateProfile,
-  onSaveJob,
-}: {
-  t: ReturnType<typeof useContent<'home'>>
-  result: RatedFit | null
-  onResult: (r: RatedFit | null) => void
-  disabled: boolean
-  /** Scores the job (by our API): pasted text, or nothing when the job is already known. */
-  run: (jobText: string) => Promise<RatedFit>
-  onUpdateProfile: () => void
-  onSaveJob: () => void
-}) {
-  const [jobText, setJobText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-
-  if (result) {
-    const score = result.score
-    const band = fitBand(score)
-    const low = band === 'longShot' || band === 'borderline'
-    return (
-      <>
-        <div className="flex flex-col items-center pt-1 text-center">
-          <div className={cn('flex items-baseline tabular-nums', low ? 'text-warn' : 'text-good')}>
-            <span className="text-[44px] leading-none font-bold tracking-[-0.03em]">{score}</span>
-            <span className="text-[17px] font-semibold opacity-55">/10</span>
-          </div>
-          <div className={cn('mb-2.5 text-[11px] font-bold tracking-[0.09em] uppercase', low ? 'text-warn' : 'text-good')}>{bandWord(band, t)}</div>
-          <div className="max-w-[34ch] text-[13px] leading-[1.55] text-muted">{result.verdict}</div>
-        </div>
-        {result.strengths.length > 0 && (
-          <div className="rounded-[9px] bg-accent-soft px-3 py-[11px] text-[12.5px] leading-normal text-accent-dark">
-            <b>{t.leadWith}</b> {result.strengths.join(' · ')}
-          </div>
-        )}
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between text-sm font-semibold text-fg"><span>{t.howYouMatchUp}</span></div>
-          <div className="overflow-hidden rounded-card border border-line">
-            {result.requirements.map((c, i) => (
-              <div key={i} className="flex items-start gap-2.5 border-b border-line px-3 py-[11px] last:border-b-0">
-                <span className={cn('mt-px grid size-[22px] shrink-0 place-items-center rounded-md text-[11.5px] font-bold tabular-nums', c.score >= 4 ? 'bg-good-bg text-good' : c.score >= 3 ? 'bg-accent-soft text-accent' : 'bg-warn-bg text-warn')}>{c.score}</span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[13px] leading-[1.35] font-semibold">{c.requirement}</span>
-                  {!c.notShown && c.commentary && <span className="text-[11.5px] leading-[1.4] text-muted">{c.commentary}</span>}
-                </span>
-                {c.notShown ? (
-                  <span className="mt-0.5 text-[10px] font-[650] tracking-[0.04em] whitespace-nowrap text-warn uppercase">{t.notShown}</span>
-                ) : (
-                  <span
-                    className={cn(
-                      'mt-0.5 text-[10px] font-[650] tracking-[0.04em] whitespace-nowrap uppercase',
-                      c.relevance === 'direct'
-                        ? 'text-good'
-                        : c.relevance === 'transferable'
-                          ? 'text-accent'
-                          : 'text-warn',
-                    )}
-                  >
-                    {c.relevance === 'direct' ? t.relDirect : c.relevance === 'transferable' ? t.relTransferable : t.relGap}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-        {result.gaps.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-card border border-warn-line bg-warn-bg p-3">
-            <div className="text-[12.5px] font-[650] text-warn">{t.beReadyFor}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {result.gaps.map((g) => <Chip key={g} tone="amber">{g}</Chip>)}
-            </div>
-            <Button variant="link" className="text-warn" onClick={onUpdateProfile}>{t.gapsAddPrompt} &rarr;</Button>
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="ghost" onClick={() => onResult(null)}>{t.scoreMyFit}</Button>
-          <Button onClick={onSaveJob}>{t.saveTheJob}</Button>
-        </div>
-      </>
-    )
-  }
-
-  // No work history: a score would have nothing to go on. Say so and point
-  // at the fix, rather than showing a primary button that can't be pressed.
-  if (disabled) {
-    return (
-      <p className="m-0 text-[13px] leading-normal text-muted">
-        {t.fitNeedsWork} <Button variant="link" onClick={onUpdateProfile}>{t.updateProfile} &rarr;</Button>
-      </p>
-    )
-  }
-
-  return (
-    <>
-      <Textarea className={"min-h-[110px] resize-y leading-normal"}
-        rows={6}
-        placeholder={t.pasteJobPlaceholder}
-        value={jobText}
-        onChange={(e) => setJobText(e.target.value)}
-      />
-      <Button size="lg" disabled={busy || jobText.trim().length < 80}
-        onClick={() => {
-          setErr('')
-          setBusy(true)
-          run(jobText)
-            .then(onResult)
-            .catch((e) => setErr(failureText(t, e)))
-            .finally(() => setBusy(false))
-        }}
-      >
-        {busy ? t.scoring : t.scoreMyFit}
-      </Button>
-      {err && <p className="my-1 text-[13px] text-bad">{err}</p>}
-    </>
-  )
-}
-
-function bandWord(band: ReturnType<typeof fitBand> | undefined, t: ReturnType<typeof useContent<'home'>>): string {
-  switch (band) {
-    case 'strongFit': return t.fitStrongFit
-    case 'goodFit': return t.fitGoodFit
-    case 'worthAShot': return t.fitWorthAShot
-    case 'borderline': return t.fitBorderline
-    default: return t.fitLongShot
-  }
-}
 
 /** Bare hostname. Used where we know which site we're on but have no
  *  business claiming to know what the page is. */

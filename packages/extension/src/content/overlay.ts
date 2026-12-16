@@ -7,7 +7,8 @@ import { positionPanel } from './panelPosition'
 import { brandMark, menuCaret, panelIcon } from './icons'
 import { FormField, flashField, optionsOf } from './fields'
 import { FillResult } from './engine'
-import { FIT_COLORS, FitBand, fitBand, fitPercent } from '../lib/fitBands'
+import { fitSteps } from '@lazyhundred/shared/fit'
+import { fitLabel } from '../lib/fitBands'
 import type { tMerged } from '../i18n/content'
 
 export type tOverlayContent = tMerged<'overlay'>
@@ -123,21 +124,19 @@ const CSS = `
     background: #fff; color: #0a1633; font-weight: 600; font-size: 12.5px; cursor: pointer; }
   .scoreBtn:hover { background: #f5f7fb; }
   .scoreBtn:disabled { opacity: 0.5; cursor: default; }
-  .fitScore { border-radius: 10px; padding: 12px 14px; border: 1px solid; }
-  .fitScore .row1 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-  .fitScore .pct { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; }
-  .fitScore .word {
-    margin-left: auto; font-size: 11px; font-weight: 700;
-    letter-spacing: 0.05em; text-transform: uppercase;
-  }
-  .fitVerdict { font-size: 12.5px; line-height: 1.5; }
-  .fitSection { margin-top: 12px; }
-  .fitH {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
-    text-transform: uppercase; color: #8a94a9; margin-bottom: 5px;
-  }
-  .fitLi { display: flex; gap: 7px; font-size: 12px; line-height: 1.45; margin: 4px 0; color: #3b455c; }
-  .fitLi .ic { flex: none; font-weight: 700; }
+  #fitbox { color: #17181a; overflow-wrap: anywhere; }
+  .fitScore { text-align: center; padding: 2px 0 10px; }
+  .fitNumber { font-size: 52px; font-weight: 500; line-height: 1; letter-spacing: -0.06em; }
+  .fitNumber small { font-size: 24px; font-weight: 400; color: #5c6066; letter-spacing: -0.05em; }
+  .fitMeter { display: flex; gap: 2px; max-width: 100px; margin: 8px auto; }
+  .fitMeter span { flex: 1; height: 4px; border-radius: 2px; background: #e6e7ea; }
+  .fitMeter .filled { background: #0b63e5; }
+  .fitScore .word { font-size: 16px; font-weight: 500; letter-spacing: -0.025em; }
+  .fitSection { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e6e7ea; }
+  .fitSection h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+  .fitSection ul { margin: 0; padding-left: 16px; color: #5c6066; }
+  .fitSection li + li { margin-top: 6px; }
+  .fitSection li::marker { color: #9097a6; }
   .langnote {
     display: none; padding: 8px 12px; font-size: 12px; line-height: 1.45;
     background: #fcf3e3; border-bottom: 1px solid #f1e2c3; color: #8a5300;
@@ -468,41 +467,31 @@ export class Overlay {
       this.body.append(box)
       return
     }
-    // Percentage + band word in a light traffic-light box, verdict beneath.
-    const band = fitBand(fit.score)
-    const colors = FIT_COLORS[band]
-    const words: Record<FitBand, string> = {
-      longShot: this.t.fitLongShot,
-      borderline: this.t.fitBorderline,
-      worthAShot: this.t.fitWorthAShot,
-      goodFit: this.t.fitGoodFit,
-      strongFit: this.t.fitStrongFit,
-    }
     const score = document.createElement('div')
     score.className = 'fitScore'
-    score.style.background = colors.bg
-    score.style.borderColor = colors.border
-    const row1 = document.createElement('div')
-    row1.className = 'row1'
-    const pct = document.createElement('span')
-    pct.className = 'pct'
-    pct.style.color = colors.fg
-    pct.textContent = fitPercent(fit.score)
-    const word = document.createElement('span')
+    score.setAttribute('role', 'status')
+    const value = document.createElement('div')
+    value.className = 'fitNumber'
+    const outOf = document.createElement('small')
+    outOf.textContent = this.t.fitOutOf
+    value.append(String(fit.score), outOf)
+    const meter = document.createElement('div')
+    meter.className = 'fitMeter'
+    meter.setAttribute('aria-hidden', 'true')
+    for (const step of fitSteps) {
+      const mark = document.createElement('span')
+      if (step <= fit.score) mark.className = 'filled'
+      meter.append(mark)
+    }
+    const word = document.createElement('div')
     word.className = 'word'
-    word.style.color = colors.fg
-    word.textContent = words[band]
-    row1.append(pct, word)
+    word.textContent = fitLabel(fit.score, this.t)
+    score.append(value, meter, word)
     const verdict = document.createElement('div')
-    verdict.className = 'fitVerdict'
     verdict.textContent = fit.verdict
-    score.append(row1, verdict)
-    box.append(score)
-
-    box.append(
-      this.fitList(this.t.leadWithHeader, fit.strengths, '✓', '#137a52'),
-      this.fitList(this.t.gapsHeader, fit.gaps, '–', '#8a5300'),
-    )
+    box.append(score, verdict)
+    if (fit.strengths.length) box.append(this.fitList(this.t.fitStrengths, fit.strengths))
+    if (fit.gaps.length) box.append(this.fitList(this.t.fitGaps, fit.gaps))
     // The report often names things the user HAS but never told us — give
     // them the one-click road to say so.
     const hint = document.createElement('div')
@@ -516,26 +505,18 @@ export class Overlay {
     this.body.append(box)
   }
 
-  private fitList(header: string, items: string[], icon: string, color: string): HTMLElement {
-    const section = document.createElement('div')
-    if (!items.length) return section
+  private fitList(header: string, items: string[]): HTMLElement {
+    const section = document.createElement('section')
     section.className = 'fitSection'
-    const h = document.createElement('div')
-    h.className = 'fitH'
-    h.textContent = header
-    section.append(h)
+    const title = document.createElement('h3')
+    title.textContent = header
+    const list = document.createElement('ul')
     for (const item of items) {
-      const li = document.createElement('div')
-      li.className = 'fitLi'
-      const ic = document.createElement('span')
-      ic.className = 'ic'
-      ic.textContent = icon
-      ic.style.color = color
-      const txt = document.createElement('span')
-      txt.textContent = item
-      li.append(ic, txt)
-      section.append(li)
+      const li = document.createElement('li')
+      li.textContent = item
+      list.append(li)
     }
+    section.append(title, list)
     return section
   }
 

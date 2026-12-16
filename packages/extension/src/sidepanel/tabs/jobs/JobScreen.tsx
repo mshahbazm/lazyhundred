@@ -14,7 +14,7 @@ import { Body, Button, Pill, ScreenHead, Sheet } from '../../ui'
 import { Spinner } from '../../wizard/shell'
 import { refreshQueue, usePlan } from '../../live'
 import { showToast } from '../../toast'
-import { FitPanel } from '../ApplicationTools'
+import { FitPanel } from '../FitPanel'
 import { TemplatePicker } from '../ResumesTab'
 import { type JobsT, useFormat } from './format'
 
@@ -130,6 +130,7 @@ export function JobScreen({
           <FitPanel
             t={th}
             result={fit}
+            job={job}
             onResult={setFit}
             disabled={profile.work.length === 0}
             run={() => api.scoreJobFit(job.id, 'full')}
