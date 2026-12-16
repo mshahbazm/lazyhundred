@@ -860,7 +860,6 @@ export const en = {
     sample: 'Example CV. Your details will replace the sample text.',
     accountRequired: 'A free account is required to create or import a CV.',
     accountNote: 'New here? Continuing creates a free account. We save your profile and CVs so you can edit them later.',
-    fileNote: 'Your PDF stays on this device until you confirm. After signing in, return to this tab to upload it and let AI fill in your profile.',
     importNote: 'We’ll save this PDF and use AI to fill in the profile for',
     returnTab: 'You’re signed in. Return to the original tab to confirm your upload.',
     title: 'CVs',

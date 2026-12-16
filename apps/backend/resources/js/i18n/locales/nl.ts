@@ -887,7 +887,6 @@ export const nl: Messages = {
     sample: 'Voorbeeld-cv. Jouw gegevens vervangen de voorbeeldtekst.',
     accountRequired: 'Je hebt een gratis account nodig om een cv te maken of te importeren.',
     accountNote: 'Ga verder met Google of LinkedIn om in te loggen of een gratis account te maken. We bewaren je profiel en cv’s zodat je ze later kunt aanpassen.',
-    fileNote: 'Je pdf staat nog op dit apparaat. Log in op het nieuwe tabblad en bevestig hier de upload. We gebruiken AI om je profiel in te vullen met de gegevens uit de pdf.',
     importNote: 'We bewaren deze pdf en gebruiken AI om het profiel in te vullen van',
     returnTab: 'Je bent ingelogd. Ga terug naar het oorspronkelijke tabblad om de upload te bevestigen.',
     title: 'Cv’s',

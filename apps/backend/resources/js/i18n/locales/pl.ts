@@ -890,7 +890,6 @@ export const pl: Messages = {
     sample: 'Przykładowe CV. Twoje dane zastąpią przykładowy tekst.',
     accountRequired: 'Do utworzenia lub importu CV potrzebujesz bezpłatnego konta.',
     accountNote: 'Zaloguj się przez Google lub LinkedIn albo utwórz bezpłatne konto. Zapiszemy twój profil i CV, aby można je było później edytować.',
-    fileNote: 'PDF nadal jest na tym urządzeniu. Zaloguj się w nowej karcie i potwierdź przesłanie tutaj. AI uzupełni twój profil na podstawie PDF.',
     importNote: 'Zapiszemy ten PDF i za pomocą AI uzupełnimy profil konta',
     returnTab: 'Zalogowano. Wróć do pierwotnej karty, aby potwierdzić przesłanie.',
     title: 'CV',

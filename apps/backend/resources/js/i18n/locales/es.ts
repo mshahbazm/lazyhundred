@@ -886,7 +886,6 @@ export const es: Messages = {
     sample: 'CV de ejemplo. Tus datos sustituirán el texto de muestra.',
     accountRequired: 'Necesitas una cuenta gratuita para crear o importar un CV.',
     accountNote: 'Continúa con Google o LinkedIn para iniciar sesión o crear una cuenta gratuita. Guardamos tu perfil y tus CV para que puedas editarlos después.',
-    fileNote: 'Tu PDF sigue en este dispositivo. Inicia sesión en la nueva pestaña y confirma aquí la subida. Usamos IA para rellenar tu perfil a partir del PDF.',
     importNote: 'Guardaremos este PDF y usaremos IA para completar el perfil de',
     returnTab: 'Has iniciado sesión. Vuelve a la pestaña original para confirmar la subida.',
     title: 'CV',

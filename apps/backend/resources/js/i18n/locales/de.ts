@@ -887,7 +887,6 @@ export const de: Messages = {
     sample: 'Beispiel mit fiktiven Daten. Deine Angaben ersetzen den Beispieltext.',
     accountRequired: 'Zum Erstellen oder Importieren brauchst du ein kostenloses Konto.',
     accountNote: 'Melde dich mit Google oder LinkedIn an oder erstelle so ein kostenloses Konto. Wir speichern dein Profil und deine Lebensläufe, damit du sie später bearbeiten kannst.',
-    fileNote: 'Deine PDF bleibt vorerst auf diesem Gerät. Melde dich im neuen Tab an und bestätige hier den Upload. Unsere KI übernimmt Angaben aus der PDF in dein Profil.',
     importNote: 'Wir speichern diese PDF und füllen mit KI das Profil aus für',
     returnTab: 'Du bist angemeldet. Bestätige den Upload im ursprünglichen Tab.',
     title: 'Lebensläufe',

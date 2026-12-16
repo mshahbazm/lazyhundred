@@ -205,7 +205,6 @@ export function SelectedPdf({
             <div className="space-y-2">
               <h2 className="font-semibold">{signInHeading ?? t.cvs.accountRequired}</h2>
               {!signInHeading && <p className="text-sm text-muted-foreground">{t.cvs.accountNote}</p>}
-              <p className="text-sm text-muted-foreground">{t.cvs.fileNote}</p>
             </div>
           }
         />
