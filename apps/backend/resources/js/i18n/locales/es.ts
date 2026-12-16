@@ -609,9 +609,9 @@ export const es: Messages = {
     none: 'Aún no hay nada aquí.',
     pickOne: 'Elige uno',
 
-    matchTitle: 'Ve primero las ofertas que mejor encajan contigo',
-    matchHint: 'Sube tu CV y ordenaremos las ofertas según tus habilidades y experiencia. Sin usar filtros.',
-    matchAction: 'Ver mis ofertas gratis',
+    matchTitle: 'Encuentra ofertas que encajen con tu CV',
+    matchHint: 'Sube tu CV y te mostraremos primero las ofertas que mejor encajen con tus habilidades y experiencia. Sin usar filtros.',
+    matchNote: 'Gratis · Solo PDF',
     matchSignIn: 'Inicia sesión gratis para ver ofertas que encajan con tu CV.',
     matchReading: 'Buscando ofertas que encajen con tu experiencia',
     matchRetry: 'No pudimos leer suficiente información de tu CV. Prueba con otro PDF con texto seleccionable.',

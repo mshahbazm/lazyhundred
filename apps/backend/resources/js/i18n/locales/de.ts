@@ -610,9 +610,9 @@ export const de: Messages = {
     none: 'Hier ist noch nichts.',
     pickOne: 'Bitte wählen',
 
-    matchTitle: 'Sieh die passenden Jobs zuerst',
-    matchHint: 'Lade deinen Lebenslauf hoch. Wir sortieren Jobs nach deinen Fähigkeiten und deiner Erfahrung. Ganz ohne Filter.',
-    matchAction: 'Kostenlos Jobs finden',
+    matchTitle: 'Finde Jobs, die zu deinem Lebenslauf passen',
+    matchHint: 'Lade deinen Lebenslauf hoch. Wir zeigen dir zuerst die Jobs, die am besten zu deinen Fähigkeiten und deiner Erfahrung passen. Ganz ohne Filter.',
+    matchNote: 'Kostenlos · Nur PDF',
     matchSignIn: 'Melde dich kostenlos an, um passende Jobs zu deinem Lebenslauf zu finden.',
     matchReading: 'Wir suchen Jobs, die zu deiner Erfahrung passen',
     matchRetry: 'Wir konnten zu wenig aus deinem Lebenslauf lesen. Versuche es mit einer anderen PDF mit auswählbarem Text.',

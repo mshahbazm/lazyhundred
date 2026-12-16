@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"regexp"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -20,6 +21,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/directory"
 	"app/handlers/jobpages"
 	"app/handlers/me"
 	"app/jobs"
@@ -98,6 +100,13 @@ func Options() laravel.Options {
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
+		Ticks: []laravel.Tick{{
+			Name:          "flush-search-terms",
+			Every:         time.Minute,
+			When:          laravel.Host.IsServer,
+			Run:           directory.FlushSearchTerms,
+			RunOnShutdown: true,
+		}},
 
 		Services: laravel.BuildServices(services.New),
 	}

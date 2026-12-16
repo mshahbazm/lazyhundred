@@ -102,6 +102,7 @@ func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Resp
 			return &employerRef{ID: id, Name: name}, nil
 		}),
 		"jobs": inertia.Scroll(func(ctx context.Context) (any, error) {
+			requested := q
 			page, err := directory.BoardList(ctx, reader, q)
 			var bad *web.InputError
 			if q.Cursor != "" && errors.As(err, &bad) {
@@ -121,6 +122,7 @@ func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Resp
 			if err != nil {
 				return nil, err
 			}
+			jobs.CountSearch(r, requested, reader.Now)
 			return listed(page), nil
 		}),
 	}

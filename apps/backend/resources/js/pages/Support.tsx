@@ -706,7 +706,7 @@ function OpenSource() {
             <circle key={cx} cx={cx} cy={cy} r="7" fill="var(--ink-panel)" stroke="var(--brand-soft)" />
           ))}
         </svg>
-        <Mascot mood="love" className="size-20 -rotate-6 @4xl:size-26" />
+        <LogoMark className="size-20 -rotate-12 @4xl:size-26" />
       </div>
     </section>
   )

@@ -612,9 +612,9 @@ export const pl: Messages = {
     none: 'Na razie nic tu nie ma.',
     pickOne: 'Wybierz',
 
-    matchTitle: 'Najlepiej dopasowane oferty na początku',
-    matchHint: 'Prześlij CV, a posortujemy oferty według Twoich umiejętności i doświadczenia. Bez filtrów.',
-    matchAction: 'Zobacz oferty za darmo',
+    matchTitle: 'Znajdź oferty pasujące do Twojego CV',
+    matchHint: 'Prześlij CV, a najpierw pokażemy Ci oferty najlepiej dopasowane do Twoich umiejętności i doświadczenia. Bez filtrów.',
+    matchNote: 'Bezpłatnie · Tylko PDF',
     matchSignIn: 'Zaloguj się bezpłatnie, aby dopasować oferty do CV.',
     matchReading: 'Szukamy ofert zgodnych z Twoim doświadczeniem',
     matchRetry: 'Nie udało się odczytać wystarczającej ilości informacji z CV. Spróbuj użyć innego pliku PDF z zaznaczalnym tekstem.',

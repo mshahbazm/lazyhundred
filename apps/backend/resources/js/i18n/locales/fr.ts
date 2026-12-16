@@ -613,9 +613,9 @@ export const fr: Messages = {
     none: 'Rien pour l’instant.',
     pickOne: 'Choisir',
 
-    matchTitle: 'Voyez d’abord les offres qui vous correspondent',
-    matchHint: 'Importez votre CV et nous classerons les offres selon vos compétences et votre expérience. Aucun filtre nécessaire.',
-    matchAction: 'Voir mes offres gratuitement',
+    matchTitle: 'Trouvez des offres qui correspondent à votre CV',
+    matchHint: 'Importez votre CV pour voir en premier les offres qui correspondent le mieux à vos compétences et à votre expérience. Pas besoin de filtres.',
+    matchNote: 'Gratuit · PDF uniquement',
     matchSignIn: 'Connectez-vous gratuitement pour trouver des offres adaptées à votre CV.',
     matchReading: 'Recherche d’offres adaptées à votre expérience',
     matchRetry: 'Nous n’avons pas pu lire suffisamment d’informations. Essayez un autre PDF avec du texte sélectionnable.',

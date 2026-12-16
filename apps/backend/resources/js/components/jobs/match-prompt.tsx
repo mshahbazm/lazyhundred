@@ -35,6 +35,9 @@ export function MatchPrompt({
   const { url } = usePage()
   const [file, setFile] = useState<File | null>(null)
   const upload = useCvUpload()
+  const setup = me ? state : 'first'
+  // Keep previous Early Access dismissals separate from the new upload invitation.
+  const storageKey = 'lazyhundred.match-prompt.' + (me?.id ?? 'guest') + (setup ? '.upload' : '')
   const { slow } = useReloadWhile(state === 'learning', ['matchSetup'])
   const previous = useRef(state)
   useEffect(() => {
@@ -45,10 +48,11 @@ export function MatchPrompt({
 
   return (
     <>
-      {(!me || state || earlyDays > 0) && (
+      {(setup || earlyDays > 0) && (
         <Invitation
-          key={me?.id ?? 'guest'}
-          state={me ? state : 'first'}
+          key={storageKey}
+          storageKey={storageKey}
+          state={setup}
           earlyDays={earlyDays}
           slow={slow}
           busy={upload.isPending}
@@ -89,12 +93,14 @@ export function MatchPrompt({
 }
 
 function Invitation({
+  storageKey,
   state,
   earlyDays,
   slow,
   busy,
   pick,
 }: {
+  storageKey: string
   state: MatchSetup
   earlyDays: number
   slow: boolean
@@ -102,8 +108,6 @@ function Invitation({
   pick: (file: File) => Promise<void>
 }) {
   const t = useT()
-  const me = useMaybeMe()
-  const storageKey = 'lazyhundred.match-prompt.' + (me?.id ?? 'guest')
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(storageKey) === 'dismissed'
@@ -135,7 +139,7 @@ function Invitation({
   if (hidden) return null
   const reading = state === 'learning' || state === 'pending'
   const retry = state === 'failed' || state === 'done'
-  const early = earlyDays > 0 && !reading && !retry
+  const early = state === ''
   const mood = busy ? 'thinking' : problem || retry ? 'concerned' : reading ? readingMood(state, slow) : 'winkLoop'
   const message = reading
     ? state === 'pending'
@@ -172,13 +176,12 @@ function Invitation({
         </div>
         {!reading && (
           <div className="col-span-full mt-1 flex flex-wrap items-center gap-2 @2xl:col-auto @2xl:mt-0 @2xl:flex-col">
-            {early && (
+            {early ? (
               <Button variant="brand" size="lg" className="h-10 px-4" nativeButton={false} render={<Link href={pageHref('/pro')} />}>
                 {t.support.unlock}
                 <ArrowUpRightIcon aria-hidden="true" />
               </Button>
-            )}
-            {state && (
+            ) : (
               <>
                 <input
                   ref={input}
@@ -191,16 +194,11 @@ function Invitation({
                     if (pdf) void choose(pdf)
                   }}
                 />
-                <Button
-                  variant={early ? 'link' : 'brand'}
-                  size={early ? 'sm' : 'lg'}
-                  className={early ? 'text-brand-strong' : 'h-10 px-4'}
-                  disabled={busy}
-                  onClick={() => input.current?.click()}
-                >
+                <Button variant="brand" size="lg" className="h-10 px-4" disabled={busy} onClick={() => input.current?.click()}>
                   {busy ? <Spinner /> : <UploadIcon />}
-                  {early || retry ? t.profile.startCvUpload : t.profile.matchAction}
+                  {t.profile.startCvUpload}
                 </Button>
+                <span className="text-xs text-muted-foreground">{t.profile.matchNote}</span>
               </>
             )}
           </div>

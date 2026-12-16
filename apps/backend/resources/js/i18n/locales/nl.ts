@@ -611,9 +611,9 @@ export const nl: Messages = {
     none: 'Hier staat nog niets.',
     pickOne: 'Kies er een',
 
-    matchTitle: 'Bekijk eerst de beste matches',
-    matchHint: 'Upload je cv en we sorteren vacatures op basis van je vaardigheden en ervaring. Geen filters nodig.',
-    matchAction: 'Bekijk gratis matches',
+    matchTitle: 'Vind vacatures die bij je cv passen',
+    matchHint: 'Upload je cv en we laten eerst de vacatures zien die het beste bij je vaardigheden en ervaring passen. Geen filters nodig.',
+    matchNote: 'Gratis · Alleen pdf',
     matchSignIn: 'Log gratis in voor vacatures die bij je cv passen.',
     matchReading: 'We zoeken banen die bij je ervaring passen',
     matchRetry: 'We konden te weinig informatie uit je cv halen. Probeer een andere pdf met selecteerbare tekst.',

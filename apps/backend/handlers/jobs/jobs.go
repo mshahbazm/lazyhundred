@@ -5,6 +5,9 @@
 package jobs
 
 import (
+	"net/http"
+	"time"
+
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
@@ -25,11 +28,19 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	CountSearch(r, q, reader.Now)
 	var matches *int
 	if agents.Is(r) && q.Sort == directory.ForYou {
 		matches = &page.ProfileMatches
 	}
 	return api.JobPage(page.Items, page.Next, matches, page.EarlyAccess)
+}
+
+// CountSearch skips speculative loads on both the public board and the API.
+func CountSearch(r *web.Request, q directory.Query, now time.Time) {
+	if r.Method == http.MethodGet && !r.IsPrefetch() && r.Err() == nil {
+		directory.CountSearch(q, now)
+	}
 }
 
 // Show is one job with its company.

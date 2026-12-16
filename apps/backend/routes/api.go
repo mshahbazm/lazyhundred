@@ -10,6 +10,7 @@ import (
 
 	"app/apitokens"
 	"app/datakeys"
+	"app/handlers/adminboards"
 	"app/handlers/answers"
 	"app/handlers/answeruses"
 	"app/handlers/applicationforms"
@@ -51,6 +52,7 @@ import (
 	"app/limits"
 	"app/mcp"
 	"app/plans"
+	"app/policies"
 )
 
 // API is the JSON API under /v1 (api.Prefix): the extension and other
@@ -76,6 +78,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/stripe/webhook", support.Webhook)
 
 	route.Middleware(auth.Via(apitokens.User)).Group(func(signed *routing.Router) {
+		signed.Middleware(policies.AdminOnly{}).Get("/admin/boards", adminboards.Index)
 		signed.Delete("/auth/token", tokens.Destroy)
 		signed.Get("/me", me.Show)
 		signed.Get("/connected-apps", connectedapps.Index)

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/schedule"
 
 	"app/apitokens"
+	"app/directory"
 	"app/embedding"
 	"app/oauth"
 	"app/resumes"
@@ -17,6 +18,8 @@ import (
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	// Refresh away from the top-of-hour maintenance jobs.
 	s.Command("sitemap:build").HourlyAt(17).WithoutOverlapping()
+
+	s.Call("directory:expire-search-terms", directory.ExpireSearchTerms).EveryTenMinutes()
 
 	// AI apps register themselves before anyone allows them: one nobody
 	// allowed within a month is deleted.
