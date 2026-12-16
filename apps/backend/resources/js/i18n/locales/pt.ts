@@ -60,6 +60,9 @@ export const pt: Messages = {
     letters: (count: number) => `Prepara até ${count} cartas de apresentação personalizadas por dia`,
     fit: 'Vê como a tua experiência se adequa a cada função',
     autoApply: 'Auto Apply por mês',
+    weeklyBody: 'Já tens algumas vagas em vista? Usa o Pro uma semana de cada vez.',
+    monthlyBody: (savings: string) =>
+      `Candidatas-te com frequência? Poupa ${savings} em relação a quatro pagamentos semanais.`,
     proBody: 'Vê as vagas ocultas, verifica se combinam com o teu perfil e adapta o teu CV.',
     ultraBody: (count: number) => `Tudo o que o Pro inclui e até ${count} candidaturas por mês a vagas adequadas ao teu perfil com o Auto Apply.`,
     setup: 'Pedir a configuração do Auto Apply',

@@ -146,6 +146,7 @@ export default function JobsPage({
   providers,
 }: Props) {
   const { jobs: t } = useT()
+  const me = useMaybeMe()
   const f = useJobFormat()
   const url = usePage().url
   const path = url.split('?')[0]
@@ -157,7 +158,7 @@ export default function JobsPage({
   // Links and reloads already carry the search. Only a first arrival without a search cookie
   // needs the profile (or the old local preference). Back must keep even a bare address as it was.
   const [start] = useState(() => {
-    if (Object.keys(address).length) return null
+    if (!me || Object.keys(address).length) return null
     const next = initialJobsSearch(savedSearch)
     return Object.keys(next).length ? next : null
   })
@@ -175,11 +176,11 @@ export default function JobsPage({
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // From then on, what is on screen is what a reload brings back.
+  // Members keep their usual filters when they return to the board.
   useEffect(() => {
     // Exploring a category, country or employer shouldn't replace the person's usual search.
-    if (!waiting && !page && !address.employer) rememberJobsSearch(address)
-  }, [address, waiting, page])
+    if (me && !waiting && !page && !address.employer) rememberJobsSearch(address, delayHours)
+  }, [address, waiting, page, me, delayHours])
 
   // Every visit carries the words as typed, so a filter picked mid-sentence doesn't drop them.
   const box = useTypedWords(current.phrase ?? current.q)
@@ -221,9 +222,6 @@ export default function JobsPage({
     scrollToResults()
   }
   const chips = activeChips(search, t, f, employer?.name)
-  // Saved jobs need an account: a guest gets the list alone.
-  const me = useMaybeMe()
-
   const personalized = !!me && matchSetup === ''
 
   return (

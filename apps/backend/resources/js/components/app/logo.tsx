@@ -9,6 +9,7 @@ import sleepy from '../../../../../../packages/shared/mascot/sleepy.webp'
 import still from '../../../../../../packages/shared/mascot/still.webp'
 import thinking from '../../../../../../packages/shared/mascot/thinking.webp'
 import wink from '../../../../../../packages/shared/mascot/wink.webp'
+import winkLoop from '../../../../../../packages/shared/mascot/wink-loop.webp'
 
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -36,10 +37,10 @@ export function Logo({ className }: { className?: string }) {
   )
 }
 
-const expressions = { wink, thinking, concerned, excited, love, sleepy }
+const expressions = { wink, winkLoop, thinking, concerned, excited, love, sleepy }
 export type Mood = keyof typeof expressions
 
-/** Only thinking loops. The tile fills 4/7 of each frame, leaving room for the bounce and accents. */
+/** winkLoop holds the final frame between blinks for a three-minute cycle. Each tile fills 4/7 of the frame. */
 export function Mascot({ mood, className }: { mood: Mood; className?: string }) {
   return (
     <picture className={cn('pointer-events-none relative block size-11 shrink-0', className)}>

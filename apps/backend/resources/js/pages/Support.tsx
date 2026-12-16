@@ -187,10 +187,23 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
   const selected = params.get('plan')
   const [choice, setChoice] = useState(selected === 'weekly' || selected === 'ultra' ? selected : 'monthly')
   const action = useAction<string>((url) => ({ method: 'post', url }))
+  const savings = 4 * weekly - monthly
   const options = [
-    { plan: 'weekly', cost: weekly, tier: 'pro', period: 'weekly' },
-    { plan: 'monthly', cost: monthly, tier: 'pro', period: 'monthly' },
-    { plan: 'ultra', cost: ultra, tier: 'ultra', period: 'monthly' },
+    { plan: 'weekly', cost: weekly, tier: 'pro', period: 'weekly', description: t.weeklyBody },
+    {
+      plan: 'monthly',
+      cost: monthly,
+      tier: 'pro',
+      period: 'monthly',
+      description: savings > 0 ? t.monthlyBody(price(locale, savings)) : t.proBody,
+    },
+    {
+      plan: 'ultra',
+      cost: ultra,
+      tier: 'ultra',
+      period: 'monthly',
+      description: t.ultraBody(monthlyAutoApplies),
+    },
   ] as const
 
   // The Stripe redirect can beat its webhook. Only the server grants access.
@@ -254,7 +267,7 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
     <>
       <fieldset className="grid min-w-0 gap-3" disabled={action.isPending}>
         <legend className="mb-5 text-xl font-semibold tracking-tight @sm:text-2xl">{t.choose}</legend>
-        {options.map(({ plan, cost, tier, period }) => (
+        {options.map(({ plan, cost, tier, period, description }) => (
           <label
             key={plan}
             className="flex cursor-pointer flex-wrap items-center gap-2 rounded-xl border border-input px-2 py-3.5 transition-colors hover:border-foreground/50 has-checked:border-brand has-checked:bg-brand-wash has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-foreground @xs:px-3 @sm:gap-3 @sm:px-4"
@@ -273,7 +286,7 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
             <span className="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-medium">
               <span className="font-semibold">{settings.plans[tier]}</span>
               <span className="text-sm text-muted-foreground">{settings.intervals[period]}</span>
-              {plan === 'monthly' && monthly < 4 * weekly && (
+              {plan === 'monthly' && savings > 0 && (
                 <span className="hidden rounded-md bg-success-soft px-2 py-0.5 text-xs font-semibold text-success @xs:inline">
                   {t.value}
                 </span>
@@ -281,7 +294,7 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
             </span>
             <span className="shrink-0 text-xl font-semibold tracking-tight @xs:text-2xl">{price(locale, cost)}</span>
             <span className="w-full pl-6 text-sm leading-5 text-muted-foreground @sm:pl-7">
-              {tier === 'ultra' ? t.ultraBody(monthlyAutoApplies) : t.proBody}
+              {description}
             </span>
           </label>
         ))}

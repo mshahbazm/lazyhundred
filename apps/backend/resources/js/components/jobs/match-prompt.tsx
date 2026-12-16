@@ -136,7 +136,7 @@ function Invitation({
   const reading = state === 'learning' || state === 'pending'
   const retry = state === 'failed' || state === 'done'
   const early = earlyDays > 0 && !reading && !retry
-  const mood = busy ? 'thinking' : problem || retry ? 'concerned' : reading ? readingMood(state, slow) : 'wink'
+  const mood = busy ? 'thinking' : problem || retry ? 'concerned' : reading ? readingMood(state, slow) : 'winkLoop'
   const message = reading
     ? state === 'pending'
       ? t.cvs.readPending

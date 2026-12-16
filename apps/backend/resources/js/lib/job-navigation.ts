@@ -23,7 +23,7 @@ export function backToList() {
 }
 
 /** Resolve bare Jobs links before the request. A filter change (including Clear) owns its query. */
-export function followJobsLinks() {
+export function followJobsLinks(signedIn: boolean) {
   return router.on('before', ({ detail: { visit } }) => {
     const { url } = visit
     const board = pageHref('/jobs')
@@ -34,6 +34,7 @@ export function followJobsLinks() {
       window.history.back()
       return false
     }
+    if (!signedIn) return
     const search = lastJobsSearch()
     if (search) url.search = jobsQuery(search)
   })

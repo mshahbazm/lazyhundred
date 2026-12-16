@@ -44,7 +44,7 @@ import { useChooseLocale } from '@/lib/account'
 import { cn } from '@/lib/cn'
 import { followJobsLinks } from '@/lib/job-navigation'
 import { pageHref, useMaybeMe, useMe, usePath, useSignInHref } from '@/lib/me'
-import { Logo, LogoMark, MascotCard } from './logo'
+import { Logo, LogoMark, Mascot, MascotCard } from './logo'
 import { ADMIN_NAV, adminNavItemFor } from './admin-nav'
 import { NAV, navItemFor, SETTINGS } from './nav'
 import { ShellSpotsProvider, type Crumb } from './shell-slots'
@@ -55,9 +55,9 @@ const ABOUT_HREF = pageHref('/about')
 
 function savedRail(): boolean {
   try {
-    return localStorage.getItem(RAIL_KEY) === 'rail'
+    return localStorage.getItem(RAIL_KEY) !== 'full'
   } catch {
-    return false
+    return true
   }
 }
 
@@ -91,7 +91,8 @@ export function AppShell({
   // its parts grow (the jobs list on a phone), and stays still for one that scrolls inside (the admin lists).
   // A page change closes the phone menu.
   useEffect(() => setOpen(false), [path])
-  useEffect(followJobsLinks, [])
+  const signedIn = !!useMaybeMe()
+  useEffect(() => followJobsLinks(signedIn), [signedIn])
   useAccountLocale()
 
   return (
@@ -354,7 +355,7 @@ function Sidebar({ rail }: { rail: boolean }) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     PLACE,
-                    rail ? 'justify-center' : 'px-2.5',
+                    rail ? RAIL_ITEM : 'px-2.5',
                     active
                       ? 'bg-background font-semibold text-foreground shadow-[0_1px_2px_rgb(10_22_51/0.06),0_0_0_1px_rgb(10_22_51/0.04)] [&_svg]:text-brand'
                       : 'font-medium [&_svg]:text-muted-foreground',
@@ -372,6 +373,7 @@ function Sidebar({ rail }: { rail: boolean }) {
       {me?.isAdmin && <AdminNav rail={rail} current={adminCurrent} />}
 
       <div className="mt-auto">
+        {rail && (!me || me.plan === 'free') && current?.to !== '/pro' && <RailOffer />}
         {!rail && me?.plan === 'free' && current?.to !== '/pro' && (
           <div className="mb-3">
             <MascotCard mood="excited">
@@ -392,6 +394,29 @@ function Sidebar({ rail }: { rail: boolean }) {
   )
 }
 
+/** The label and destination stay the same while the two faces alternate. */
+function RailOffer() {
+  const t = useT()
+  return (
+    <Hint rail label={t.nav.support}>
+      <Link
+        href={pageHref('/pro')}
+        aria-label={t.nav.support}
+        className="rail-offer mb-3 grid aspect-square w-full place-items-center overflow-hidden rounded-xl border border-brand/20 bg-brand-soft text-brand-strong transition-colors hover:border-brand/50 focus-ring"
+      >
+        <span aria-hidden="true" className="col-start-1 row-start-1 opacity-0 motion-reduce:hidden">
+          <Mascot mood="excited" className="size-6.5" />
+        </span>
+        <span aria-hidden="true" className="col-start-1 row-start-1 text-center text-[0.6875rem] leading-tight font-bold text-balance">
+          {t.nav.support}
+        </span>
+      </Link>
+    </Hint>
+  )
+}
+
+const RAIL_ITEM = 'justify-center [&_svg]:size-5.5'
+
 /** A place in the sidebar: a quiet row that lights up on hover. */
 const PLACE =
   'group flex h-9 items-center gap-2.5 rounded-lg text-sm text-nav-label transition-colors outline-none hover:bg-background/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0'
@@ -408,13 +433,13 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
     return (
       <div className="flex flex-col items-center gap-1.5">
         <Hint rail label={t.nav.howItWorks}>
-          <Link href={ABOUT_HREF} aria-label={t.nav.howItWorks} className={cn(PLACE, 'w-full justify-center')}>
+          <Link href={ABOUT_HREF} aria-label={t.nav.howItWorks} className={cn(PLACE, RAIL_ITEM, 'w-full')}>
             <InfoIcon />
           </Link>
         </Hint>
         <Hint rail label={t.nav.signIn}>
           <a href={signIn} aria-label={t.nav.signIn} className={buttonVariants({ variant: 'brand', size: 'icon-lg' })}>
-            <LogInIcon />
+            <LogInIcon className="size-5.5" />
           </a>
         </Hint>
       </div>
@@ -475,7 +500,7 @@ function AdminNav({ rail, current }: { rail: boolean; current: (typeof ADMIN_NAV
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'group flex h-8 items-center gap-2.5 rounded-lg text-sm text-muted-foreground transition-colors outline-none hover:bg-background/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0',
-                    rail ? 'justify-center' : 'px-2.5',
+                    rail ? RAIL_ITEM : 'px-2.5',
                     active &&
                       'bg-ink-panel font-medium text-primary-foreground hover:bg-ink-panel hover:text-primary-foreground',
                   )}

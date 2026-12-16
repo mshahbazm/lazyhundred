@@ -43,12 +43,10 @@ import (
 func Index(r *web.Request) *web.Response {
 	reader := readerOf(r)
 	in, home := r.URL.Query(), HomeGuess(r)
-	// A browser arriving at the bare board (a load of the page itself; a visit from within the page
-	// is how filters are cleared, and stays bare) opens on its last search, or a guest's first one
-	// on the guessed country, in the address, so the page, its scroll pages and a reload all read
-	// the same filters. Crawlers carry no cookies: they see the bare board.
-	if len(in) == 0 && r.Header.Get("X-Inertia") == "" {
-		if open := arrival(r, reader.Guest, home); len(open) > 0 {
+	// A guest landing on / starts with open listings. Their country is a
+	// ranking hint, never a hard filter. Explicit URLs and Back keep the search.
+	if !reader.Guest && len(in) == 0 && r.Header.Get("X-Inertia") == "" {
+		if open := arrival(r, reader.Delay()); len(open) > 0 {
 			return web.Redirect("/?" + open.Encode())
 		}
 	}
@@ -174,10 +172,9 @@ var searchKeys = []string{"q", "phrase", "auto", "sort", "category", "workplaceT
 	"location", "hasPay", "minPay", "payUnit", "payCurrency", "postedWithinDays", "visa",
 	"maxExperienceYears", "language", "speaks", "hideAgencies", "marketplaces", "hideDuplicates"}
 
-// arrival is the search a browser opens the bare board on: its last one,
-// else for a guest the guessed country; none for a first visit without a
-// guess, or when the last search was no filters at all.
-func arrival(r *web.Request, guest bool, home string) url.Values {
+// Restore a member's filters, except a date window that can only show
+// locked jobs. Direct searches with that window still return previews.
+func arrival(r *web.Request, delay time.Duration) url.Values {
 	if c, err := r.Cookie(SearchCookie); err == nil {
 		last, _ := url.ParseQuery(c.Value)
 		open := url.Values{}
@@ -186,10 +183,16 @@ func arrival(r *web.Request, guest bool, home string) url.Values {
 				open.Set(k, v)
 			}
 		}
+		if delay > 0 && open.Has("postedWithinDays") {
+			if days := AddressFilters(open).PostedDays; days > 0 && time.Duration(days)*24*time.Hour <= delay {
+				open.Del("postedWithinDays")
+				if slices.Contains(strings.Split(open.Get("auto"), ","), "postedWithinDays") {
+					open.Del("phrase")
+					open.Del("auto")
+				}
+			}
+		}
 		return open
-	}
-	if guest && home != "" {
-		return url.Values{"from": {home}}
 	}
 	return nil
 }

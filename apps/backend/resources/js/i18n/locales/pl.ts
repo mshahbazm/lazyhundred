@@ -59,6 +59,9 @@ export const pl: Messages = {
     letters: (count: number) => `Do ${count} spersonalizowanych listów motywacyjnych dziennie`,
     fit: 'Sprawdź, jak Twoje doświadczenie pasuje do każdego stanowiska',
     autoApply: 'Auto Apply miesięcznie',
+    weeklyBody: 'Masz już na oku kilka ofert? Korzystaj z Pro tydzień po tygodniu.',
+    monthlyBody: (savings: string) =>
+      `Aplikujesz regularnie? Zaoszczędź ${savings} w porównaniu z czterema opłatami tygodniowymi.`,
     proBody: 'Odkryj ukryte oferty, sprawdź, czy do Ciebie pasują, i dostosuj CV.',
     ultraBody: (count: number) => `Wszystko z planu Pro i do ${count} aplikacji miesięcznie na dopasowane oferty dzięki Auto Apply.`,
     setup: 'Poproś o konfigurację Auto Apply',

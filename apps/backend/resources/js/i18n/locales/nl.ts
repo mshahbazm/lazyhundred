@@ -59,6 +59,9 @@ export const nl: Messages = {
     letters: (count: number) => `Stel tot ${count} persoonlijke motivatiebrieven per dag op`,
     fit: 'Bekijk hoe goed je ervaring bij elke functie past',
     autoApply: 'Auto Apply per maand',
+    weeklyBody: 'Al een paar vacatures op het oog? Neem Pro per week.',
+    monthlyBody: (savings: string) =>
+      `Solliciteer je regelmatig? Bespaar ${savings} ten opzichte van vier wekelijkse betalingen.`,
     proBody: 'Bekijk verborgen vacatures, zie welke bij je passen en pas je cv aan.',
     ultraBody: (count: number) => `Alles van Pro, plus tot ${count} gerichte sollicitaties per maand met Auto Apply.`,
     setup: 'Auto Apply laten instellen',

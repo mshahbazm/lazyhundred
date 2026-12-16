@@ -59,6 +59,9 @@ export const it: Messages = {
     letters: (count: number) => `Prepara fino a ${count} lettere di presentazione personalizzate al giorno`,
     fit: 'Scopri quanto la tua esperienza è in linea con ogni ruolo',
     autoApply: 'Auto Apply al mese',
+    weeklyBody: 'Hai già qualche offerta in mente? Usa Pro una settimana alla volta.',
+    monthlyBody: (savings: string) =>
+      `Ti candidi spesso? Risparmia ${savings} rispetto a quattro pagamenti settimanali.`,
     proBody: 'Scopri le offerte nascoste, verifica se fanno per te e adatta il tuo CV.',
     ultraBody: (count: number) => `Tutto ciò che offre Pro, più un massimo di ${count} candidature mirate al mese con Auto Apply.`,
     setup: 'Richiedi la configurazione di Auto Apply',

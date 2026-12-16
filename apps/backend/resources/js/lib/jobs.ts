@@ -233,7 +233,16 @@ export function jobsQuery(search: JobsSearch): string {
 }
 
 /** Keeps the search for the next arrival here; the server opens a load of the bare board on it. */
-export function rememberJobsSearch(search: JobsSearch): void {
+export function rememberJobsSearch(search: JobsSearch, delayHours: number): void {
+  // Keep a lock-only window in its explicit URL, never on the next bare Jobs link.
+  if (search.postedWithinDays && search.postedWithinDays * 24 <= delayHours) {
+    search = { ...search }
+    delete search.postedWithinDays
+    if (split(search.auto).includes('postedWithinDays')) {
+      delete search.phrase
+      delete search.auto
+    }
+  }
   // A query string is cookie-safe as it is (URLSearchParams escapes all but letters, digits, *-._ = & + %).
   writeCookie(SEARCH_COOKIE, jobsQuery(search))
   try {

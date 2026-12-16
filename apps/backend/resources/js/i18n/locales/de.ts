@@ -59,6 +59,9 @@ export const de: Messages = {
     letters: (count: number) => `Bis zu ${count} individuelle Anschreiben pro Tag`,
     fit: 'Sieh, wie gut deine Erfahrung zur Stelle passt',
     autoApply: 'Auto Apply pro Monat',
+    weeklyBody: 'Schon ein paar Stellen im Blick? Nutze Pro wochenweise.',
+    monthlyBody: (savings: string) =>
+      `Du bewirbst dich regelmäßig? Spare ${savings} gegenüber vier wöchentlichen Zahlungen.`,
     proBody: 'Sieh verborgene Stellen, prüfe, wie gut sie zu dir passen, und passe deinen Lebenslauf an.',
     ultraBody: (count: number) => `Alles aus Pro und bis zu ${count} gezielte Bewerbungen pro Monat mit Auto Apply.`,
     setup: 'Einrichtung von Auto Apply anfordern',

@@ -62,6 +62,9 @@ export const en = {
     letters: (count: number) => `Draft up to ${count} personalized cover letters a day`,
     fit: 'See how your experience matches each role',
     autoApply: 'Auto Apply per month',
+    weeklyBody: 'Have a few jobs in mind? Get Pro one week at a time.',
+    monthlyBody: (savings: string) =>
+      `Applying regularly? Save ${savings} compared with four weekly payments.`,
     proBody: 'Unlock hidden jobs, check your fit and tailor your résumé.',
     ultraBody: (count: number) => `Everything in Pro, plus up to ${count} targeted applications per month with Auto Apply.`,
     setup: 'Request Auto Apply setup',

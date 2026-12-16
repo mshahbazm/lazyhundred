@@ -221,6 +221,13 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 }
 
 func savedOrder(ctx context.Context, r Reader, q Query, base, parts []clause) (Page[Summary], error) {
+	// On the public board show the most recently unlocked postings first
+	// within each eligibility group. The cursor must use the same timestamp.
+	stamp := firstSeen
+	if r.Guest {
+		q.Sort = Posted
+		stamp = summaryRow.postedAt
+	}
 	part := 0
 	var after *cursorKey
 	var err error
@@ -251,7 +258,7 @@ func savedOrder(ctx context.Context, r Reader, q Query, base, parts []clause) (P
 		if err != nil {
 			return Page[Summary]{}, err
 		}
-		page := pageOf(rows, want, r.Now, "f"+strconv.Itoa(part)+".", firstSeen)
+		page := pageOf(rows, want, r.Now, "f"+strconv.Itoa(part)+".", stamp)
 		items = append(items, page.Items...)
 		if page.Next != nil {
 			return Page[Summary]{Items: items, Next: page.Next}, nil
