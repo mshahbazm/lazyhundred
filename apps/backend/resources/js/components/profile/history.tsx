@@ -2,16 +2,17 @@
  * Work experience and education: a list of entries on the page, each opened in a dialog to edit.
  * "Done" puts the entry into the draft; the page's Save saves it.
  */
-import { uid, type ContractType, type EducationEntry, type WorkEntry } from '@/types/profile'
-import { BriefcaseIcon, GraduationCapIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import type { ContractType, EducationEntry, WorkEntry } from '@/types/profile'
+import { ChevronDownIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useLocale, useT } from '@/i18n'
-import { cn } from '@/lib/cn'
+import { EditButton, ProfileRow, ProfileSection } from './display'
+import { ProfileLink } from './profile-header'
 import { CheckRow, ChoiceSelect, Field, LineList, SelectField, TagInput, TextAreaField, TextField } from './fields'
-import { CONTRACT_TYPES, ProfileCard, opt, type SectionProps } from './sections'
+import { CONTRACT_TYPES, opt } from './sections'
 
 function useMonthNames() {
   const { locale } = useLocale()
@@ -26,7 +27,7 @@ function usePeriod() {
   const months = useMonthNames()
   const t = useT().profile
   const ym = (year?: number, month?: number) => (year ? (month ? `${months[month - 1]} ${year}` : String(year)) : '')
-  return (w: Pick<WorkEntry, 'startYear' | 'startMonth' | 'endYear' | 'endMonth' | 'isCurrent'>) => {
+  return (w: Partial<WorkEntry>) => {
     const start = ym(w.startYear, w.startMonth)
     const end = w.isCurrent ? t.present : ym(w.endYear, w.endMonth)
     return [start, end].filter(Boolean).join(' – ')
@@ -75,102 +76,75 @@ function MonthYear({
   )
 }
 
-/**
- * One entry of a history, LinkedIn-style: a mark on a vertical line, then the title, who and where and when,
- * what the person did there (the bullets) and the tools. Everything saved shows here, so the page is the CV
- * as it will be read. `nudge` asks for the bullets when there are none.
- */
 function Entry({
-  icon,
+  period,
   title,
-  sub,
+  label,
   meta,
-  current,
-  bullets = [],
-  note,
-  chips = [],
-  nudge,
-  onClick,
-  editLabel,
+  edit,
+  children,
 }: {
-  icon: ReactNode
-  title: string
-  sub?: string
-  meta?: string
-  current?: boolean
-  bullets?: string[]
-  note?: string
-  chips?: string[]
-  nudge?: string
-  onClick: () => void
-  editLabel: string
+  period: string
+  title: ReactNode
+  label: string
+  meta: string
+  edit: () => void
+  children?: ReactNode
 }) {
   return (
-    <li className="group/entry flex gap-4">
-      <div className="flex shrink-0 flex-col items-center">
-        <span
-          className={cn(
-            'grid size-11 place-items-center rounded-xl border [&_svg]:size-5',
-            current ? 'border-transparent bg-brand-soft text-brand-strong' : 'bg-card text-muted-foreground',
-          )}
-        >
-          {icon}
-        </span>
-        <span className="mt-2 w-px flex-1 bg-border group-last/entry:hidden" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1 pb-8 group-last/entry:pb-0">
-        <div className="flex items-start justify-between gap-3">
+    <li>
+      <ProfileRow label={period}>
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="font-semibold leading-snug">{title}</h3>
-            {sub && <p className="text-sm">{sub}</p>}
-            {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
+            <h3 className="font-medium leading-6">{title}</h3>
+            {meta && <p className="mt-0.5 text-[0.9375rem] text-muted-foreground">{meta}</p>}
           </div>
-          <Button type="button" variant="ghost" size="sm" aria-label={`${editLabel}: ${title}`} onClick={onClick}>
-            <PencilIcon />
-            {editLabel}
-          </Button>
+          <div className="-mt-1">
+            <EditButton label={label} edit={edit} />
+          </div>
         </div>
-        {note && <p className="mt-2 max-w-3xl text-sm leading-relaxed whitespace-pre-line">{note}</p>}
-        {bullets.length > 0 && (
-          <ul className="mt-2 max-w-3xl list-disc space-y-1 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
-            {bullets.map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-        )}
-        {bullets.length === 0 && nudge && (
-          <button
-            type="button"
-            onClick={onClick}
-            className="mt-2 text-sm font-medium text-brand-strong underline-offset-4 outline-none hover:underline focus-visible:underline"
-          >
-            + {nudge}
-          </button>
-        )}
-        {chips.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {chips.map((c) => (
-              <li key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
-                {c}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+        {children}
+      </ProfileRow>
     </li>
   )
 }
 
-function HistoryList({ empty, children }: { empty: boolean; children: ReactNode }) {
+function RoleDetails({ entry }: { entry: WorkEntry }) {
   const t = useT().profile
-  if (empty) return <p className="text-sm text-muted-foreground">{t.none}</p>
-  return <ul>{children}</ul>
+  const [expanded, setExpanded] = useState(false)
+  const bullets = entry.highlights?.filter(Boolean) ?? []
+  const extra = bullets.length > 2
+  return (
+    <>
+      {bullets.length > 0 && (
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-sm leading-relaxed text-muted-foreground marker:text-muted-foreground/60">
+          {(expanded ? bullets : bullets.slice(0, 2)).map((b, i) => (
+            <li key={i}>{b}</li>
+          ))}
+        </ul>
+      )}
+      {entry.skills?.length > 0 && (!extra || expanded) && (
+        <p className="mt-2 text-sm text-muted-foreground">{entry.skills.join(' · ')}</p>
+      )}
+      {extra && (
+        <button
+          type="button"
+          className="mt-2 inline-flex items-center gap-1 rounded text-sm font-medium text-muted-foreground hover:text-foreground focus-ring"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? t.hideDetails : t.showDetails}
+          <ChevronDownIcon className={expanded ? 'size-3.5 rotate-180' : 'size-3.5'} />
+        </button>
+      )}
+    </>
+  )
 }
 
 // ── Work ──
 
 /** Current jobs first, then by when they ended, then by when they started (undated ones keep their place last). */
-function newestFirst(work: WorkEntry[]): WorkEntry[] {
+export function newestFirst(work: WorkEntry[]): WorkEntry[] {
   const month = (year?: number, m?: number) => (year ? year * 12 + (m ?? 12) : 0)
   const key = (w: WorkEntry) => [
     w.isCurrent ? 1 : 0,
@@ -183,72 +157,42 @@ function newestFirst(work: WorkEntry[]): WorkEntry[] {
   })
 }
 
-export function WorkSection({ p, update }: SectionProps) {
+export function WorkSection({ work, edit }: { work: WorkEntry[]; edit: (entry?: WorkEntry) => void }) {
   const t = useT().profile
   const period = usePeriod()
-  /** The entry open in the dialog: a copy, put back on Done. `isNew` adds it on Done instead. */
-  const [open, setOpen] = useState<{ entry: WorkEntry; isNew: boolean } | null>(null)
-  const commit = (entry: WorkEntry, isNew: boolean) =>
-    update((d) => ({
-      ...d,
-      work: newestFirst(isNew ? [entry, ...d.work] : d.work.map((w) => (w.id === entry.id ? entry : w))),
-    }))
   return (
-    <ProfileCard id="work" title={t.workTitle} description={t.workDescription}>
-      <div className="grid gap-5">
-        <HistoryList empty={p.work.length === 0}>
-          {p.work.map((w) => (
-            <Entry
-              key={w.id}
-              icon={<BriefcaseIcon />}
-              title={w.title || t.untitledRole}
-              sub={[w.company, w.contractType && t.contract[w.contractType]].filter(Boolean).join(' · ')}
-              meta={[period(w), w.location].filter(Boolean).join(' · ')}
-              current={w.isCurrent}
-              bullets={w.highlights}
-              chips={w.skills}
-              nudge={t.addRoleDetails}
-              editLabel={t.edit}
-              onClick={() => setOpen({ entry: w, isNew: false })}
-            />
-          ))}
-        </HistoryList>
-        <Button
+    <ProfileSection title={t.workTitle} edit={() => edit()} add={t.addRole}>
+      {work.length === 0 && (
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className="justify-self-start"
-          onClick={() =>
-            setOpen({
-              entry: { id: uid(), company: '', title: '', isCurrent: false, skills: [], highlights: [] },
-              isNew: true,
-            })
-          }
+          className="rounded text-left text-muted-foreground hover:text-foreground focus-ring"
+          onClick={() => edit()}
         >
-          <PlusIcon />
-          {t.addRole}
-        </Button>
-      </div>
-      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
-          {open && (
-            <WorkForm
-              key={open.entry.id}
-              initial={open.entry}
-              isNew={open.isNew}
-              onDone={(entry) => {
-                commit(entry, open.isNew)
-                setOpen(null)
-              }}
-              onRemove={() => {
-                update((d) => ({ ...d, work: d.work.filter((w) => w.id !== open.entry.id) }))
-                setOpen(null)
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-    </ProfileCard>
+          {t.workDescription}
+        </button>
+      )}
+      <ul className="mt-5 space-y-8 empty:hidden">
+        {newestFirst(work).map((w) => (
+          <Entry
+            key={w.id}
+            period={period(w)}
+            title={
+              <>
+                {w.title}
+                {w.title && w.company && ` ${t.roleAt} `}
+                {w.companyUrl && w.company ? <ProfileLink value={w.companyUrl}>{w.company}</ProfileLink> : w.company}
+                {!w.title && !w.company && t.untitledRole}
+              </>
+            }
+            label={[w.title, w.company].filter(Boolean).join(' · ') || t.untitledRole}
+            meta={[w.location, w.contractType && t.contract[w.contractType]].filter(Boolean).join(' · ')}
+            edit={() => edit(w)}
+          >
+            <RoleDetails entry={w} />
+          </Entry>
+        ))}
+      </ul>
+    </ProfileSection>
   )
 }
 
@@ -302,7 +246,7 @@ export function WorkBasics({
   )
 }
 
-function WorkForm({
+export function WorkForm({
   initial,
   isNew,
   onDone,
@@ -317,7 +261,7 @@ function WorkForm({
   const [entry, setEntry] = useState(initial)
   return (
     <form
-      className="grid gap-5"
+      className="grid min-w-0 grid-cols-1 gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         onDone({ ...entry, highlights: entry.highlights.filter((h) => h.trim()) })
@@ -372,7 +316,7 @@ function WorkForm({
           />
         )}
       </Field>
-      <DialogFooter className="sm:justify-between">
+      <DialogFooter className="sticky -bottom-4 z-10 flex-row justify-between bg-popover sm:justify-between">
         {isNew ? (
           <span />
         ) : (
@@ -380,7 +324,9 @@ function WorkForm({
             {t.remove}
           </Button>
         )}
-        <Button type="submit">{t.done}</Button>
+        <Button type="submit" disabled={!entry.title.trim() && !entry.company.trim()}>
+          {t.done}
+        </Button>
       </DialogFooter>
     </form>
   )
@@ -388,74 +334,40 @@ function WorkForm({
 
 // ── Education ──
 
-export function EducationSection({ p, update }: SectionProps) {
+export function EducationSection({
+  education,
+  edit,
+}: {
+  education: EducationEntry[]
+  edit: (entry?: EducationEntry) => void
+}) {
   const t = useT().profile
-  const [open, setOpen] = useState<{ entry: EducationEntry; isNew: boolean } | null>(null)
+  const period = usePeriod()
   return (
-    <ProfileCard
-      id="education"
-      title={t.educationTitle}
-      description={t.educationDescription}
-      fold={{ filled: p.education.length > 0 }}
-    >
-      <div className="grid gap-5">
-        <HistoryList empty={p.education.length === 0}>
-          {p.education.map((e) => (
-            <Entry
-              key={e.id}
-              icon={<GraduationCapIcon />}
-              title={e.school || t.newEducation}
-              sub={[e.degree, e.fieldOfStudy].filter(Boolean).join(', ')}
-              meta={[[e.startYear, e.isCurrent ? t.present : e.endYear].filter(Boolean).join(' – '), e.gpa]
-                .filter(Boolean)
-                .join(' · ')}
-              note={e.description}
-              current={e.isCurrent}
-              editLabel={t.edit}
-              onClick={() => setOpen({ entry: e, isNew: false })}
-            />
-          ))}
-        </HistoryList>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="justify-self-start"
-          onClick={() => setOpen({ entry: { id: uid(), school: '', degree: '' }, isNew: true })}
-        >
-          <PlusIcon />
-          {t.addEducation}
-        </Button>
-      </div>
-      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
-          {open && (
-            <EducationForm
-              key={open.entry.id}
-              initial={open.entry}
-              isNew={open.isNew}
-              onDone={(entry) => {
-                update((d) => ({
-                  ...d,
-                  education: open.isNew
-                    ? [...d.education, entry]
-                    : d.education.map((x) => (x.id === entry.id ? entry : x)),
-                }))
-                setOpen(null)
-              }}
-              onRemove={() => {
-                update((d) => ({ ...d, education: d.education.filter((x) => x.id !== open.entry.id) }))
-                setOpen(null)
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-    </ProfileCard>
+    <ProfileSection title={t.educationTitle} edit={() => edit()} add={t.addEducation}>
+      <ul className="mt-5 space-y-7">
+        {education.map((e) => (
+          <Entry
+            key={e.id}
+            title={e.school || e.degree || t.newEducation}
+            label={e.school || e.degree || t.newEducation}
+            meta={[[e.school && e.degree, e.fieldOfStudy].filter(Boolean).join(', '), e.gpa && `${t.gpa} · ${e.gpa}`]
+              .filter(Boolean)
+              .join(' · ')}
+            period={period(e)}
+            edit={() => edit(e)}
+          >
+            {e.description && (
+              <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{e.description}</p>
+            )}
+          </Entry>
+        ))}
+      </ul>
+    </ProfileSection>
   )
 }
 
-function EducationForm({
+export function EducationForm({
   initial,
   isNew,
   onDone,
@@ -485,7 +397,7 @@ function EducationForm({
   )
   return (
     <form
-      className="grid gap-5"
+      className="grid min-w-0 grid-cols-1 gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         onDone(entry)
@@ -533,7 +445,7 @@ function EducationForm({
         value={entry.description}
         onChange={(v) => setEntry({ ...entry, description: opt(v) })}
       />
-      <DialogFooter className="sm:justify-between">
+      <DialogFooter className="sticky -bottom-4 z-10 flex-row justify-between bg-popover sm:justify-between">
         {isNew ? (
           <span />
         ) : (
@@ -541,7 +453,9 @@ function EducationForm({
             {t.remove}
           </Button>
         )}
-        <Button type="submit">{t.done}</Button>
+        <Button type="submit" disabled={!entry.school.trim() && !entry.degree.trim()}>
+          {t.done}
+        </Button>
       </DialogFooter>
     </form>
   )

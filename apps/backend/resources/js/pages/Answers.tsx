@@ -1,27 +1,17 @@
 /**
  * /app/profile/answers: the answer bank and the questions waiting for an answer, part of the profile (Profile ›
- * Answers, with tabs between the two). Waiting questions are answered
+ * Answers). Waiting questions are answered
  * here (the answer joins the bank, the question leaves) or dismissed; saved answers can be searched,
  * edited and deleted. Signed in here, the person sees all of theirs, demographic ones included; AI apps
  * never do (the server's rule). A guest is asked to sign in.
  */
-import {
-  MessageSquareTextIcon,
-  PencilIcon,
-  SearchIcon,
-  ShieldCheckIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { ArrowLeftIcon, MessageSquareTextIcon, PencilIcon, SearchIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { Confirm } from '@/components/app/confirm'
 import { CheckRow } from '@/components/profile/fields'
 import { Flash, flash } from '@/components/app/flash'
 import { ShellCrumbs } from '@/components/app/shell-slots'
-import { ProfileHeader } from '@/components/profile/profile-header'
-import { ProfileTabs, tabHref, type ProfileTab } from '@/components/profile/profile-tabs'
-import { router } from '@inertiajs/react'
-import { normalizeProfile } from '@/types/profile'
-import type { SavedProfile } from '@/types/account'
+import { Link } from '@inertiajs/react'
 import { EmptyState, InlineError, SignInEmpty, Spinner } from '@/components/app/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,7 +24,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useLocale, useT } from '@/i18n'
 import { errorMessage, useAction } from '@/lib/actions'
 import { shortDate } from '@/lib/format'
-import { useMaybeMe } from '@/lib/me'
+import { pageHref, useMaybeMe } from '@/lib/me'
 import type { Answer, AnswerType, PendingQuestion } from '@/types/account'
 
 /** "boards.greenhouse.io" from a job page address. */
@@ -46,34 +36,29 @@ function host(url: string): string {
   }
 }
 
-export default function AnswersPage({
-  answers,
-  pending,
-  profile = null,
-}: {
-  answers: Answer[]
-  pending: PendingQuestion[]
-  profile?: SavedProfile | null
-}) {
-  const t = useT().answers
+export default function AnswersPage({ answers, pending }: { answers: Answer[]; pending: PendingQuestion[] }) {
+  const { answers: t, nav } = useT()
   const guest = !useMaybeMe()
-  const doc = useMemo(() => normalizeProfile(profile?.data), [profile])
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <ShellCrumbs crumbs={[{ label: t.title }]} />
-      {!guest && <ProfileHeader p={doc} onOpen={(tab: ProfileTab) => router.visit(tabHref(tab))} />}
-      <ProfileTabs current="answers">
-        <div className="mb-4">
-          <h2 className="text-base font-semibold tracking-tight">{t.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t.description}</p>
-        </div>
-        {guest ? (
-          <SignInEmpty icon={<MessageSquareTextIcon />} title={t.guestTitle} description={t.guestBody} />
-        ) : (
-          <Answers answers={answers} pending={pending} />
-        )}
-      </ProfileTabs>
-    </>
+      <Link
+        href={pageHref('/profile')}
+        className="mb-6 inline-flex items-center gap-1.5 rounded text-sm text-muted-foreground hover:text-foreground focus-ring"
+      >
+        <ArrowLeftIcon className="size-4" />
+        {nav.profile}
+      </Link>
+      <div className="mb-6">
+        <h1 className="text-2xl tracking-tight">{t.title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t.description}</p>
+      </div>
+      {guest ? (
+        <SignInEmpty icon={<MessageSquareTextIcon />} title={t.guestTitle} description={t.guestBody} />
+      ) : (
+        <Answers answers={answers} pending={pending} />
+      )}
+    </div>
   )
 }
 
@@ -270,8 +255,7 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
     )
   }, [answers, query])
 
-  if (answers.length === 0)
-    return <EmptyState mood="wink" title={t.savedEmpty} description={t.savedEmptyBody} />
+  if (answers.length === 0) return <EmptyState mood="wink" title={t.savedEmpty} description={t.savedEmptyBody} />
 
   return (
     <div className="grid gap-4">

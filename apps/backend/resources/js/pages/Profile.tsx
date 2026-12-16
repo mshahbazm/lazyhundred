@@ -1,8 +1,8 @@
 /**
  * /app/profile: the whole profile, the same document the extension edits. Sections of fields over one
  * draft, saved together from the top bar (with the version it was loaded at, so a save from elsewhere is
- * never overwritten unasked). Each save comes back to this page with the saved profile. Tabs lead to Answers,
- * which are part of the profile.
+ * never overwritten unasked). Each save comes back to this page with the saved profile. The page reads like a CV;
+ * each editor puts its changes into that draft.
  *
  * It is also where a new person starts: the profile wizard (components/profile/guided-start.tsx). A guest
  * gets its step 1, making the account (Google or LinkedIn), and nothing else: no editor, nothing to
@@ -20,26 +20,10 @@ import { InlineError, Spinner } from '@/components/app/page'
 import { AddedBanner } from '@/components/app/cv'
 import { ShellBarActions } from '@/components/app/shell-slots'
 import { useProfileDraft, type ProfileDraft } from '@/components/profile/draft'
-import { ProfileHeader } from '@/components/profile/profile-header'
-import { ProfileTabs, tabFromAddress, type ProfileTab } from '@/components/profile/profile-tabs'
+import { ProfileOverview } from '@/components/profile/overview'
 import { useReloadWhile } from '@/lib/reload'
 import type { SignInProvider } from '@/components/app/sign-in-form'
 import { AccountStep, GuidedStart } from '@/components/profile/guided-start'
-import { EducationSection, WorkSection } from '@/components/profile/history'
-import {
-  AboutSection,
-  CertificationsSection,
-  CoverLetterSection,
-  CoverLetterTips,
-  EuropassSection,
-  FactsSection,
-  HighlightsSection,
-  JobsSection,
-  LanguagesSection,
-  LinksSection,
-  PersonalSection,
-  SkillsSection,
-} from '@/components/profile/sections'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -95,17 +79,6 @@ function ProfileEditor({ saved, latestCv }: { saved: Profile | null; latestCv: U
   const cv = new URLSearchParams(window.location.search).get('cv')
   const builder = pageHref('/cvs/new') + (cv && cv !== 'new' ? '?template=' + encodeURIComponent(cv) : '')
   const draft = useProfileDraft(saved)
-  // The tab lives in the address (?tab=), so a reload or a link from Answers lands on it; switching never
-  // leaves the page, so the draft and its Save are one.
-  const [tab, setTab] = useState<ProfileTab>(() => tabFromAddress(window.location.search))
-  const openTab = (next: ProfileTab) => {
-    setTab(next)
-    const params = new URLSearchParams()
-    if (cv) params.set('cv', cv)
-    if (next !== 'basics') params.set('tab', next)
-    window.history.replaceState(window.history.state, '', window.location.pathname + (params.size ? '?' + params : ''))
-    window.scrollTo({ top: 0 })
-  }
   // An empty profile starts with the guided steps, until they're done or skipped.
   const [guided, setGuided] = useState(() => !hasProfileContent(draft.doc))
 
@@ -144,72 +117,21 @@ function ProfileEditor({ saved, latestCv }: { saved: Profile | null; latestCv: U
           }}
         />
       ) : (
-        <>
-          <ShellBarActions>
-            <SaveBar draft={draft} onSave={save} />
-          </ShellBarActions>
-          {cv && !draft.dirty && (
-            <Button className="mb-4" render={<Link href={builder} />} nativeButton={false}>{messages.cvs.designTitle}</Button>
+        <div className="mx-auto max-w-[46rem] sm:pt-4">
+          {draft.dirty && (
+            <ShellBarActions>
+              <SaveBar draft={draft} onSave={save} />
+            </ShellBarActions>
           )}
-          <ProfileHeader
-            p={draft.doc}
-            onOpen={openTab}
-            onPhoto={(photo) =>
-              draft.update((d) => ({ ...d, identity: { ...d.identity, photo: photo || undefined } }))
-            }
-          />
+          {cv && !draft.dirty && (
+            <Button className="mb-4" render={<Link href={builder} />} nativeButton={false}>
+              {messages.cvs.designTitle}
+            </Button>
+          )}
           <AddedBanner cv={latestCv} />
-          <ProfileTabs current={tab} onSelect={openTab}>
           <InlineError error={draft.error} />
-          {/* Keyed by generation: a discard or a newer saved profile starts every section's own state again. */}
-          <div
-            key={draft.generation}
-            className="grid min-w-0 gap-3 [&>section+section]:border-t [&>section+section]:pt-6"
-          >
-            {tab === 'basics' && (
-              <>
-                <AboutSection p={draft.doc} update={draft.update} />
-                <JobsSection p={draft.doc} update={draft.update} />
-                <LanguagesSection p={draft.doc} update={draft.update} />
-                <LinksSection p={draft.doc} update={draft.update} />
-              </>
-            )}
-            {tab === 'experience' && (
-              <>
-                <WorkSection p={draft.doc} update={draft.update} />
-                <EducationSection p={draft.doc} update={draft.update} />
-                <SkillsSection p={draft.doc} update={draft.update} />
-                <HighlightsSection p={draft.doc} update={draft.update} />
-                <CertificationsSection p={draft.doc} update={draft.update} />
-              </>
-            )}
-            {tab === 'application' && (
-              <>
-                <FactsSection p={draft.doc} update={draft.update} />
-                <PersonalSection p={draft.doc} update={draft.update} />
-                <EuropassSection p={draft.doc} update={draft.update} />
-              </>
-            )}
-            {tab === 'letter' && (
-              <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <CoverLetterSection p={draft.doc} update={draft.update} />
-                <CoverLetterTips />
-              </div>
-            )}
-              {draft.dirty && (
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={draft.discard}>
-                    {t.discard}
-                  </Button>
-                  <Button onClick={() => void save()} disabled={draft.saving}>
-                    {draft.saving && <Spinner />}
-                    {t.save}
-                  </Button>
-                </div>
-              )}
-          </div>
-          </ProfileTabs>
-        </>
+          <ProfileOverview draft={draft} />
+        </div>
       )}
     </>
   )
@@ -218,14 +140,13 @@ function ProfileEditor({ saved, latestCv }: { saved: Profile | null; latestCv: U
 /** In the top bar: whether there is something to save, and the buttons to save or drop it. */
 function SaveBar({ draft, onSave }: { draft: ProfileDraft; onSave: () => void }) {
   const t = useT().profile
-  if (!draft.dirty) return <span className="hidden text-sm text-muted-foreground sm:inline">{t.saved}</span>
   return (
     <div className="flex items-center gap-2">
       <span className="hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
         <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
         {t.unsaved}
       </span>
-      <Button size="sm" variant="ghost" onClick={draft.discard}>
+      <Button size="sm" variant="ghost" disabled={draft.saving} onClick={draft.discard}>
         {t.discard}
       </Button>
       <Button size="sm" onClick={onSave} disabled={draft.saving}>

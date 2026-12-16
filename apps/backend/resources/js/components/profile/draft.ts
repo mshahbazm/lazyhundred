@@ -69,6 +69,14 @@ function tidy(doc: ProfileDoc): ProfileDoc {
   }
 }
 
+/** A CV can finish importing while a dialog is open. Keep the latest draft outside the edited fields. */
+export function applySection(current: ProfileDoc, initial: ProfileDoc, edited: ProfileDoc): ProfileDoc {
+  const clean = tidy(edited)
+  const keys = Object.keys(edited) as (keyof ProfileDoc)[]
+  const changes = keys.filter((key) => edited[key] !== initial[key]).map((key) => [key, clean[key]])
+  return { ...current, ...Object.fromEntries(changes) }
+}
+
 /** The saved document with the draft laid over it; undefined fields dropped, as JSON would. */
 const toData = (savedData: Record<string, unknown> | undefined, doc: ProfileDoc) =>
   JSON.parse(JSON.stringify({ ...savedData, ...tidy(doc) })) as Record<string, unknown>

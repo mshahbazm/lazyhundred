@@ -12,7 +12,6 @@ import (
 	answerapi "app/handlers/answers"
 	"app/models"
 	"app/pendingquestions"
-	"app/profile"
 )
 
 // Index is the page; a guest's has nothing in it and asks them to sign in.
@@ -29,12 +28,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	// The profile's header is drawn above this page too.
-	mine, err := profile.Find(r, user.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("Answers", inertia.Props{"answers": saved, "pending": waiting, "profile": mine})
+	return inertia.Render("Answers", inertia.Props{"answers": saved, "pending": waiting})
 }
 
 // Moved sends the page's old address (/app/answers) to its place under the
