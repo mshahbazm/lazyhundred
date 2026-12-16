@@ -1,0 +1,22 @@
+{
+  "name": "@lazyhundred/cv",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalogue": "./src/catalogue.ts",
+    "./preview": "./src/preview.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lazyhundred/shared": "workspace:*",
+    "jspdf": "^4.2.1",
+    "pdfjs-dist": "^6.1.200"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,15 @@
+[
+  { "source": "workable", "company": "pavago", "name": "Pavago" },
+  { "source": "manatal", "company": "outsourcedin", "name": "Outsourced" },
+  { "source": "lever", "company": "spotify", "name": "Spotify" },
+  { "source": "greenhouse", "company": "gitlab", "name": "GitLab" },
+  { "source": "ashby", "company": "ramp", "name": "Ramp" },
+  { "source": "breezy", "company": "jobs", "name": "Breezy HR" },
+  { "source": "recruitee", "company": "bunq", "name": "bunq" },
+  { "source": "teamtailor", "company": "oatly.teamtailor.com", "name": "Oatly" },
+  { "source": "smartrecruiters", "company": "Canva", "name": "Canva" },
+  { "source": "personio", "company": "1komma5grad", "name": "1KOMMA5°" },
+  { "source": "bamboohr", "company": "17capital", "name": "17Capital" },
+  { "source": "jazzhr", "company": "10pearls", "name": "10Pearls" },
+  { "source": "zohorecruit", "company": "caymanairways", "name": "Cayman Airways" }
+]

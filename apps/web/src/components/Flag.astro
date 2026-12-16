@@ -1,0 +1,102 @@
+---
+// Round, simplified flags. Drawn, not emoji: Windows shows emoji flags as letters.
+export type FlagCode = 'us' | 'gb' | 'de' | 'nl' | 'ie' | 'pk' | 'ph' | 'ng' | 'br' | 'in' | 'ke'
+interface Props {
+  code: FlagCode
+  class?: string
+}
+const { code, class: className = 'size-6' } = Astro.props
+const id = `flag-${code}-${Math.random().toString(36).slice(2, 7)}`
+---
+
+<svg viewBox="0 0 24 24" class={className} aria-hidden="true">
+  <defs><clipPath id={id}><circle cx="12" cy="12" r="12"></circle></clipPath></defs>
+  <g clip-path={`url(#${id})`}>
+    {code === 'us' && (
+      <>
+        <rect width="24" height="24" fill="#fff" />
+        {[0, 2, 4, 6, 8, 10, 12].map((i) => <rect y={i * (24 / 13)} width="24" height={24 / 13} fill="#b22234" />)}
+        <rect width="12" height={(24 / 13) * 7} fill="#3c3b6e" />
+        {[[3, 3], [7, 3], [5, 6.5], [3, 10], [7, 10]].map(([x, y]) => <circle cx={x} cy={y} r="0.9" fill="#fff" />)}
+      </>
+    )}
+    {code === 'gb' && (
+      <>
+        <rect width="24" height="24" fill="#012169" />
+        <path d="M0 0l24 24M24 0L0 24" stroke="#fff" stroke-width="5" />
+        <path d="M0 0l24 24M24 0L0 24" stroke="#c8102e" stroke-width="1.8" />
+        <path d="M12 0v24M0 12h24" stroke="#fff" stroke-width="7" />
+        <path d="M12 0v24M0 12h24" stroke="#c8102e" stroke-width="4" />
+      </>
+    )}
+    {code === 'de' && (
+      <>
+        <rect width="24" height="8" fill="#000" />
+        <rect y="8" width="24" height="8" fill="#dd0000" />
+        <rect y="16" width="24" height="8" fill="#ffce00" />
+      </>
+    )}
+    {code === 'nl' && (
+      <>
+        <rect width="24" height="8" fill="#ae1c28" />
+        <rect y="8" width="24" height="8" fill="#fff" />
+        <rect y="16" width="24" height="8" fill="#21468b" />
+      </>
+    )}
+    {code === 'ie' && (
+      <>
+        <rect width="8" height="24" fill="#169b62" />
+        <rect x="8" width="8" height="24" fill="#fff" />
+        <rect x="16" width="8" height="24" fill="#ff883e" />
+      </>
+    )}
+    {code === 'pk' && (
+      <>
+        <rect width="24" height="24" fill="#01411c" />
+        <rect width="6" height="24" fill="#fff" />
+        <circle cx="14.5" cy="12" r="5.2" fill="#fff" />
+        <circle cx="16" cy="10.8" r="4.4" fill="#01411c" />
+        <circle cx="17.6" cy="9.4" r="1.1" fill="#fff" />
+      </>
+    )}
+    {code === 'ph' && (
+      <>
+        <rect width="24" height="12" fill="#0038a8" />
+        <rect y="12" width="24" height="12" fill="#ce1126" />
+        <path d="M0 0l13 12L0 24z" fill="#fff" />
+        <circle cx="4.6" cy="12" r="2" fill="#fcd116" />
+      </>
+    )}
+    {code === 'ng' && (
+      <>
+        <rect width="24" height="24" fill="#fff" />
+        <rect width="8" height="24" fill="#008751" />
+        <rect x="16" width="8" height="24" fill="#008751" />
+      </>
+    )}
+    {code === 'br' && (
+      <>
+        <rect width="24" height="24" fill="#009c3b" />
+        <path d="M12 4.5L22 12 12 19.5 2 12z" fill="#ffdf00" />
+        <circle cx="12" cy="12" r="4.4" fill="#002776" />
+      </>
+    )}
+    {code === 'in' && (
+      <>
+        <rect width="24" height="8" fill="#ff9933" />
+        <rect y="8" width="24" height="8" fill="#fff" />
+        <rect y="16" width="24" height="8" fill="#138808" />
+        <circle cx="12" cy="12" r="2.4" fill="none" stroke="#000080" stroke-width="0.9" />
+      </>
+    )}
+    {code === 'ke' && (
+      <>
+        <rect width="24" height="24" fill="#fff" />
+        <rect width="24" height="7.2" fill="#000" />
+        <rect y="8.6" width="24" height="6.8" fill="#bb0000" />
+        <rect y="16.8" width="24" height="7.2" fill="#006600" />
+        <ellipse cx="12" cy="12" rx="2.6" ry="5" fill="#bb0000" stroke="#000" stroke-width="0.8" />
+      </>
+    )}
+  </g>
+</svg>

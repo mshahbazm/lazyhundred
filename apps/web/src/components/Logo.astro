@@ -1,0 +1,14 @@
+---
+// "Lazy" then the mark: the tile reads as "100", so the whole thing reads LazyHundred.
+import Mark from './Mark.astro'
+interface Props {
+  class?: string
+  inverse?: boolean
+}
+const { class: className = '', inverse = false } = Astro.props
+---
+
+<a href="/" aria-label="LazyHundred, home" class:list={['flex items-center gap-1.5 font-display text-[22px] tracking-[-0.02em]', className]}>
+  <span class="font-bold">Lazy</span>
+  <Mark inverse={inverse} />
+</a>

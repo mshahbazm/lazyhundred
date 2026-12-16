@@ -1,0 +1,39 @@
+---
+import '../styles/global.css'
+
+interface Props {
+  title?: string
+  description?: string
+  bodyClass?: string
+}
+
+const {
+  title = 'LazyHundred | Job search and application autofill',
+  description = 'Find jobs, prepare your CV and fill in application forms with LazyHundred. You review and submit each application yourself.',
+  bodyClass = '',
+} = Astro.props
+
+// Astro builds flat .html files. Caddy serves the extensionless public paths.
+const path = Astro.url.pathname.replace(/\.html$/, '')
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    {path !== '/404' && <link rel="canonical" href={new URL(path, Astro.site)} />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0b63e5" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body class={bodyClass}>
+    <slot />
+  </body>
+</html>

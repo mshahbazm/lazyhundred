@@ -1,0 +1,351 @@
+// Jobs: the job directory from our crawler, filtered to the person (their kinds
+// of work, the country they can apply from, the filters they pick), plus the
+// jobs they saved. A job opens in our own layout; Apply opens the company's
+// page, where the on-page panel fills the form and the person presses submit.
+//
+// Every active filter is on screen: the quick pills, and a removable chip for
+// each choice made in the Filters sheet. The filters are a device preference
+// (lib/store.ts `jobFilters`); the saved search (profile.jobSearch) seeds them.
+// The list's first page is cached for the browser
+// session (lib/jobQuery.ts), so the tab opens on the last list at once.
+//
+// Screens (useStack): root (list) → job (one job) · search (change picks).
+
+import { useEffect, useState } from 'react'
+import { Bookmark, Search, SlidersHorizontal } from 'lucide-react'
+import { activeRole } from '../../lib/jobQuery'
+import * as api from '../../lib/api'
+import { showToast } from '../toast'
+import type { JobSummary } from '@lazyhundred/shared'
+import { useStore, useAccount } from '../hooks'
+import { useContent } from '../../i18n'
+import { type JobFilterPrefs, type JobSearch, defaultJobFilters, normalizeJobFilters } from '../../lib/types'
+import { Body, Button, RemovableChip, Segments, ScreenHead, TopBar, useStack } from '../ui'
+import { Spinner } from '../wizard/shell'
+import { WorkStep } from '../wizards/start'
+import { useJobFeed, useSavedJobs } from './jobs/feed'
+import { FiltersSheet, activeChips } from './jobs/FiltersSheet'
+import { useFormat } from './jobs/format'
+import { JobScreen } from './jobs/JobScreen'
+import type { SetPrefs } from './jobs/PayFilter'
+
+type View = 'forYou' | 'saved'
+
+export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
+  const t = useContent('jobs')
+  const stack = useStack()
+  const [profile, , profileLoaded] = useAccount('profile')
+  const [prefs, setPrefs, prefsLoaded] = useStore('jobFilters')
+  const search = profile.jobSearch
+  const [openId, setOpenId] = useState<string | null>(null)
+  // Held here, not in the list, so coming back from a job finds the same tab and pages.
+  const [view, setView] = useState<View>('forYou')
+  const jobs = useJobFeed(search, prefs, profileLoaded && prefsLoaded && view === 'forYou', t.error)
+  const saved = useSavedJobs(view === 'saved')
+
+  if (stack.screen === 'search') {
+    return (
+      <>
+        <ScreenHead title={t.editSearch} onBack={stack.back} backLabel={t.back} />
+        <Body screen="search">
+          <WorkStep
+            initial={search}
+            onNext={() => {
+              // A new saved search replaces kinds of work picked here.
+              setPrefs({ ...prefs, categories: undefined, ignoreRole: undefined, keywords: undefined })
+              stack.back()
+            }}
+          />
+        </Body>
+      </>
+    )
+  }
+  if (stack.screen === 'job' && openId) {
+    return (
+      <JobScreen
+        id={openId}
+        country={search?.country}
+        onBack={stack.back}
+        onGoProfile={onGoProfile}
+        onChanged={(edit) => {
+          jobs.editItems(edit)
+          if (view === 'saved') void saved.load()
+        }}
+      />
+    )
+  }
+  return (
+    <JobList
+      search={search}
+      prefs={prefs}
+      setPrefs={setPrefs}
+      view={view}
+      setView={setView}
+      jobs={jobs}
+      saved={saved}
+      onOpen={(id) => {
+        setOpenId(id)
+        stack.push('job')
+      }}
+      onEditSearch={() => stack.push('search')}
+    />
+  )
+}
+
+// ---------------------------------------------------------------------------
+// The list
+
+function JobList({
+  search,
+  prefs,
+  setPrefs,
+  view,
+  setView,
+  jobs,
+  saved,
+  onOpen,
+  onEditSearch,
+}: {
+  search?: JobSearch
+  prefs: JobFilterPrefs
+  setPrefs: SetPrefs
+  view: View
+  setView: (v: View) => void
+  jobs: ReturnType<typeof useJobFeed>
+  saved: ReturnType<typeof useSavedJobs>
+  onOpen: (id: string) => void
+  onEditSearch: () => void
+}) {
+  const t = useContent('jobs')
+  const fmt = useFormat()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const role = activeRole(search, prefs) ?? ''
+  const [draft, setDraft] = useState(role)
+  useEffect(() => setDraft(role), [role])
+  const chips = activeChips(search, prefs, t, fmt)
+  const isDefault = JSON.stringify(normalizeJobFilters(prefs)) === JSON.stringify(defaultJobFilters())
+
+  return (
+    <>
+      <TopBar
+        title={t.title}
+        right={
+          <Segments<View>
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'forYou', label: t.find },
+              { value: 'saved', label: t.saved },
+            ]}
+          />
+        }
+      />
+      <Body screen={view} className="gap-3 bg-results px-3 pt-3">
+        {view === 'forYou' && (
+          <>
+            <div className="flex items-center gap-2">
+              <form
+                role="search"
+                className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-line-strong bg-bg py-1 pr-1 pl-4 shadow-xs focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent-soft"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const keywords = draft.trim()
+                  if (keywords !== role) setPrefs({
+                    ...prefs, keywords: keywords || undefined, ignoreRole: !keywords,
+                    sort: keywords ? 'relevance' : 'forYou',
+                  })
+                }}
+              >
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={t.search}
+                  value={draft}
+                  maxLength={200}
+                  placeholder={t.search}
+                  className="min-w-0 flex-1 text-sm outline-none placeholder:text-muted"
+                  onChange={(event) => {
+                    setDraft(event.target.value)
+                    if (!event.target.value && role) setPrefs({ ...prefs, keywords: undefined, ignoreRole: true, sort: 'forYou' })
+                  }}
+                />
+                <button aria-label={t.search} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-accent text-white hover:bg-accent-dark">
+                  <Search size={17} aria-hidden />
+                </button>
+              </form>
+              <button
+                aria-label={t.filters} title={t.filters}
+                className="grid size-[42px] cursor-pointer place-items-center rounded-full border border-line bg-bg hover:bg-hover"
+                onClick={() => setSheetOpen(true)}
+              >
+                <SlidersHorizontal size={17} aria-hidden />
+              </button>
+            </div>
+            {(chips.length > 0 || !isDefault) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {chips.map((c) => (
+                  <RemovableChip key={c.key} removeLabel={t.removeFilter(c.label)} onRemove={() => setPrefs(c.remove(prefs))}>
+                    {c.label}
+                  </RemovableChip>
+                ))}
+                {!isDefault && (
+                  <Button variant="link" className="ml-1 text-muted" onClick={() => setPrefs(defaultJobFilters())}>
+                    {t.clearAll}
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {view === 'forYou' && (
+          <>
+            {jobs.state === 'loading' && (
+              <p className="m-0 text-[13px] text-muted"><Spinner />{t.loading}</p>
+            )}
+            {jobs.state === 'error' && (
+              <div className="flex flex-col items-start gap-2">
+                <p className="m-0 text-[13px] text-muted">{t.error}</p>
+                <Button variant="ghost" size="sm" onClick={jobs.retry}>{t.retry}</Button>
+              </div>
+            )}
+            {jobs.state === 'ready' && jobs.feed && (
+              <>
+                {!search?.country && <p className="m-0 text-[13px] text-muted">{t.noCountry}</p>}
+                {jobs.feed.items.length ? (
+                  <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
+                    {jobs.feed.items.map((job) => (
+                      <JobRow editItems={jobs.editItems} key={job.id} job={job} country={search?.country} onClick={() => onOpen(job.id)} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="m-0 text-[13px] leading-relaxed text-muted">{t.empty}</p>
+                )}
+                {jobs.feed.nextCursor && (
+                  <Button variant="ghost" size="sm" className="self-center" disabled={jobs.loadingMore} onClick={() => void jobs.loadMore()}>
+                    {jobs.loadingMore ? <Spinner /> : null}
+                    {t.loadMore}
+                  </Button>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {view === 'saved' && (
+          <>
+            {saved.state === 'loading' && (
+              <p className="m-0 text-[13px] text-muted"><Spinner />{t.loading}</p>
+            )}
+            {saved.state === 'error' && (
+              <div className="flex flex-col items-start gap-2">
+                <p className="m-0 text-[13px] text-muted">{t.error}</p>
+                <Button variant="ghost" size="sm" onClick={() => void saved.load()}>{t.retry}</Button>
+              </div>
+            )}
+            {saved.state === 'ready' &&
+              (saved.items.length ? (
+                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
+                  {saved.items.map((s) => (
+                    <button
+                      key={s.id}
+                      className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left hover:bg-wash"
+                      onClick={() => (s.jobId ? onOpen(s.jobId) : void chrome.tabs.create({ url: s.url }))}
+                    >
+                      <CompanyTile name={s.company || s.title || s.url} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{s.title ?? s.url}</span>
+                        {s.company && <span className="block truncate text-[13px] text-muted">{s.company}</span>}
+                      </span>
+                      <Bookmark size={16} className="shrink-0 fill-accent text-accent" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 text-[13px] text-muted">{t.emptySaved}</p>
+              ))}
+            {saved.state === 'ready' && saved.cursor && (
+              <Button variant="ghost" size="sm" className="self-center" onClick={() => void saved.load(saved.cursor!)}>{t.loadMore}</Button>
+            )}
+          </>
+        )}
+      </Body>
+      {sheetOpen && (
+        <FiltersSheet
+          search={search}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          onClose={() => setSheetOpen(false)}
+          onEditSearch={onEditSearch}
+        />
+      )}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// One row of the list
+
+function CompanyTile({ name }: { name: string }) {
+  // Do not load images from employer domains when browsing in the extension.
+  return <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-field bg-hover font-semibold text-muted min-[420px]:size-9">
+    {name.trim().slice(0, 1).toUpperCase()}
+  </span>
+}
+
+function JobRow({ job, country, onClick, editItems }: {
+  job: JobSummary
+  country?: string
+  onClick: () => void
+  editItems: ReturnType<typeof useJobFeed>['editItems']
+}) {
+  const t = useContent('jobs')
+  const f = useFormat()
+  const [saving, setSaving] = useState(false)
+  const who = f.whoCanApply(job.applicantLocations, country)
+  const pay = f.salary(job.salary)
+  const workplace = f.workplace(job.workplaceType)
+  const toggle = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      if (job.saved) await api.unsaveJob(job.id)
+      else await api.markJob({ url: job.url, jobId: job.id, title: job.title, company: job.employer.name, status: 'saved' })
+      editItems((items) => items.map((j) => j.id === job.id ? { ...j, saved: !job.saved } : j))
+    } catch {
+      showToast(t.failed)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <div className="relative hover:bg-wash">
+      <button onClick={onClick} className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left min-[420px]:p-4">
+        <CompanyTile name={job.employer.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block pr-7 leading-snug font-semibold wrap-anywhere">{job.title}</span>
+          <span className="mt-1 flex items-baseline justify-between gap-2 text-muted">
+            <span className="truncate text-[13px]">{job.employer.name}</span>
+            <span className="shrink-0 text-[11px]">{f.posted(job.datePosted ?? job.firstSeenAt)}</span>
+          </span>
+          {(pay || workplace || who) && (
+            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              {pay && <span className="font-medium text-good">{pay}</span>}
+              {workplace && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-accent-dark">{workplace}</span>}
+              {who && <span className="text-good">{who}</span>}
+            </span>
+          )}
+        </span>
+      </button>
+      <button
+        aria-label={job.saved ? t.unsave : t.save}
+        aria-pressed={!!job.saved}
+        disabled={saving}
+        onClick={() => void toggle()}
+        className="absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center rounded-field text-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 min-[420px]:top-2 min-[420px]:right-2"
+      >
+        <Bookmark aria-hidden size={16} className={job.saved ? 'fill-accent text-accent' : ''} />
+      </button>
+    </div>
+  )
+}

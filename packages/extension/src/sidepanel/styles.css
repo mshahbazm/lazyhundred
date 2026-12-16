@@ -1,0 +1,93 @@
+/* ---------- 0. fonts + tailwind ---------- */
+
+/* The dashboard's faces: Schibsted Grotesk for everything people read, Geist
+   Mono for codes and commands. Bundled with the extension, never fetched. */
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/geist-mono';
+@import 'tailwindcss';
+
+/* ---------- 1. tokens ---------- */
+
+@import '../../../shared/theme.css';
+
+@theme {
+  --color-bg: var(--background);
+  --color-band: var(--band);
+  --color-results: var(--job-results);
+  --color-wash: var(--brand-wash);
+  --color-nav: var(--nav-label);
+  --color-fg: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-faint: #66748c;
+  --color-line: var(--border);
+  --color-line-strong: var(--input);
+  --color-hover: var(--muted);
+  --color-active: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-foreground);
+  --color-accent: var(--brand);
+  --color-accent-dark: var(--brand-strong);
+  --color-accent-soft: var(--brand-soft);
+  --color-good: var(--success);
+  --color-good-bg: var(--success-soft);
+  --color-warn: var(--warning);
+  --color-warn-bg: var(--warning-soft);
+  --color-warn-line: #f1e2c3;
+  --color-bad: var(--destructive);
+
+  --radius-field: var(--radius);
+  --radius-card: calc(var(--radius) + 4px);
+  --radius-panel: calc(var(--radius) + 8px);
+
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --shadow-lift-hover: 0 1px 2px rgb(10 22 51 / 0.05), 0 8px 24px -12px rgb(10 22 51 / 0.18);
+  --shadow-app: 0 1px 2px rgb(10 22 51 / 0.05), 0 8px 24px -12px rgb(10 22 51 / 0.14);
+}
+
+/* ---------- 2. the app surface ---------- */
+
+/* The panel owns its own scrolling, and sits on the browser the way a Chrome
+   page does: rounded, lifted, with a little air around it. ONE surface — what
+   is inside is drawn with hairlines, not stacked as cards. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--color-band);
+  color: var(--color-fg);
+  font: 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 14px);
+  margin: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-app);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-fg);
+}
+
+/* A visible focus ring for keyboard nav — buttons, rows, tiles. The stylesheet
+   this replaced removed outlines entirely, leaving keyboard users nothing to
+   follow. Form controls are excluded on purpose: they carry their own softer
+   focus look (the dashboard's ink ring), and a text field matches :focus-visible even on a mouse click,
+   so without the exception every field got this bright outline stacked on top
+   of its own ring. */
+:focus-visible:not(input, textarea, select, [role='combobox']) {
+  outline: 3px solid color-mix(in oklab, var(--color-primary) 35%, transparent);
+  outline-offset: 1px;
+}

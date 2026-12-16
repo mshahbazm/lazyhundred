@@ -1,0 +1,33 @@
+// The batch apply bar at the bottom of each job's page (content script).
+// Short: it sits over a stranger's form.
+
+export const applyBar = {
+  position: (n: number, total: number) => `${n} of ${total}`,
+  filling: 'Filling…',
+  filled: (n: number) => `Filled ${n}`,
+  needYou: (n: number) => `${n} need${n === 1 ? 's' : ''} you`,
+  cvAttached: (label: string) => `CV: ${label}`,
+  aiFilled: (n: number) => `AI wrote ${n} — check ${n === 1 ? 'it' : 'them'}`,
+  checkThenSubmit: "Check it, then press the site's Submit.",
+  fillTheseHint: 'Fill the highlighted fields, then press the site\'s Submit.',
+  skip: 'Skip',
+  later: 'Later',
+  iSentIt: 'I sent it',
+  sent: 'Sent ✓',
+  nextIn: (s: number) => `next in ${s} s`,
+  stay: 'Stay',
+  noForm: "Couldn't find the application form here. Fill it yourself, or skip it.",
+  loginWall: 'This site wants you to sign in first. Sign in, or come back to it later.',
+  multiPage: "This form has more than one page. Fill each page, then press the site's Submit.",
+  captcha: 'Solve the check on the page yourself, then submit.',
+  notAccepted: "The site didn't accept it yet; check the highlighted fields.",
+  jobClosed: 'This job looks closed. Moving on.',
+  paused: 'Paused.',
+  resume: 'Resume',
+  waiting: 'Checking that it went through…',
+  saveFailed: "Sent, but we couldn't record it yet. Press Resume to try again.",
+  recordFailed: "We couldn't save that yet. Press Resume to try again.",
+  didItSend: "Did it go through?",
+  yesSent: "Yes, it was sent",
+  notSent: "No",
+}

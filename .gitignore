@@ -1,0 +1,31 @@
+# Match dependency directories and symlinks.
+node_modules
+dist/
+dist-prod/
+*.zip
+.DS_Store
+
+# Local configuration, credentials and logs
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+
+# Local uploads, database exports and generated documents
+/apps/backend/storage/app/files
+*.dump
+*.sql.gz
+*.sql.zst
+*.pgdump
+sample-cvs/
+
+# Private notes and research
+SPEC.md
+/plans/
+research/
+reports/

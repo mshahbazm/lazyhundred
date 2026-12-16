@@ -1,0 +1,50 @@
+import type { tLocale } from '../en'
+
+export const onboarding: tLocale['onboarding'] = {
+  // Setting up a profile: a CV, or the basics by hand
+  buildTitle: "Préparons votre profil.",
+  buildLead: "Partez de votre CV, ou remplissez l’essentiel vous-même.",
+  buildHaveResumeTitle: "J'ai déjà un CV",
+  buildHaveResumeSub: 'Importez-le — nous en faisons votre profil.',
+  buildByHandTitle: "Je le remplis moi-même",
+  buildByHandSub: "Commencez par votre nom et comment vous joindre.",
+  back: 'Retour',
+  skip: 'Passer',
+
+  pasteTitle: 'Votre CV, s’il vous plaît.',
+  pasteLead: "Envoyez-le en PDF.",
+  uploadPdf: 'Importer un PDF',
+  uploadSubIdle: "Nous le lisons et créons votre profil.",
+  readingCv: 'Lecture de votre CV…',
+  readingCloudSub: "Cela peut prendre une minute.",
+  basicsTitle: "Commencez par l’essentiel.",
+  basicsLead: "Votre nom et comment les employeurs vous joignent. Ajoutez le reste sur votre profil quand vous voulez.",
+  reviewTitle: 'C’est bien ça ?',
+  reviewLead: (roles: number, skills: number) =>
+    `${roles} poste${roles > 1 ? 's' : ''} et ${skills} compétences trouvés. Corrigez ce qui cloche — le reste sera modifiable plus tard.`,
+  looksRight: 'C’est bon',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  linkedinPlaceholder: 'linkedin.com/in/you',
+  githubPlaceholder: 'github.com/you',
+  portfolioPlaceholder: 'yoursite.com',
+
+  answersTitle: 'Quelques infos rapides.',
+  jobTypeLabel: 'Que recherchez-vous ?',
+  jobTypeFullTime: 'Temps plein',
+  jobTypePartTime: 'Temps partiel',
+  jobTypeContract: 'Contrat',
+  jobTypeInternship: 'Stage',
+  jobTypeFreelance: 'Freelance',
+  jobTypeOpenToAny: 'Ouvert à tout',
+  answersLead: 'Répondez une fois ici, plus jamais sur une candidature.',
+  salaryHourlyLabel: 'Taux horaire',
+  salaryHourlyPlaceholder: 'ex. 25',
+  salaryMonthlyLabel: 'Salaire mensuel',
+  salaryMonthlyPlaceholder: 'ex. 4000',
+  noticeDaysLabel: 'Quand pouvez-vous commencer ? (jours)',
+  noticeDaysHint: '0 = tout de suite',
+  continue: 'Continuer',
+
+}

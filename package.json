@@ -1,0 +1,31 @@
+{
+  "name": "lazyhundred",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "workspaces": [
+    "apps/chrome",
+    "apps/firefox",
+    "apps/web",
+    "packages/*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mshahbazm/lazyhundred.git"
+  },
+  "scripts": {
+    "dev": "bun run --cwd apps/chrome dev",
+    "stripe:setup": "cd apps/backend && go run ../../scripts/stripe-setup.go",
+    "dev:local": "bun scripts/dev.ts",
+    "build:dev": "bun run --cwd apps/chrome build:dev",
+    "build": "bun run typecheck && bun run --cwd apps/chrome build",
+    "build:firefox:dev": "bun run --cwd apps/firefox build:dev",
+    "build:firefox": "bun run typecheck && bun run --cwd apps/firefox build",
+    "zip:firefox": "bun run --cwd apps/firefox zip",
+    "zip": "bun run --cwd apps/chrome zip",
+    "web": "bun run --cwd apps/web dev",
+    "backend": "cd apps/backend && npm run dev",
+    "typecheck": "bun run --filter '*' typecheck && cd apps/backend && go build ./... && go vet ./... && npm run types:check"
+  }
+}

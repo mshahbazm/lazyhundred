@@ -1,0 +1,50 @@
+import type { tLocale } from '../en'
+
+export const onboarding: tLocale['onboarding'] = {
+  // Setting up a profile: a CV, or the basics by hand
+  buildTitle: "Richten wir dein Profil ein.",
+  buildLead: "Fang mit deinem Lebenslauf an oder füll das Wichtigste selbst aus.",
+  buildHaveResumeTitle: 'Ich habe schon einen Lebenslauf',
+  buildHaveResumeSub: 'Lade ihn hoch — wir machen daraus dein Profil.',
+  buildByHandTitle: "Ich fülle es selbst aus",
+  buildByHandSub: "Fang mit deinem Namen an und wie man dich erreicht.",
+  back: 'Zurück',
+  skip: 'Überspringen',
+
+  pasteTitle: 'Dein Lebenslauf, bitte.',
+  pasteLead: "Lade ihn als PDF hoch.",
+  uploadPdf: 'PDF hochladen',
+  uploadSubIdle: "Wir lesen ihn und bauen dein Profil daraus.",
+  readingCv: 'Lese deinen Lebenslauf…',
+  readingCloudSub: "Das kann eine Minute dauern.",
+  basicsTitle: "Fang mit dem Wichtigsten an.",
+  basicsLead: "Dein Name und wie Arbeitgeber dich erreichen. Den Rest kannst du jederzeit in deinem Profil ergänzen.",
+  reviewTitle: 'Stimmt das so?',
+  reviewLead: (roles: number, skills: number) =>
+    `${roles} ${roles === 1 ? 'Stelle' : 'Stellen'} und ${skills} Skills gefunden. Korrigiere, was nicht stimmt — alles lässt sich später noch ändern.`,
+  looksRight: 'Passt so',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  linkedinPlaceholder: 'linkedin.com/in/you',
+  githubPlaceholder: 'github.com/you',
+  portfolioPlaceholder: 'yoursite.com',
+
+  answersTitle: 'Noch ein paar Basics.',
+  jobTypeLabel: 'Wonach suchst du?',
+  jobTypeFullTime: 'Vollzeit',
+  jobTypePartTime: 'Teilzeit',
+  jobTypeContract: 'Befristet',
+  jobTypeInternship: 'Praktikum',
+  jobTypeFreelance: 'Freelance',
+  jobTypeOpenToAny: 'Offen für alles',
+  answersLead: 'Einmal hier beantworten, nie wieder in einer Bewerbung.',
+  salaryHourlyLabel: 'Stundensatz',
+  salaryHourlyPlaceholder: 'z. B. 25',
+  salaryMonthlyLabel: 'Monatsgehalt',
+  salaryMonthlyPlaceholder: 'z. B. 4000',
+  noticeDaysLabel: 'Wann kannst du anfangen? (Tage)',
+  noticeDaysHint: '0 = sofort',
+  continue: 'Weiter',
+
+}

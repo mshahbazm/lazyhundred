@@ -1,0 +1,50 @@
+import type { tLocale } from '../en'
+
+export const onboarding: tLocale['onboarding'] = {
+  // Setting up a profile: a CV, or the basics by hand
+  buildTitle: "Vamos preparar o teu perfil.",
+  buildLead: "Começa pelo teu CV, ou preenche tu o essencial.",
+  buildHaveResumeTitle: 'Já tenho um currículo',
+  buildHaveResumeSub: 'Carrega-o e transformamo-lo no teu perfil.',
+  buildByHandTitle: "Eu preencho",
+  buildByHandSub: "Começa pelo teu nome e como te contactar.",
+  back: 'Voltar',
+  skip: 'Pular',
+
+  pasteTitle: 'O teu CV, por favor.',
+  pasteLead: "Carrega-o em PDF.",
+  uploadPdf: 'Carregar PDF',
+  uploadSubIdle: "Lemo-lo e criamos o teu perfil.",
+  readingCv: 'A ler o teu CV…',
+  readingCloudSub: "Pode demorar um minuto.",
+  basicsTitle: "Começa pelo essencial.",
+  basicsLead: "O teu nome e como as empresas te contactam. Acrescenta o resto no teu perfil quando quiseres.",
+  reviewTitle: 'Está certo?',
+  reviewLead: (roles: number, skills: number) =>
+    `Encontrei ${roles} ${roles === 1 ? 'função' : 'funções'} e ${skills} competências. Corrige o que estiver errado — o resto podes editar depois.`,
+  looksRight: 'Está certo',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfólio',
+  linkedinPlaceholder: 'linkedin.com/in/you',
+  githubPlaceholder: 'github.com/you',
+  portfolioPlaceholder: 'yoursite.com',
+
+  answersTitle: 'Uns dados rápidos.',
+  jobTypeLabel: 'O que procuras?',
+  jobTypeFullTime: 'Tempo inteiro',
+  jobTypePartTime: 'Meio período',
+  jobTypeContract: 'Contrato',
+  jobTypeInternship: 'Estágio',
+  jobTypeFreelance: 'Freelance',
+  jobTypeOpenToAny: 'Aberto a tudo',
+  answersLead: 'Responde uma vez aqui, nunca mais numa candidatura.',
+  salaryHourlyLabel: 'Valor por hora',
+  salaryHourlyPlaceholder: 'ex. 25',
+  salaryMonthlyLabel: 'Salário mensal',
+  salaryMonthlyPlaceholder: 'ex. 4000',
+  noticeDaysLabel: 'Quando podes começar? (dias)',
+  noticeDaysHint: '0 = de imediato',
+  continue: 'Continuar',
+
+}

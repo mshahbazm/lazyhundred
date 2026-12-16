@@ -1,0 +1,82 @@
+# One crawl server: a crawler shard, the discoverer, the enricher or the embedder, from
+# the same image as the main server. Configure each server’s services and shard number in its .env.
+# They write straight to the main server's Postgres over the VPC's private network.
+name: lazyhundred-crawl
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 20m, max-file: "3" }
+
+x-app: &app
+  logging: *logging
+  image: lazyhundred-backend
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  crawler:
+    <<: *app
+    command: ["crawler"]
+    # Checks in flight are cut short and the feeds saved; it took ~25 s locally.
+    stop_grace_period: 45s
+
+  discoverer:
+    <<: *app
+    command: ["discoverer"]
+    # On a stop the job in hand is cut short and saves where it got to.
+    stop_grace_period: 45s
+
+  enricher:
+    <<: *app
+    command: ["enricher"]
+    # A stop finishes the round in hand (homepage fetches): give it time.
+    stop_grace_period: 45s
+
+  # The embed server: the embedding model, served by Hugging Face's Text Embeddings
+  # Inference (CPU build), and the embedder, which sends it the queued jobs. The model's
+  # files are downloaded to this disk (./granite); only the ONNX weights,
+  # so TEI runs them with ONNX Runtime. Nothing is asked of Hugging Face at run time.
+  # The main server embeds people's search words here too (EMBED_URL in its .env), over
+  # the private network: the security group lets in 8080 from the main server only.
+  tei:
+    logging: *logging
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    restart: unless-stopped
+    # CLS pooling, as the model was trained; vectors are normalized per request.
+    # --max-batch-tokens also caps one text's length: left at its default (16k), the
+    # warm-up runs a 16k-token text through ModernBERT's global attention and took
+    # 31 GB. Our texts are a few hundred tokens (embedding/texts.go), so 4k is plenty.
+    command: ["--model-id", "/data/granite", "--pooling", "cls", "--max-batch-tokens", "4096"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+    ports: ["8080:80"]
+    volumes:
+      - ./granite:/data/granite:ro
+
+  # The reranker: a small English cross-encoder (cross-encoder/ms-marco-MiniLM-L-6-v2, Apache
+  # 2.0, 22M parameters) that the main server asks to re-read the English jobs among a
+  # search's first 30 against the search (RERANK_URL in its .env, port 8081; the security
+  # group lets in 8081 from the main server, as it does 8080). Same TEI, files fetched once
+  # in ./rerank-en. Optional: while it is down, searches are only not reranked.
+  # Its memory is capped so that if it ever outgrows the little room beside the embedding
+  # model, it is the one that is stopped, never the embedding model.
+  rerank:
+    logging: *logging
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    restart: unless-stopped
+    mem_limit: 400m
+    command: ["--model-id", "/data/rerank", "--max-batch-tokens", "2048"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+    ports: ["8081:80"]
+    volumes:
+      - ./rerank-en:/data/rerank:ro
+
+  embedder:
+    <<: *app
+    command: ["embedder"]
+    environment:
+      EMBED_URL: http://tei:80
+    depends_on: [tei]
+    # A stop finishes the batches in hand (a few seconds each).
+    stop_grace_period: 45s

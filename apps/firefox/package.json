@@ -1,0 +1,24 @@
+{
+  "name": "@lazyhundred/firefox",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "typecheck": "tsc --noEmit",
+    "zip": "bun run build && bun scripts/zip.ts"
+  },
+  "dependencies": {
+    "@lazyhundred/extension": "workspace:*"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.2.0",
+    "@tailwindcss/vite": "^4",
+    "@types/bun": "^1.3.14",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

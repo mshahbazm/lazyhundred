@@ -1,0 +1,24 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "strict": true,
+        "noEmit": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "types": ["vite/client", "node"],
+        "paths": {
+            "@/*": ["./resources/js/*"],
+            "@lazyhundred/cv": ["../../packages/cv/src/index.ts"],
+            "@lazyhundred/cv/*": ["../../packages/cv/src/*"],
+            "@lazyhundred/shared/profile": ["../../packages/shared/src/profile.ts"],
+            "jspdf": ["./node_modules/jspdf"],
+            "pdfjs-dist": ["./node_modules/pdfjs-dist"]
+        }
+    },
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]
+}

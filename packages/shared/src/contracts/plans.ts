@@ -1,0 +1,28 @@
+// GET /v1/me/plan. The backend enforces the same daily limits for both Pro intervals.
+export type Plan = 'free' | 'pro'
+
+export type PlanLimits = {
+  jobDelayHours: number
+  dailyCvs: number
+  dailyLetters: number
+  dailyFits: number
+  dailyPageAnswers: number
+  dailyPreparations: number
+  dailyPolishes: number
+  dailyQueue: number
+  mcp: boolean
+  mcpReads: {
+    searchesPerDay: number
+    searchesPerMinute: number
+    jobViewsPerDay: number
+    jobViewsPerMinute: number
+  }
+}
+
+export type PlanStatus = {
+  plan: Plan
+  interval?: 'weekly' | 'monthly'
+  priceCents?: number
+  limits: PlanLimits
+  expiresAt: string | null
+}

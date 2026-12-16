@@ -1,0 +1,27 @@
+---
+// The LazyHundred mark: "100" on a blue tile, drawn as a face. The zeros are
+// sleepy eyes (lids half down); the 1 runs down and curves into the smile,
+// like a jawline. Lots done, relaxed.
+interface Props {
+  class?: string
+  inverse?: boolean
+}
+const { class: className = 'size-7', inverse = false } = Astro.props
+const tile = inverse ? '#ffffff' : '#0b63e5'
+const ink = inverse ? '#0b63e5' : '#ffffff'
+---
+
+<svg class={className} viewBox="0 0 128 128" aria-hidden="true">
+  <rect width="128" height="128" rx="30" fill={tile}></rect>
+  <g transform="translate(3 -1)">
+  <g fill="none" stroke={ink} stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 42l9-8v36C28 86 42 96 64 96C84 96 98 90 104 82"></path>
+  </g>
+  {[61, 92].map((cx) => (
+    <g>
+      <ellipse cx={cx} cy="55" rx="10.5" ry="16.5" fill="none" stroke={ink} stroke-width="9"></ellipse>
+      <path d={`M${cx - 10.5} 55a10.5 16.5 0 0 1 21 0z`} fill={ink}></path>
+    </g>
+  ))}
+  </g>
+</svg>

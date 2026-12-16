@@ -1,0 +1,83 @@
+import type { tLocale } from '../en'
+import { plural } from './plural'
+
+export const home: tLocale['home'] = {
+  matchTitle: "Znajdź oferty pasujące do Twojego profilu",
+  onThisPage: 'Na tej stronie',
+  formOnThisTab: 'Formularz aplikacyjny w tej karcie',
+  jobOnThisPage: 'Oferta na tej stronie',
+  fieldCount: (n: number) => `${n} ${plural(n, 'pole', 'pola', 'pól')}`,
+  bubbleOpenNote: 'Panel LazyHundred jest otwarty na stronie — wypełnij tam albo',
+  bringItHere: 'wypełnij stąd',
+  fillThisApplication: 'Wypełnij tę aplikację',
+  fillFoot: "Dołączamy Twoje domyślne CV · sprawdzasz i wysyłasz sam",
+  noFormHere: 'Tu nie ma formularza — przycisk aplikowania prowadzi gdzie indziej.',
+  saveToList: 'Zapisz na liście',
+
+  checkMyFit: 'Czy pasuję?',
+  addedJobs: (n: number) => `Dodano ${n} ${plural(n, 'ofertę', 'oferty', 'ofert')}.`,
+  saveFailed: 'Nie udało się zapisać tej oferty. Sprawdź połączenie i spróbuj ponownie.',
+
+  recentlyApplied: 'Ostatnie aplikacje',
+  seeAllApplied: (n: number) => `Zobacz wszystkie (${n})`,
+  appliedTitle: (n: number) => `Wysłane · ${n}`,
+  appliedEmpty: 'Jeszcze nic. Wysłane aplikacje trafiają tu same.',
+  noInbox: 'Nie widzę Twojej skrzynki.',
+  noInboxBody:
+    'LazyHundred wie, że aplikowałeś, bo wypełnił formularz — wszystko po tym zaznaczasz sam.',
+  cvSent: 'Wysłane CV',
+  statusApplied: 'Wysłana',
+  statusInterviewing: 'Rozmowy',
+  statusOffer: 'Oferta',
+  statusRejected: 'Odmowa',
+
+  yourFit: 'Twoje dopasowanie',
+  leadWith: 'Zacznij od:',
+  howYouMatchUp: 'Jak wypadasz',
+  beReadyFor: 'Przygotuj się na te pytania',
+  gapsAddPrompt: 'Masz coś z tego? Dodaj',
+  relDirect: 'bezpośrednie',
+  relTransferable: 'przenoszalne',
+  relGap: 'luka',
+  notShown: 'nie pokazano',
+  scoreMyFit: 'Oceń dopasowanie',
+  scoring: 'Oceniam…',
+  fitNeedsWork: 'Najpierw dodaj do profilu doświadczenie zawodowe, żeby ocena miała na czym się oprzeć.',
+  updateProfile: 'Zaktualizuj profil',
+  saveTheJob: 'Zapisz ofertę',
+
+  saveAndFill: 'Zapisz i wypełnij',
+  lookForPanel: 'Poszukaj panelu LazyHundred na stronie.',
+  fillNoTab: 'Brak aktywnej karty.',
+  fillCannotFill: 'Tej strony nie da się wypełnić.',
+  fillNoForm: 'Nie znaleziono formularza aplikacyjnego na tej stronie.',
+
+  missedJob: 'Jest tu oferta, której nie zauważyłem?',
+  fillAnyway: 'Wypełnij mimo to',
+  applyingHere: 'Aplikujesz na tej stronie?',
+  notRecognised: 'Nie rozpoznałem tu formularza aplikacyjnego, ale nadal mogę wypełnić to, co jest na stronie.',
+  fillThisPage: 'Wypełnij tę stronę',
+
+  // --- no profile yet: start with your CV ---
+  startTitle: 'Zacznij od swojego CV',
+  startSub: 'Wgraj CV jako PDF. Przeczytam je, zbuduję z niego Twój profil i zachowam je jako Twoje pierwsze CV.',
+  startReading: 'Czytam Twoje CV i buduję profil. To może potrwać minutę.',
+  startReadingButton: 'Czytam CV…',
+  startCta: 'Wgraj swoje CV',
+  startByHand: 'albo wypełnij ręcznie',
+  startRetry: 'Spróbuj ponownie',
+  startEmpty: 'Przeczytałem Twoje CV, ale nie znalazłem w nim pracy, nauki ani umiejętności. Zeskanowane lub sfotografowane CV często jest nieczytelne. Możesz wypełnić profil ręcznie.',
+
+  // --- setup checklist and what is waiting ---
+  setupTitle: 'Pierwsze kroki',
+  setupProgress: (done: number, total: number) => `${done} z ${total} gotowe`,
+  setupHide: 'Ukryj',
+  setupShow: 'Pokaż kroki konfiguracji',
+  stepProfile: 'Twój profil',
+  stepCv: 'CV do wysłania',
+  stepCvSub: 'Wgraj albo zbuduj',
+  readyToApply: 'Gotowe do wysłania',
+  readyToApplySub: 'Sprawdź i wyślij',
+  questionsWaiting: 'Pytania czekające na Ciebie',
+  questionsWaitingSub: 'Odpowiedz raz, użyjemy znowu',
+}

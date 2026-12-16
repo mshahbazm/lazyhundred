@@ -1,0 +1,109 @@
+# The front door (the caddy service in compose.yml; reloaded by deploy.sh). Caddy gets and renews the
+# HTTPS certificates by itself (Let's Encrypt, HTTP challenge), kept in the caddy_data volume.
+# DNS for all three names points at this server, through Cloudflare's proxy or not: with the
+# proxy on, Cloudflare's SSL mode must be Full (strict), and the HTTP challenge still reaches us.
+
+# Visitors may come through Cloudflare's proxy. A request from one of Cloudflare's addresses
+# (cloudflare.com/ips, checked 2026-12-14) is the visitor in its CF-Connecting-IP header; any
+# other request is the address connecting. So {client_ip} below is the real visitor either way,
+# and a visitor can't fake it by sending that header themselves. When Cloudflare publishes new
+# ranges, update this list and the AWS firewall (security group sg-0c9337dbd9a5cada2, us-west-1),
+# which lets ports 80 and 443 in only from these IPv4 ranges (since 2026-12-14).
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# Headers for every site: HTTPS only for a year (this name only, no preload),
+# no MIME sniffing, no framing, no Server banner.
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+}
+
+# The backend. X-Forwarded-For carries exactly one address, the visitor as Caddy takes them to be
+# ({client_ip}), never a chain the visitor sent: the backend trusts it (TRUSTED_PROXIES in
+# compose.yml) for guest limits and sign-in caps. Behind Cloudflare it is the visitor Cloudflare
+# names (the global options above), so the backend needs nothing of its own for Cloudflare.
+(backend) {
+	reverse_proxy web:8000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+# The API, the MCP and the OAuth server's endpoints AI apps call (issuer
+# https://api.lazyhundred.com: /v1/oauth/*, /.well-known/*). Every page a
+# person sees (the dashboard, sign-in, an AI app's authorize and consent
+# pages, the job board at / and /jobs/…) is on lazyhundred.com, so there is one session cookie, on that name:
+# those paths are sent there. 127.0.0.1:8000 on the server stays open for
+# debugging over ssh.
+api.lazyhundred.com {
+	import security
+	encode zstd gzip
+	@pages path / /app /app/* /oauth/* /build/* /jobs /jobs/*
+	redir @pages https://lazyhundred.com{uri}
+	import backend
+	# Errors (a 502 while the backend restarts) keep the headers; same empty response otherwise.
+	handle_errors {
+		import security
+	}
+}
+
+# lazyhundred.com: the public job board at the front door, / itself (any query: its filters), and a
+# job at /jobs/…, the dashboard at /app (the backend's Inertia pages, with their assets under /build),
+# and every other path the website (static Astro build, apps/web/dist, copied up by deploy.sh: the
+# legal pages, crawler information, its own 404; it has no / or /jobs page of its own). The dashboard
+# signs in with a session cookie on this name; the backend trusts Caddy's X-Forwarded-Proto, so the
+# cookie is Secure and its links https.
+lazyhundred.com {
+	import security
+	encode zstd gzip
+
+	# The dashboard and every sign-in: its pages and forms are the backend's (sign-in, CSRF,
+	# Google's callback at /app/auth/google/callback, an AI app's /oauth/authorize and
+	# /oauth/consent), and the job board, open to everyone. `path /` is the front door alone (a query
+	# doesn't change the path). Vite names /build files by their content, so they can be cached for
+	# good; the backend serves them from public/build.
+	@backend path / /app /app/* /oauth/* /build/* /jobs /jobs/* /sitemap-jobs.xml /sitemap-browse.xml
+	handle @backend {
+		@asset path /build/assets/*
+		header @asset Cache-Control "public, max-age=31536000, immutable"
+		import backend
+	}
+
+	# The website.
+	handle {
+		root * /srv/site
+		# Astro names these files by their content, so they can be cached for good
+		# (only files that exist: a 404 must not be cached).
+		@astro {
+			path /_astro/*
+			file
+		}
+		header @astro Cache-Control "public, max-age=31536000, immutable"
+		# Pages are built as /terms.html: /terms answers with it directly.
+		try_files {path} {path}.html
+		file_server
+	}
+	handle_errors 404 {
+		import security
+		root * /srv/site
+		rewrite * /404.html
+		file_server
+	}
+	handle_errors {
+		import security
+	}
+}
+
+www.lazyhundred.com {
+	import security
+	redir https://lazyhundred.com{uri} permanent
+}

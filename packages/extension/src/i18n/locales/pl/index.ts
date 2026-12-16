@@ -1,0 +1,17 @@
+import type { tLocale } from '../en'
+import { common } from './common'
+import { nav } from './nav'
+import { onboarding } from './onboarding'
+import { home } from './home'
+import { profile } from './profile'
+import { resumes } from './resumes'
+import { questions } from './questions'
+import { settings } from './settings'
+import { overlay } from './overlay'
+import { start } from './start'
+import { jobs } from './jobs'
+import { account } from './account'
+import { apply } from './apply'
+import { applyBar } from './applyBar'
+
+export const pl: tLocale = { common, nav, onboarding, home, profile, resumes, questions, settings, overlay, start, jobs, account, apply, applyBar }

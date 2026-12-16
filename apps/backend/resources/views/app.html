@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        {{viteReactRefresh}}
+        {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
+        {{.Head}}
+    </head>
+    <body class="antialiased">
+        {{.Body}}
+        {{with .Data.cvPage}}
+        <main class="mx-auto max-w-6xl space-y-4 px-6 py-10 [body:has(#app>*)_&]:hidden">
+            <h1 class="text-2xl font-semibold">{{.Title}}</h1>
+            <p>{{.Description}}</p>
+            <nav class="flex flex-wrap gap-4 underline">
+                <a href="/app/cvs/new">{{$.Data.cvPages.all.Title}}</a>
+                <a href="/app/cvs/new/standard">{{$.Data.cvPages.standard.Title}}</a>
+                <a href="/app/cvs/new/europass">{{$.Data.cvPages.europass.Title}}</a>
+                <a href="/app/cvs/new/continental">{{$.Data.cvPages.continental.Title}}</a>
+            </nav>
+        </main>
+        {{end}}
+    </body>
+</html>

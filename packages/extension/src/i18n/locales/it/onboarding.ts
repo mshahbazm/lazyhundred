@@ -1,0 +1,50 @@
+import type { tLocale } from '../en'
+
+export const onboarding: tLocale['onboarding'] = {
+  // Setting up a profile: a CV, or the basics by hand
+  buildTitle: "Prepariamo il tuo profilo.",
+  buildLead: "Parti dal tuo CV, oppure compila tu le informazioni di base.",
+  buildHaveResumeTitle: 'Ho già un curriculum',
+  buildHaveResumeSub: 'Caricalo e lo trasformiamo nel tuo profilo.',
+  buildByHandTitle: "Lo compilo io",
+  buildByHandSub: "Inizia con il tuo nome e come contattarti.",
+  back: 'Indietro',
+  skip: 'Salta',
+
+  pasteTitle: 'Il tuo CV, per favore.',
+  pasteLead: "Caricalo in PDF.",
+  uploadPdf: 'Carica PDF',
+  uploadSubIdle: "Lo leggiamo e creiamo il tuo profilo.",
+  readingCv: 'Sto leggendo il tuo CV…',
+  readingCloudSub: "Può volerci un minuto.",
+  basicsTitle: "Inizia dalle basi.",
+  basicsLead: "Il tuo nome e come ti contattano le aziende. Aggiungi il resto nel tuo profilo quando vuoi.",
+  reviewTitle: 'È tutto giusto?',
+  reviewLead: (roles: number, skills: number) =>
+    `Trovat${roles === 1 ? 'o 1 ruolo' : `i ${roles} ruoli`} e ${skills} competenze. Correggi quello che non torna — il resto lo modifichi quando vuoi.`,
+  looksRight: 'Tutto giusto',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  linkedinPlaceholder: 'linkedin.com/in/you',
+  githubPlaceholder: 'github.com/you',
+  portfolioPlaceholder: 'yoursite.com',
+
+  answersTitle: 'Due informazioni rapide.',
+  jobTypeLabel: 'Cosa cerchi?',
+  jobTypeFullTime: 'Tempo pieno',
+  jobTypePartTime: 'Part-time',
+  jobTypeContract: 'Contratto',
+  jobTypeInternship: 'Tirocinio',
+  jobTypeFreelance: 'Freelance',
+  jobTypeOpenToAny: 'Aperto a tutto',
+  answersLead: 'Rispondi una volta qui, mai più in una candidatura.',
+  salaryHourlyLabel: 'Tariffa oraria',
+  salaryHourlyPlaceholder: 'es. 25',
+  salaryMonthlyLabel: 'Stipendio mensile',
+  salaryMonthlyPlaceholder: 'es. 4000',
+  noticeDaysLabel: 'Quando puoi iniziare? (giorni)',
+  noticeDaysHint: '0 = subito',
+  continue: 'Continua',
+
+}

@@ -1,0 +1,27 @@
+---
+import Legal from '../layouts/Legal.astro'
+---
+
+<Legal title="Our crawler" updated="16 December 2026" description="What LazyHundredJobCrawler is, what it reads, and how to ask it to stop.">
+  <p>LazyHundredJobCrawler is the program LazyHundred uses to collect open jobs from companies’ public job boards, so people can search them in one place. If you found it in your server logs, this page says what it is and how to make it stop. LazyHundred is run by Xvelopers LTD, a company registered in the United Kingdom.</p>
+
+  <h2>What it reads</h2>
+  <ul>
+    <li><strong>Job boards, feeds and APIs.</strong> We read public job listings from companies and their hiring platforms, including Greenhouse, Lever and Workday.</li>
+    <li><strong>Company websites.</strong> We use home pages, links and sitemaps to find careers pages and collect company information such as names and logos.</li>
+  </ul>
+
+  <h2>How it behaves</h2>
+  <ul>
+    <li>Our crawler identifies itself as <code>LazyHundredJobCrawler</code> with a link to this page.</li>
+    <li>When looking for careers pages on company websites, it checks <code>robots.txt</code>. Some hiring platform feeds and APIs are accessed directly, even where their paths are disallowed in <code>robots.txt</code>.</li>
+    <li>Request rates vary by source. Some APIs receive more than one request per second. The crawler backs off when a site responds with “too many requests”.</li>
+    <li>It does not log in, fill in forms, solve CAPTCHAs, or look for security problems.</li>
+  </ul>
+
+  <h2>Asking it to stop</h2>
+  <p>To opt out of careers page discovery on your own website, add these lines to your <code>robots.txt</code> file.</p>
+  <pre><code>User-agent: LazyHundredJobCrawler
+Disallow: /</code></pre>
+  <p>Email <a href="mailto:hello@lazyhundred.com">hello@lazyhundred.com</a> with your domain and we will stop accessing it and keep it off our list. If another provider hosts your job board, include the board URL. To report a problem, include the URL and the time of the request.</p>
+</Legal>

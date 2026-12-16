@@ -1,0 +1,23 @@
+# Keep internal instructions and machine-specific settings out of source archives.
+/.claude export-ignore
+/.agents export-ignore
+/apps/backend/.agents export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+
+# Private notes, including any that are explicitly added despite .gitignore.
+/SPEC.md export-ignore
+/plans export-ignore
+/research export-ignore
+/reports export-ignore
+
+# Keep example configuration available for setup.
+.env export-ignore
+.env.* export-ignore
+.env.example -export-ignore
+/apps/backend/storage/app/files export-ignore
+sample-cvs export-ignore
+
+# These two entry points target the hosted service. Keep reusable build files.
+/deploy/deploy.sh export-ignore
+/deploy/fleet/fleet.sh export-ignore

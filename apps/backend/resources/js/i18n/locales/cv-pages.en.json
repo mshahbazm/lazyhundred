@@ -1,0 +1,22 @@
+{
+  "home": {
+    "title": "Create your CV",
+    "description": "Import a PDF to fill in your profile or start from scratch. Compare CV designs and download your finished CV as a PDF."
+  },
+  "all": {
+    "title": "CV builder",
+    "description": "Compare all CV templates with the same example, then choose a design for your own CV. You can change the layout later."
+  },
+  "standard": {
+    "title": "Standard CV templates",
+    "description": "Choose a classic single column, a compact layout for a longer work history or a design that puts your skills first."
+  },
+  "europass": {
+    "title": "Europass CV templates",
+    "description": "Compare classic and modern Europass layouts for work experience, education and language skills. You can add a photo in your profile."
+  },
+  "continental": {
+    "title": "Continental CV template",
+    "description": "Build a German Lebenslauf with dates on the left, German section headings and space for a signature. A photo and personal details are optional."
+  }
+}

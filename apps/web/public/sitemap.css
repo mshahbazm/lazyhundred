@@ -1,0 +1,172 @@
+/* Style the sitemap elements directly so the documents stay plain XML. */
+:where(:root) {
+  --ink: #0a1633;
+  --muted: #52627f;
+  --line: #dfe7f4;
+  --blue: #0850bd;
+  --heading: 'Page sitemap';
+  --unit: ' URLs';
+  display: flex;
+  flex-direction: column;
+  counter-reset: entries;
+  padding: clamp(2rem, 7vw, 5rem) max(5vw, (100% - 64rem) / 2) 4rem;
+  background: #f5f8fd;
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+sitemapindex {
+  --heading: 'Sitemap index';
+  --unit: ' sitemaps';
+  padding-inline: max(5vw, (100% - 48rem) / 2);
+}
+
+urlset:has(lastmod) {
+  --heading: 'Job sitemap';
+}
+
+:root::before {
+  content: var(--heading);
+  order: -2;
+  padding-left: 1.65em;
+  background: url('/favicon.svg') left center / 1.25em no-repeat;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+
+/* Count the rows after they render, then put the total below the heading. */
+:root::after {
+  content: counter(entries) var(--unit) '   ·   Select a URL, then copy it.';
+  order: -1;
+  margin: 1rem 0 1.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  white-space: pre-wrap;
+}
+
+sitemap, url {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  background: white;
+  counter-increment: entries;
+}
+
+sitemap::before, url::before {
+  content: counter(entries, decimal-leading-zero);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+sitemap {
+  padding-block: 1.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 3px 8px #0a163306;
+}
+
+sitemap + sitemap {
+  margin-top: 0.875rem;
+}
+
+sitemap::before {
+  background: #e8f1ff;
+  border-radius: 0.875rem;
+  color: var(--blue);
+  font-weight: 700;
+  line-height: 3rem;
+}
+
+/* These labels follow the order of the three entries in sitemap.xml. */
+sitemap:nth-child(1) { --label: 'Public pages'; }
+sitemap:nth-child(2) { --label: 'Browse jobs'; }
+sitemap:nth-child(3) { --label: 'Individual job listings'; }
+
+sitemap loc::before {
+  content: var(--label);
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+  font: 650 1.125rem/1.4 system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+url:first-child {
+  border-radius: 1rem 1rem 0 0;
+}
+
+url:last-child {
+  border-radius: 0 0 1rem 1rem;
+}
+
+url + url {
+  border-top: 0;
+}
+
+url:hover {
+  background: #f0f6ff;
+}
+
+loc, lastmod {
+  font: 0.875rem/1.6 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  color: var(--blue);
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+lastmod {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+lastmod::before {
+  content: 'Updated';
+  display: block;
+  font: 600 0.75rem/1.5 system-ui, sans-serif;
+}
+
+/* XML has no viewport meta tag. Phone browsers can lay it out on a
+   980px canvas, then shrink the entire document to fit the screen. */
+@media (pointer: coarse) and (width: 980px) {
+  :root {
+    font-size: 4vw;
+  }
+}
+
+@media (max-width: 46rem), (pointer: coarse) and (width: 980px) {
+  sitemap, url {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.5rem 0.875rem;
+    padding: 1rem 0.875rem;
+  }
+
+  sitemap::before {
+    line-height: 2.5rem;
+  }
+
+  loc {
+    font: 0.875rem/1.5 system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  sitemap loc {
+    font-size: 0.8125rem;
+  }
+
+  lastmod {
+    grid-column: 2;
+  }
+
+  lastmod::before {
+    display: inline;
+    margin-right: 0.5rem;
+  }
+}

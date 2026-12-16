@@ -1,0 +1,50 @@
+import type { tLocale } from '../en'
+
+export const onboarding: tLocale['onboarding'] = {
+  // Setting up a profile: a CV, or the basics by hand
+  buildTitle: "Laten we je profiel klaarzetten.",
+  buildLead: "Begin met je cv, of vul zelf de basis in.",
+  buildHaveResumeTitle: 'Ik heb al een cv',
+  buildHaveResumeSub: 'Upload het — wij maken er je profiel van.',
+  buildByHandTitle: "Ik vul het zelf in",
+  buildByHandSub: "Begin met je naam en hoe je bereikbaar bent.",
+  back: 'Terug',
+  skip: 'Overslaan',
+
+  pasteTitle: 'Je cv, graag.',
+  pasteLead: "Upload het als pdf.",
+  uploadPdf: 'PDF uploaden',
+  uploadSubIdle: "We lezen het en maken je profiel.",
+  readingCv: 'Je cv lezen…',
+  readingCloudSub: "Dit kan een minuut duren.",
+  basicsTitle: "Begin met de basis.",
+  basicsLead: "Je naam en hoe werkgevers je bereiken. De rest vul je wanneer je wilt aan in je profiel.",
+  reviewTitle: 'Klopt dit zo?',
+  reviewLead: (roles: number, skills: number) =>
+    `${roles} ${roles === 1 ? 'functie' : 'functies'} en ${skills} vaardigheden gevonden. Verbeter wat niet klopt — de rest kun je later aanpassen.`,
+  looksRight: 'Ziet er goed uit',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  linkedinPlaceholder: 'linkedin.com/in/you',
+  githubPlaceholder: 'github.com/you',
+  portfolioPlaceholder: 'yoursite.com',
+
+  answersTitle: 'Nog een paar basics.',
+  jobTypeLabel: 'Waar ben je naar op zoek?',
+  jobTypeFullTime: 'Fulltime',
+  jobTypePartTime: 'Deeltijd',
+  jobTypeContract: 'Contract',
+  jobTypeInternship: 'Stage',
+  jobTypeFreelance: 'Freelance',
+  jobTypeOpenToAny: 'Sta open voor alles',
+  answersLead: 'Beantwoord ze hier één keer, daarna nooit meer.',
+  salaryHourlyLabel: 'Uurtarief',
+  salaryHourlyPlaceholder: 'bijv. 25',
+  salaryMonthlyLabel: 'Maandsalaris',
+  salaryMonthlyPlaceholder: 'bijv. 4000',
+  noticeDaysLabel: 'Wanneer kun je beginnen? (dagen)',
+  noticeDaysHint: '0 = meteen',
+  continue: 'Doorgaan',
+
+}

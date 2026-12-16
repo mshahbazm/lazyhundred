@@ -1,0 +1,198 @@
+# Production, the main server: Postgres, migrations, the backend (apps/backend: the
+# web pages, the API and the MCP, the queue worker, the scheduler), and Caddy in
+# front (HTTPS for the API, the website and the dashboard, see caddy/Caddyfile).
+# The crawler, discoverer and enricher are in the "crawl" profile: they are not
+# started here, because they run on the crawl servers (deploy/fleet/), so this
+# server's address never asks a stranger's site for anything. To run one here
+# anyway (a small test): docker compose -f deploy/compose.yml --profile crawl up -d crawler
+# Copy the output of deploy/build.sh to the server before running Compose.
+# Settings come from deploy/.env on the server (copy deploy/.env.example).
+name: shortlisted
+
+# Container logs: capped per container (3 × 20 MB), so they never fill the disk.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 20m, max-file: "3" }
+
+x-app: &app
+  logging: *logging
+  # The Linux executable and dashboard assets are already built locally.
+  build: ./dist/backend
+  image: lazyhundred-backend
+  env_file: .env
+  # Settings that are the same on every server live here, not in .env.
+  environment:
+    DATABASE_URL: postgres://shortlisted:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@db:5432/shortlisted
+    APP_NAME: LazyHundred
+    APP_KEY: ${APP_KEY:?set APP_KEY in deploy/.env (see .env.example)}
+    APP_URL: ${APP_URL:-https://lazyhundred.com}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    # Caddy is the only thing in front: trust X-Forwarded-* headers (the
+    # visitor's address for rate limits; HTTPS for secure cookies and links)
+    # only from this compose network, Docker's private ranges, never from an
+    # address outside it. Caddy sends one address, the visitor's
+    # (caddy/Caddyfile, `backend`), so Cloudflare later changes only Caddy.
+    TRUSTED_PROXIES: "172.16.0.0/12,192.168.0.0/16"
+    SESSION_SECURE_COOKIE: "true"
+    # Dashboard sessions (30 days), the cache (sign-in codes, limits) and the
+    # queue all live in Postgres, shared by every process.
+    SESSION_DRIVER: database
+    SESSION_LIFETIME: "43200"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: mailroom
+  restart: unless-stopped
+  # Shared sitemap and any legacy files awaiting migration. New CVs go to S3.
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  db:
+    # Official Postgres on Debian bookworm: the same glibc (2.36) the database
+    # was made on, so text sort order and its indexes stay valid. Moving to
+    # another Debian release (plain postgres:18 is trixie) needs a REINDEX.
+    # With pgvector added (db/Dockerfile), for searching jobs by meaning.
+    build: { context: ./db }
+    image: lazyhundred-db
+    logging: *logging
+    restart: unless-stopped
+    # Time to finish its shutdown checkpoint while the crawlers write; Docker's
+    # default 10 s kills it, and it then replays its log for minutes on start.
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_USER: shortlisted
+      POSTGRES_DB: shortlisted
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    # Sized for a 4 GB server (Lightsail medium) that Postgres shares with the
+    # API and the queue (about 1.5 GB), the rest being its page cache, on SSD.
+    # The crawl servers write through the published port below.
+    # WAL: the crawler rewrites many rows; small max_wal_size forced a
+    # checkpoint every few minutes and a full-page image per first touch.
+    # Bigger WAL, 15-minute checkpoints and lz4 cut the writes several-fold
+    # (up to 16 GB of disk, a minute more crash recovery).
+    # JIT: costs more than it saves on our short queries.
+    # pg_stat_statements + track_io_timing: see which queries cost what.
+    command: >
+      postgres
+      -c shared_buffers=1GB
+      -c effective_cache_size=2560MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=256MB
+      -c autovacuum_work_mem=128MB
+      -c max_connections=100
+      -c random_page_cost=1.1
+      -c max_wal_size=4GB
+      -c min_wal_size=1GB
+      -c checkpoint_timeout=15min
+      -c wal_compression=lz4
+      -c wal_buffers=16MB
+      -c jit=off
+      -c track_io_timing=on
+      -c shared_preload_libraries=pg_stat_statements
+    shm_size: 1gb
+    # The crawl servers reach Postgres here, on this server's private address
+    # (DB_BIND_IP in .env). Never the public one: Lightsail's firewall keeps 5432 closed
+    # to the internet, and nothing here may open it.
+    ports: ["${DB_BIND_IP:-127.0.0.1}:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shortlisted -d shortlisted"]
+      interval: 5s
+      retries: 20
+      # A start after a crash replays the log first (minutes): not counted as
+      # failing, so the app waits for it instead of failing the deploy.
+      start_period: 10m
+
+  migrate:
+    <<: *app
+    # The backend's migrations (database/migrations). The baseline does nothing
+    # on a database that already has the schema; each later one runs once, in
+    # its own transaction.
+    command: ["migrate", "--force"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    command: ["serve"]
+    # Laravel stages multipart uploads under /tmp until request cleanup.
+    # Keep them in RAM, including when the host has swap enabled.
+    tmpfs:
+      - /tmp:size=128m,mode=1777,nosuid,nodev,noexec
+    mem_limit: 1g
+    memswap_limit: 1g
+    # Public traffic comes through Caddy on the compose network. This host port is
+    # local only, for debugging over ssh: curl http://127.0.0.1:8000/health
+    ports: ["127.0.0.1:8000:8000"]
+    # In-flight requests get 20 s (SERVER_SHUTDOWN_TIMEOUT) before a kill.
+    stop_grace_period: 30s
+
+  queue:
+    <<: *app
+    # Several jobs at once: AI jobs (fits, CV reading and tailoring, answers,
+    # polishing) mostly wait on the model, and one at a time would queue every
+    # person's work behind one slow call.
+    command: ["queue:work", "--concurrency=8"]
+    # Finishes the jobs in hand before it stops.
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *app
+    # Runs due tasks at the start of every minute (commands/schedule.go).
+    command: ["schedule:work"]
+
+  crawler:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["crawler"]
+    # Checks in flight are cut short and the feeds saved; it took ~25 s locally.
+    stop_grace_period: 45s
+
+  enricher:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["enricher"]
+    # Ctrl-C / SIGTERM finishes the round in hand (homepage fetches): give it time.
+    stop_grace_period: 45s
+    # Background work that mostly waits on other sites: half a core, so it never
+    # slows the API, Postgres or the crawler.
+    cpus: 0.5
+
+  discoverer:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["discoverer"]
+    # Finds new companies on a schedule, one job at a time. Mostly waits on other
+    # sites: half a core, and a quarter of everyone else's weight when the box is
+    # busy, so the API, Postgres and the crawler come first.
+    cpus: 0.5
+    cpu_shares: 256
+    # On a deploy the job in hand is cut short and saves where it got to.
+    stop_grace_period: 45s
+
+  caddy:
+    image: caddy:2
+    logging: *logging
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      # The folder, not the file: rsync replaces the file, which a file mount wouldn't see.
+      - ./caddy:/etc/caddy:ro
+      # The website's static build, copied here before compose starts.
+      - ../apps/web/dist:/srv/site:ro
+      # Certificates and their keys. Keep this volume: losing it means asking
+      # Let's Encrypt again, which has rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  storage:
+  caddy_data:
+  caddy_config:

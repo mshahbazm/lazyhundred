@@ -1,0 +1,51 @@
+/* Shared dashboard and browser panel palette. */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  /* The website's ink. */
+  --foreground: #0a1633;
+  --card: #ffffff;
+  --card-foreground: #0a1633;
+  --popover: #ffffff;
+  --popover-foreground: #0a1633;
+  --primary: #0a1633;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f4f9;
+  --secondary-foreground: #0a1633;
+  --muted: #f5f7fb;
+  --muted-foreground: #5d6982;
+  --accent: #eff3f9;
+  --accent-foreground: #0a1633;
+  --destructive: #c0331f;
+  --border: #e3e9f4;
+  --input: #d5ddea;
+  --ring: #0a1633;
+
+  /* The logo's blue. `brand-soft` is its tint for chips, `brand-strong` its darker shade for text on that tint. */
+  --brand: #0b63e5;
+  --brand-foreground: #ffffff;
+  --brand-soft: #e8f1ff;
+  --brand-strong: #0850bd;
+  --brand-wash: #f5f9ff;
+  /* The cool grey band the sidebar sits on. */
+  --band: #edf0f5;
+  --nav-label: #000000;
+  --job-results: #fcfdfe;
+  /* A quiet neutral fill for small chips. */
+  --tint: #f2f4f8;
+  /* Dark tiles (the avatar). */
+  --ink-panel: #0a1633;
+
+  /* Status: sent, needs you. */
+  --success: #137a52;
+  --success-soft: #e3f6ee;
+  --warning: #8a5300;
+  --warning-soft: #fcf3e3;
+
+  /* The second colour, used sparingly: violet marks the person's own AI at work (a connected AI app,
+     an application it is still preparing). `ai` is also its text on `ai-soft`. */
+  --ai: #6a45d6;
+  --ai-soft: #f1edfd;
+}

@@ -1,0 +1,10 @@
+# Keep the build context to source: local builds, secrets and files never go in.
+.env
+.env.*
+!.env.example
+node_modules
+public/build
+public/hot
+storage
+bootstrap/ssr
+app

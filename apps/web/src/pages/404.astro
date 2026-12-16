@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro'
+import { button } from '../components/ui/button'
+import { links } from '../lib/links'
+---
+
+<Base title="Page not found | LazyHundred">
+  <section class="mx-auto max-w-3xl px-5 py-32 text-center sm:px-8 lg:py-44">
+    <h1 class="headline text-[clamp(2.25rem,5vw,3.5rem)]">This page got swiped left.</h1>
+    <p class="mx-auto mt-5 max-w-md text-lg text-muted">The link may be old or mistyped. The jobs are this way.</p>
+    <a href={links.jobs} class={button({ size: 'lg', className: 'mt-9' })}>See the jobs</a>
+  </section>
+</Base>

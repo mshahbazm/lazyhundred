@@ -1,0 +1,1191 @@
+[
+  {
+    "name": "search_jobs",
+    "title": "Search jobs",
+    "description": "Open jobs matching the filters, 20 at most per page: with search words (q), the best fits first, by meaning as well as by the words; else newest first. Filters combine; values inside one filter match any. The answer has nextCursor for the next page (null on the last). For jobs that fit the person, get_profile shows readiness and update_profile can fill gaps. With sort forYou, profileMatches counts the leading results on this page ranked by profile. The rest are fallback jobs, including when profileMatches is zero.",
+    "annotations": {
+      "title": "Search jobs",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "description": "Job function: any of these.",
+          "minItems": 1,
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "marketing",
+              "support",
+              "finance",
+              "admin",
+              "design",
+              "tech",
+              "engineering",
+              "other"
+            ]
+          }
+        },
+        "workplaceType": {
+          "description": "REMOTE, HYBRID or ONSITE: any of these.",
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "REMOTE",
+              "HYBRID",
+              "ONSITE"
+            ]
+          }
+        },
+        "seniority": {
+          "description": "Seniority level: any of these.",
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "intern",
+              "entry",
+              "mid",
+              "senior",
+              "lead",
+              "executive"
+            ]
+          }
+        },
+        "employmentType": {
+          "description": "Jobs offering any of these employment types.",
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "FULL_TIME",
+              "PART_TIME",
+              "CONTRACTOR",
+              "TEMPORARY",
+              "INTERN",
+              "PER_DIEM",
+              "VOLUNTEER",
+              "OTHER"
+            ]
+          }
+        },
+        "from": {
+          "description": "The country the person lives in (ISO 3166-1 alpha-2). Keeps jobs open to applicants from that country, from a region that includes it, or worldwide. Jobs that don't say who may apply are left out.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{2}$"
+        },
+        "worldwide": {
+          "description": "true: only jobs open to applicants anywhere.",
+          "type": "boolean"
+        },
+        "country": {
+          "description": "Jobs located in any of these countries (ISO alpha-2): where the work is, not who may apply.",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          }
+        },
+        "region": {
+          "description": "Jobs located in a country of any of these regions.",
+          "minItems": 1,
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "EUROPE",
+              "LATAM",
+              "APAC",
+              "AFRICA",
+              "MENA",
+              "EMEA",
+              "NORTH_AMERICA"
+            ]
+          }
+        },
+        "city": {
+          "description": "Jobs located in this town or city (exact name, any case).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "location": {
+          "description": "Where the job is, any of: REMOTE (remote jobs, wherever they are listed), a region (EUROPE, LATAM, APAC, AFRICA, MENA, EMEA, NORTH_AMERICA) or a country (ISO alpha-2). With from, remote jobs must still be open to that country, while on-site and hybrid jobs in the places named count whoever may apply.",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Za-z]{2}|REMOTE|EUROPE|LATAM|APAC|AFRICA|MENA|EMEA|NORTH_AMERICA)$"
+          }
+        },
+        "minPay": {
+          "description": "With payUnit: jobs whose top of range (or only figure) reaches this amount, in that unit, compared as written, never converted: send payCurrency with it, or amounts in every currency are compared.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+        },
+        "payUnit": {
+          "description": "The unit minPay is in. Send minPay and payUnit together.",
+          "type": "string",
+          "enum": [
+            "HOUR",
+            "DAY",
+            "WEEK",
+            "MONTH",
+            "YEAR"
+          ]
+        },
+        "hasPay": {
+          "description": "true: only jobs that state pay; false: only jobs that don't.",
+          "type": "boolean"
+        },
+        "payCurrency": {
+          "description": "Jobs paying in any of these currencies (ISO 4217).",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$"
+          }
+        },
+        "q": {
+          "description": "Full-text search on title and description. Supports \"quoted phrases\", OR, and -minus. Sorted by relevance (the default with q), the list also takes in jobs that match its meaning in other words.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "title": {
+          "description": "Words that must all appear in the title.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "language": {
+          "description": "Postings written in any of these languages (ISO 639-1).",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          }
+        },
+        "speaks": {
+          "description": "The spoken languages the person speaks (ISO 639-1): jobs whose required spoken languages are all among them. A job requires what its text requires (\"fluent German\", \"German C1 required\") and the language it is written in, unless the text says otherwise (\"German is a plus\", \"the working language is English\"); nice-to-have languages never filter.",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          }
+        },
+        "skill": {
+          "description": "Jobs asking for any of these skills (\"Python\", \"Salesforce\", \"Forklift\"), read from the job's requirements and duties; common spellings (\"golang\", \"react.js\") count as the same skill. A job whose text names no skill we know is left out.",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "postedWithinDays": {
+          "description": "Jobs posted within this many days.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "employerKind": {
+          "description": "Who posts the job: direct (the employer itself), agency, staffing, marketplace (an AI-training talent marketplace such as Mercor: gig work training AI models, not a job with that company). [\"direct\", \"unknown\"] hides agencies, staffing firms and marketplaces. Without it, marketplace jobs are left out unless includeMarketplaces is true or employer names employers; given, it is used as given.",
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "agency",
+              "staffing",
+              "marketplace",
+              "unknown"
+            ]
+          }
+        },
+        "includeMarketplaces": {
+          "description": "true: include jobs from AI-training talent marketplaces (employer kind marketplace), which are left out by default. Ignored when employerKind or employer is given.",
+          "type": "boolean"
+        },
+        "employer": {
+          "description": "Only these employers (ids from a job's employer.id), AI-training marketplaces included.",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "excludeEmployer": {
+          "description": "Never these employers (ids from a job's employer.id).",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "employerCountry": {
+          "description": "Employers based in any of these countries (ISO alpha-2).",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          }
+        },
+        "visaSponsorship": {
+          "description": "What the posting says about sponsoring a work visa. Jobs that don't say are left out.",
+          "type": "string",
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "maxExperienceYears": {
+          "description": "Jobs asking for at most this many years of experience. Jobs that don't say are included.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "education": {
+          "description": "The person's highest schooling: jobs requiring at most this level. Jobs that don't say are included.",
+          "type": "string",
+          "enum": [
+            "high_school",
+            "bachelor",
+            "master",
+            "doctorate"
+          ]
+        },
+        "source": {
+          "description": "Jobs from any of these applicant tracking systems.",
+          "minItems": 1,
+          "maxItems": 23,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "workable",
+              "manatal",
+              "lever",
+              "greenhouse",
+              "ashby",
+              "breezy",
+              "recruitee",
+              "teamtailor",
+              "smartrecruiters",
+              "personio",
+              "bamboohr",
+              "jazzhr",
+              "zohorecruit",
+              "workday",
+              "pinpoint",
+              "gem",
+              "icims",
+              "join",
+              "oracle",
+              "rippling",
+              "paylocity",
+              "ukg",
+              "jobvite"
+            ]
+          }
+        },
+        "hideDuplicates": {
+          "description": "true: one job per set of copies (same employer, title and country), the newest.",
+          "type": "boolean"
+        },
+        "sort": {
+          "description": "newest: first found by us; posted: the employer's posting date; forYou: matches using the person's profile when available, then saved search preferences and other jobs; relevance: the jobs that best fit q, by meaning as well as by its words, best first, at most 300 (needs q). Defaults to relevance when q is given, else newest.",
+          "type": "string",
+          "enum": [
+            "newest",
+            "posted",
+            "forYou",
+            "relevance"
+          ]
+        },
+        "homeCountry": {
+          "description": "For forYou, when the person's profile doesn't say where they live: the country to take them to be in (the app's guess from their time zone). The profile's country wins.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{2}$"
+        },
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "get_job",
+    "title": "Get a job",
+    "description": "A job's full posting: description, pay, location, who may apply, requirements, and the apply link.",
+    "annotations": {
+      "title": "Get a job",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A job id from search_jobs"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    }
+  },
+  {
+    "name": "rate_job_fit",
+    "title": "Rate how well a job fits",
+    "description": "Requires Pro. How well a job fits the person, judged by LazyHundred's AI from an anonymized view of their profile (no name, contact details, exact dates or school names): score 1-10, a one-sentence verdict, strengths, and gaps. depth 'full' also rates each of the job's requirements (mustHave, relevance direct | transferable | unrelated, score 1-5, evidence quoted from the profile, notShown when the profile doesn't show it). The answer has an id and a status: done (the score is in), rating (the AI is working on it, usually a few seconds for quick and under a minute for full; follow it with get_job_fit) or failed (failure says why; rate_job_fit again starts over). The answer is stored: it is the same in the extension and the dashboard, and asking again returns it at no cost until the profile or the job's text changes; a full fit also answers a quick request, and asking while a rating is under way returns that rating. A new rating counts against a daily allowance. Errors: AI_UNAVAILABLE (the AI isn't switched on yet), NO_WORK_HISTORY (the profile has no work experience to judge by), RATE_LIMITED (the day's allowance is used).",
+    "annotations": {
+      "title": "Rate how well a job fits",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A job id from search_jobs"
+        },
+        "depth": {
+          "type": "string",
+          "enum": [
+            "quick",
+            "full"
+          ],
+          "description": "quick (default): the score, verdict, strengths and gaps. full: the same, plus every requirement rated; slower."
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    }
+  },
+  {
+    "name": "get_job_fit",
+    "title": "Get a job fit",
+    "description": "Requires Pro. One job fit by the id rate_job_fit answered with, as rate_job_fit describes it: status rating while the AI works on it, then done with the score, or failed with failure (AI_FAILED, AI_UNAVAILABLE or NO_WORK_HISTORY). Costs nothing.",
+    "annotations": {
+      "title": "Get a job fit",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "fitId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The id rate_job_fit answered with"
+        }
+      },
+      "required": [
+        "fitId"
+      ]
+    }
+  },
+  {
+    "name": "list_saved_jobs",
+    "title": "List saved jobs",
+    "description": "Jobs the person saved for later (status saved) or passed over (dismissed), most recently changed first, 20 at most per page; jobId is set for jobs in the LazyHundred directory (get_job, get_application_form). The answer has nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List saved jobs",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "saved: kept for later; dismissed: passed over. Omit for both",
+          "type": "string",
+          "enum": [
+            "saved",
+            "dismissed"
+          ]
+        },
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "get_profile",
+    "title": "Get profile",
+    "description": "Application profile and search preferences, even before the first save. profileExists indicates a saved document. readyForMatching indicates usable professional details for search_jobs with sort forYou. When false, needsOneOf lists alternatives, any one of which can start matching. update_profile accepts the returned version (0 for a new profile). canUpdate=false means the person needs to reconnect and approve profile editing. canUploadResume indicates permission to upload a PDF with upload_resume. No demographics, photo or private notes.",
+    "annotations": {
+      "title": "Get profile",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "update_profile",
+    "title": "Create or update application profile",
+    "description": "Saves structured facts the person supplied in conversation or in a CV the client read. The separate upload_resume tool saves a PDF. This tool only takes structured fields. Returns the updated get_profile view. Requires its version and at least one changed field. Omitted fields stay unchanged. Objects merge by field. Each supplied array replaces that entire list ([] clears it), so existing entries to keep belong in the list with their original IDs. New entries receive IDs automatically. Visible changes also appear on an already published profile. VERSION_CONFLICT means get_profile has a newer version to review.",
+    "annotations": {
+      "title": "Create or update application profile",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "minProperties": 2,
+      "properties": {
+        "version": { "type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Version returned by get_profile. 0 creates a first profile." },
+        "headline": { "type": "string", "maxLength": 500, "description": "Professional title, e.g. Backend engineer. A headline alone can start matching." },
+        "summary": { "type": "string", "maxLength": 12000 },
+        "skills": {
+          "type": "array", "maxItems": 500, "description": "Matching uses skill names with at least two characters and at most 120 bytes.",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "pattern": "\\S", "maxLength": 120 },
+              "proficiency": { "type": "string", "enum": ["basic", "intermediate", "advanced", "expert"] },
+              "category": { "type": "string", "enum": ["primary", "secondary"] }
+            }
+          }
+        },
+        "work": {
+          "type": "array", "maxItems": 200,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "description": "At least a job title or company. Matching uses titles, skills and highlights.",
+            "anyOf": [{ "required": ["title"] }, { "required": ["company"] }],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Existing work ID from get_profile. Omitted for a new role." },
+              "title": { "type": "string", "pattern": "\\S", "maxLength": 500 },
+              "company": { "type": "string", "maxLength": 500 },
+              "companyUrl": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+              "location": { "type": "string", "maxLength": 500 },
+              "contractType": { "type": "string", "enum": ["full_time", "part_time", "contract", "freelance", "internship", "temporary"] },
+              "startYear": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+              "startMonth": { "type": "integer", "minimum": 1, "maximum": 12 },
+              "endYear": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+              "endMonth": { "type": "integer", "minimum": 1, "maximum": 12 },
+              "isCurrent": { "type": "boolean", "description": "Current roles have no end date." },
+              "skills": { "type": "array", "items": { "type": "string", "pattern": "\\S", "maxLength": 120 } },
+              "highlights": { "type": "array", "items": { "type": "string", "pattern": "\\S", "maxLength": 4000 } }
+            }
+          }
+        },
+        "jobSearch": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "description": "Optional preferences. Country and categories help order jobs even without a matching profile.",
+          "properties": {
+            "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "Home country used by forYou, ISO 3166-1 alpha-2." },
+            "role": { "type": "string", "maxLength": 500, "description": "Desired role for keyword searches." },
+            "categories": { "type": "array", "uniqueItems": true, "items": { "type": "string", "enum": ["sales", "marketing", "support", "finance", "admin", "tech", "engineering"] } }
+          }
+        },
+        "identity": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "description": "Optional application contact details. Matching does not require these.",
+          "properties": {
+            "firstName": { "type": "string", "maxLength": 200 },
+            "lastName": { "type": "string", "maxLength": 200 },
+            "email": { "type": "string", "maxLength": 320 },
+            "phone": { "type": "string", "maxLength": 100 },
+            "location": { "type": "string", "maxLength": 500 },
+            "city": { "type": "string", "maxLength": 200 },
+            "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2. jobSearch.country controls job ordering." },
+            "drivingLicence": { "type": "string", "maxLength": 200 }
+          }
+        },
+        "education": {
+          "type": "array", "maxItems": 200,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "description": "At least a school or degree.",
+            "anyOf": [{ "required": ["school"] }, { "required": ["degree"] }],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Existing education ID from get_profile. Omitted for a new entry." },
+              "school": { "type": "string", "pattern": "\\S", "maxLength": 500 },
+              "degree": { "type": "string", "maxLength": 500 },
+              "fieldOfStudy": { "type": "string", "maxLength": 500 },
+              "gpa": { "type": "string", "maxLength": 100 },
+              "description": { "type": "string", "maxLength": 4000 },
+              "startYear": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+              "endYear": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+              "isCurrent": { "type": "boolean" }
+            }
+          }
+        },
+        "highlights": { "type": "array", "items": { "type": "string", "pattern": "\\S", "maxLength": 4000 } },
+        "industries": { "type": "array", "items": { "type": "string", "pattern": "\\S", "maxLength": 200 } },
+        "aboutCandidate": { "type": "string", "maxLength": 2000 },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["langCode", "name", "proficiency"],
+            "properties": {
+              "langCode": { "type": "string", "pattern": "^[a-z]{2}$", "description": "ISO 639-1" },
+              "name": { "type": "string", "pattern": "\\S", "maxLength": 100 },
+              "proficiency": { "type": "string", "enum": ["elementary", "limited_working", "professional_working", "full_professional", "native_bilingual"] },
+              "cefr": {
+                "type": "object", "additionalProperties": false,
+                "required": ["listening", "reading", "spokenInteraction", "spokenProduction", "writing"],
+                "properties": {
+                  "listening": { "type": "string", "pattern": "^[ABC][12]$" },
+                  "reading": { "type": "string", "pattern": "^[ABC][12]$" },
+                  "spokenInteraction": { "type": "string", "pattern": "^[ABC][12]$" },
+                  "spokenProduction": { "type": "string", "pattern": "^[ABC][12]$" },
+                  "writing": { "type": "string", "pattern": "^[ABC][12]$" }
+                }
+              }
+            }
+          }
+        },
+        "certifications": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "pattern": "\\S", "maxLength": 500 },
+              "issuingOrganization": { "type": "string", "maxLength": 500 },
+              "year": { "type": "integer", "minimum": 1900, "maximum": 2200 }
+            }
+          }
+        },
+        "links": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "website": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+            "github": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+            "linkedin": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+            "portfolio": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+            "other": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 }
+          }
+        },
+        "facts": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "description": "Application answers supplied by the person. Work authorization and sponsorship cannot be inferred from location.",
+          "properties": {
+            "salaryHourly": { "type": "number", "minimum": 0 },
+            "salaryMonthly": { "type": "number", "minimum": 0 },
+            "salaryCurrency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "jobType": { "type": "string", "description": "Comma-separated contract types, e.g. full_time, contract" },
+            "noticeDays": { "type": "integer", "minimum": 0, "maximum": 36500 },
+            "timezone": { "type": "string" },
+            "englishLevel": { "type": "string" },
+            "needsSponsorship": { "type": "string" },
+            "authorizedCountries": { "type": "string" },
+            "relocation": { "type": "string" },
+            "hoursOverlap": { "type": "string" },
+            "yearsOfExperience": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "upload_resume",
+    "title": "Upload a PDF CV",
+    "description": "Stores one PDF from the person as a new CV, up to 10 MiB. Requires approval for CV uploads (get_profile.canUploadResume). By default LazyHundred reads the PDF and adds new details to the profile without replacing existing facts. addToProfile=false saves only the file, for example when the app already used update_profile. The first CV becomes the default if none exists. Returns CV metadata and status, without the PDF or its text. list_resumes shows progress. save_answers accepts the returned id as resumeId. Repeating a successful upload creates another CV.",
+    "annotations": {
+      "title": "Upload a PDF CV",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "required": ["pdfBase64"],
+      "additionalProperties": false,
+      "properties": {
+        "pdfBase64": {
+          "type": "string",
+          "description": "Standard padded base64 of the original PDF bytes from the client, without a data URL prefix, path or line breaks.",
+          "contentEncoding": "base64",
+          "contentMediaType": "application/pdf",
+          "minLength": 1,
+          "maxLength": 13981016
+        },
+        "fileName": {
+          "type": "string",
+          "description": "File name only, ending in .pdf. Defaults to resume.pdf.",
+          "pattern": "^[^/\\\\\\x00-\\x1f\\x7f]+\\.[Pp][Dd][Ff]$",
+          "maxLength": 124
+        },
+        "label": {
+          "type": "string",
+          "description": "Name in the CV list. Defaults to the file name without .pdf.",
+          "pattern": "\\S",
+          "maxLength": 120
+        },
+        "addToProfile": {
+          "type": "boolean",
+          "description": "True reads new facts into the profile. False saves the PDF for applications with no profile changes or AI reading.",
+          "default": true
+        }
+      }
+    }
+  },
+  {
+    "name": "list_resumes",
+    "title": "List CVs",
+    "description": "The person's CVs, with which one is their default and each one's status: writing (a tailored CV our AI is still writing), failed (it couldn't be written), or for an upload: learning (reading), pending (waiting for AI), done (new details added to the profile), failed (stored but unreadable or reading failed), null (saved without reading). save_answers' resumeId picks one for an application. Up to 20 per page, with nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List CVs",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "tailor_cv",
+    "title": "Tailor a CV for a job",
+    "description": "Requires Pro. Starts a new CV version for one job, written by LazyHundred's AI from the person's profile: it leads with what the job asks for, and every job, date, school and skill on it comes from the profile (nothing is invented; a note can say what to emphasize). Answers the new CV with status writing; it takes a minute or so, and list_resumes shows it written (status null) or failed. Its PDF is drawn the first time the person opens it in the dashboard or the extension. Limited per day by plan; AI_UNAVAILABLE when LazyHundred's AI is off.",
+    "annotations": {
+      "title": "Tailor a CV for a job",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The job's id (from search_jobs, get_job or list_saved_jobs)"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "What to emphasize, in the person's words. Used for this CV only"
+        },
+        "templateId": {
+          "type": "string",
+          "enum": [
+            "harvard",
+            "atlas",
+            "onyx",
+            "azure",
+            "meridian",
+            "regent",
+            "pivot",
+            "coral",
+            "ivory",
+            "slate",
+            "amber",
+            "mint",
+            "europass",
+            "europass-classic",
+            "europass-modern",
+            "europass-timeline",
+            "europass-progress",
+            "europass-accent",
+            "europass-elegant",
+            "lebenslauf"
+          ],
+          "description": "The design (default atlas). europass* are the EU's Europass CV, lebenslauf the German tabular CV; the rest are plain ATS-friendly designs"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    }
+  },
+  {
+    "name": "list_answer_bank",
+    "title": "List saved answers",
+    "description": "Answers the person saved to application questions, in their own words. forJobUrl set = an answer for that job only. Demographic questions are not included. Forms are prefilled from these automatically. Up to 20 per page, with nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List saved answers",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "save_to_answer_bank",
+    "title": "Save an answer",
+    "description": "Saves an answer to an application question in the person's answer bank, used to prefill later forms. An answer already saved for the same question (and job, with forJobUrl) is replaced. Demographic questions are refused.",
+    "annotations": {
+      "title": "Save an answer",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "The question as the form words it"
+        },
+        "answer": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "The answer, in the person's own words"
+        },
+        "polished": {
+          "description": "A cleaner phrasing of the answer, with the same facts",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "answerType": {
+          "description": "text (default), select, boolean or number",
+          "type": "string",
+          "enum": [
+            "text",
+            "select",
+            "boolean",
+            "number"
+          ]
+        },
+        "forJobUrl": {
+          "description": "The job page this answer is for only (e.g. \"Why this company?\"); omit for an answer that fits any job",
+          "type": "string",
+          "maxLength": 2000,
+          "format": "uri"
+        }
+      },
+      "required": [
+        "question",
+        "answer"
+      ]
+    }
+  },
+  {
+    "name": "list_pending_questions",
+    "title": "List unanswered questions",
+    "description": "Questions the LazyHundred extension met on application pages that the answer bank has no answer for, newest first, with the job page each was met on, the field's type and, for a choice, its options. Demographic questions are not included. Up to 20 per page, with nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List unanswered questions",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "answer_pending_question",
+    "title": "Answer an unanswered question",
+    "description": "Saves the answer to a pending question in the answer bank (for any job, or with forThisJobOnly for the job page it was met on) and removes it from the pending list. An answer already saved for the same question is replaced. Demographic questions are refused.",
+    "annotations": {
+      "title": "Answer an unanswered question",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "The answer, in the person's own words; for a question with options, one option's exact label (several, comma-separated, for multiselect)"
+        },
+        "answerType": {
+          "description": "text (default), select, boolean or number",
+          "type": "string",
+          "enum": [
+            "text",
+            "select",
+            "boolean",
+            "number"
+          ]
+        },
+        "forThisJobOnly": {
+          "description": "true: saved for the job page the question was met on only (e.g. \"Why do you want to work here?\"); omit for any job",
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A question id from list_pending_questions"
+        }
+      },
+      "required": [
+        "answer",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "dismiss_pending_question",
+    "title": "Dismiss an unanswered question",
+    "description": "Removes a question from the pending list without answering it. Nothing is saved to the answer bank; the extension adds it again if it meets the question on a page later.",
+    "annotations": {
+      "title": "Dismiss an unanswered question",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A question id from list_pending_questions"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "get_application_form",
+    "title": "Get an application form",
+    "description": "A job's application form with every question (type, required, options with their exact labels, max length), prefilled from the profile and answer bank. Reading it starts a draft application (status preparing) and may fetch the form from the employer's job site. needsAnswer=true marks questions with no answer yet; demographic and file questions are never answered here (files: the CV is chosen with resumeId, a cover letter goes in coverLetter). formSource 'none' = the form couldn't be read ahead of time: the extension reads it when it opens the page, and the questions appear here then.",
+    "annotations": {
+      "title": "Get an application form",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A job id from search_jobs"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    }
+  },
+  {
+    "name": "save_answers",
+    "title": "Save application answers",
+    "description": "Answers questions on a job's application form, all or nothing: one answer that doesn't fit its question refuses the lot, with a message per answer. Each answer replaces the one saved before for that question. Also picks the CV (resumeId) and the cover letter. Works while the application is preparing, queued (ready) or needs the person; returns the updated form.",
+    "annotations": {
+      "title": "Save application answers",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "questionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "The question's id from the form"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "text, textarea, email, phone, url, location: text. number: digits. date: YYYY-MM-DD. select and boolean: one option label exactly. multiselect: a list of option labels. null removes the answer."
+              }
+            },
+            "required": [
+              "questionId",
+              "value"
+            ]
+          }
+        },
+        "resumeId": {
+          "description": "The CV to attach (an id from list_resumes); null = the person's default CV",
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverLetter": {
+          "description": "The cover letter text, for a cover letter question; null removes it",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A job id from search_jobs"
+        }
+      },
+      "required": [
+        "answers",
+        "jobId"
+      ]
+    }
+  },
+  {
+    "name": "queue_applications",
+    "title": "Add jobs to the apply queue",
+    "description": "Adds jobs to the person's apply queue (status ready), prepared or not; one waiting for the person (needs_you) goes back to ready. The person sends them from the LazyHundred extension's Apply tab, pressing each site's own submit. Per job, the answer is the queued item or why it was refused: not_found, job_closed, already_applied, employer_limit, daily_limit (employer_limit: too many at one employer lately; daily_limit: today's limit reached).",
+    "annotations": {
+      "title": "Add jobs to the apply queue",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "jobIds": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "description": "Job ids (up to 20 per call)"
+        }
+      },
+      "required": [
+        "jobIds"
+      ]
+    }
+  },
+  {
+    "name": "list_queue",
+    "title": "List the apply queue",
+    "description": "Applications being prepared, queued, or done, unfinished ones first (200 at most). Each has its status, reason (needs_you: gaps, login_required, multi_page, later, form_changed; failed: job_closed, page_not_found, no_form) and gaps: required questions still unanswered. Up to 20 per page, with nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List the apply queue",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Only applications in these states",
+          "minItems": 1,
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "ready",
+              "applying",
+              "submitted",
+              "needs_you",
+              "skipped",
+              "failed"
+            ]
+          }
+        },
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "list_applications_needing_answers",
+    "title": "List applications needing answers",
+    "description": "Applications still open to answers (preparing, ready, needs_you) that have required questions unanswered, or whose form changed when the extension opened the page (reason form_changed). get_application_form with an item's jobId shows its questions, including any the extension found on the page. Up to 20 per page, with nextCursor for the next page (null on the last).",
+    "annotations": {
+      "title": "List applications needing answers",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "nextCursor from the previous page",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  {
+    "name": "remove_from_queue",
+    "title": "Remove from the apply queue",
+    "description": "Takes an application out of the queue and drops its prepared answers (by its id from list_queue). One already sent, or open in the extension right now, can't be removed.",
+    "annotations": {
+      "title": "Remove from the apply queue",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "An id from list_queue"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  }
+]
