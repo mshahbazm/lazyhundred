@@ -19,6 +19,7 @@ import (
 	"time"
 	"uuid"
 
+	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
@@ -31,8 +32,10 @@ import (
 	"app/directory"
 	"app/fit"
 	"app/handlers/jobs"
+	signinpage "app/handlers/signin"
 	"app/models"
 	"app/posting"
+	"app/previews"
 	"app/profile"
 )
 
@@ -67,8 +70,11 @@ func searchKey(key string) bool {
 }
 
 func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Response {
-	return inertia.Render("Jobs/Index", inertia.Props{
+	props := inertia.Props{
 		"delayHours": int(reader.Delay().Hours()),
+		"earlyAccess": inertia.Lazy(func(ctx context.Context) (*directory.EarlyAccess, error) {
+			return directory.Preview(ctx, reader, q), nil
+		}),
 		// Filter and scroll requests only need jobs. Skip the extra profile read on those visits.
 		"savedSearch": inertia.Lazy(func(ctx context.Context) (map[string]any, error) {
 			if reader.Guest {
@@ -120,9 +126,13 @@ func board(r *web.Request, reader directory.Reader, q directory.Query) *web.Resp
 			if err != nil {
 				return nil, err
 			}
-			return jobsPage{Data: listed(page.Items), NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore}, nil
+			return jobsPage{Data: listed(page.Items, page.ProfileMatches), NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore}, nil
 		}),
-	})
+	}
+	if reader.Guest {
+		props["providers"] = signinpage.FormProps(r)["providers"]
+	}
+	return inertia.Render("Jobs/Index", props)
 }
 
 // employerRef is the employer a search is narrowed to, by name.
@@ -212,10 +222,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	// A saved link stays readable after the vacancy closes. Dropping it
 	// from the sitemap alone wouldn't retire an already indexed result.
-	meta := head.Head{Title: job.Title}
-	if job.Employer.Name != "" {
-		meta.Title += " – " + job.Employer.Name
-	}
+	meta := previews.Job(job.Summary, config.From(r).App.URL+r.URL.Path)
 	if job.Status != posting.Open || (job.ValidThrough != nil && !job.ValidThrough.After(reader.Now)) ||
 		strings.TrimSpace(job.Title) == "" || strings.TrimSpace(job.Description) == "" {
 		meta.Robots = "noindex"
@@ -289,6 +296,8 @@ func slugOf(words string) string {
 // Only the fields JobRow displays. Posting links and full employer data
 // belong on the detail page, never in the accumulating scroll payload.
 type listedJob struct {
+	Recommended        bool                   `json:"recommended,omitempty"`
+	MatchedSkills      []string               `json:"matchedSkills,omitempty"`
 	ID                 uuid.UUID              `json:"id"`
 	Path               string                 `json:"path"`
 	Title              string                 `json:"title"`
@@ -310,10 +319,11 @@ type listedEmployer struct {
 	Kind    company.Kind `json:"kind"`
 }
 
-func listed(items []directory.Summary) []listedJob {
+func listed(items []directory.Summary, profileMatches int) []listedJob {
 	out := make([]listedJob, len(items))
 	for i, s := range items {
 		out[i] = listedJob{
+			Recommended: i < profileMatches, MatchedSkills: s.MatchedSkills,
 			ID: s.ID, Path: Path(s), Title: s.Title,
 			Employer:      listedEmployer{Name: s.Employer.Name, LogoURL: s.Employer.LogoURL, Kind: s.Employer.Kind},
 			WorkplaceType: s.WorkplaceType, Salary: s.Salary, ApplicantLocations: s.ApplicantLocations, Locations: s.Locations,

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"uuid"
 
+	"go.laravel.com/config"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -22,6 +23,7 @@ import (
 	signinpage "app/handlers/signin"
 	"app/handlers/tailoredcvs"
 	"app/models"
+	"app/previews"
 	"app/profile"
 	"app/resources"
 	"app/resumes"
@@ -67,7 +69,8 @@ func New(format string) web.Handler {
 
 func builder(r *web.Request, format string) *web.Response {
 	page := resources.CVPages[format]
-	meta := head.Head{Title: page.Title, Description: page.Description, Canonical: head.CurrentURL()}
+	meta := previews.Page("cv-"+format, config.From(r).App.URL+r.URL.Path)
+	meta.Canonical = head.CurrentURL()
 	user := models.CurrentUser(r)
 	if user != nil || r.URL.RawQuery != "" {
 		meta.Robots = "noindex"

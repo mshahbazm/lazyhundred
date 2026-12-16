@@ -147,7 +147,12 @@ export type ListedJob = Pick<
   | 'longOpen'
   | 'reposted'
   | 'saved'
-> & { path: string; employer: Pick<JobSummary['employer'], 'name' | 'logoUrl' | 'kind'> }
+> & {
+  path: string
+  employer: Pick<JobSummary['employer'], 'name' | 'logoUrl' | 'kind'>
+  recommended?: boolean
+  matchedSkills?: string[]
+}
 
 /**
  * A page of the board's list. A guest's search is its first 60 jobs; on their last page,

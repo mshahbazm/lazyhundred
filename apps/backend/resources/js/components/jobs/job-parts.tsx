@@ -1,6 +1,6 @@
 /** Pieces the job list, the saved list and one job share: the company logo, the save button, the badges, a row. */
 import { Link, router } from '@inertiajs/react'
-import { BookmarkIcon, MapPinIcon } from 'lucide-react'
+import { BookmarkIcon, CheckIcon, MapPinIcon } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -209,6 +209,12 @@ export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob; c
             <JobBadges job={job} />
           </span>
         </div>
+        {signedIn && job.recommended && !!job.matchedSkills?.length && (
+          <p className="mt-2 flex items-start gap-1.5 text-[0.8125rem] wrap-anywhere text-brand-strong">
+            <CheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            {t.skillOverlap(job.matchedSkills.join(', '))}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <time dateTime={when} className="hidden text-xs text-muted-foreground tabular-nums sm:block">

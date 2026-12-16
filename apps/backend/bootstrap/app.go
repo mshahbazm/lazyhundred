@@ -26,6 +26,7 @@ import (
 	"app/listeners"
 	"app/mails"
 	"app/models"
+	"app/previews"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -43,6 +44,7 @@ func Options() laravel.Options {
 			// The path the Bun API answered on, so monitors keep working.
 			Health: "/health",
 		},
+		Head:      previews.Defaults(),
 		Configure: configure,
 		Register: func(app *laravel.Registrar) error {
 			env := app.Env()

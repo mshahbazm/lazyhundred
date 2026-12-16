@@ -28,22 +28,28 @@ const (
 	matchPrefix = "m."
 )
 
-// The cache holds IDs only. Every page rechecks the filters, marks, plan
-// and open status. Include the person even for identical profiles.
-var matches = newSharedCache[[]uuid.UUID](10*time.Minute, 6*time.Second, 2000)
+// Keep only IDs and positions in the reader's skill list in the cache.
+// The key includes the account and the ordered skills. Every page still
+// checks visibility before a skill name goes to the board.
+type profileRanking struct {
+	ids  []uuid.UUID
+	hits map[uuid.UUID][]int
+}
 
-func recommendations(ctx context.Context, r Reader, q Query, base []clause, country string) ([]uuid.UUID, error) {
+var matches = newSharedCache[profileRanking](10*time.Minute, 6*time.Second, 2000)
+
+func recommendations(ctx context.Context, r Reader, q Query, base []clause, country string) (profileRanking, []string, error) {
 	client := services.From(ctx).Embed
 	if client == nil {
-		return nil, nil
+		return profileRanking{}, nil, nil
 	}
 	p, err := profile.Find(ctx, r.ID)
 	if err != nil || p == nil {
-		return nil, err
+		return profileRanking{}, nil, err
 	}
 	in := profileInput(p.Data)
 	if in.full == "" {
-		return nil, nil
+		return profileRanking{}, nil, nil
 	}
 	// When the reader hasn't chosen another location, put jobs open
 	// to their home country first. Explicit filters always win.
@@ -52,25 +58,35 @@ func recommendations(ctx context.Context, r Reader, q Query, base []clause, coun
 	}
 	profileKey := in.key(r.ID)
 	key := profileKey + "|" + strconv.FormatBool(r.Fresh) + "|" + country + "|" + q.key()
-	return matches.get(ctx, key, func(ctx context.Context) ([]uuid.UUID, error) {
+	ranked, err := matches.get(ctx, key, func(ctx context.Context) (profileRanking, error) {
 		v, err := in.vector(ctx, client, profileKey)
 		if err != nil {
-			return nil, err
+			return profileRanking{}, err
 		}
 		candidates, err := profileCandidates(ctx, base, v)
 		if err != nil || len(candidates) == 0 {
-			return nil, err
+			return profileRanking{}, err
 		}
+		var hits map[uuid.UUID][]int
 		if len(in.skills) > 0 {
+			hits = make(map[uuid.UUID][]int)
 			// If the description reads run out of time, keep the semantic
 			// order instead of losing personalization for the whole page.
-			if err := rankSkills(ctx, candidates, in.skills); err != nil && !tookTooLong(err) {
-				return nil, err
+			if err := rankSkills(ctx, candidates, in.skills, hits); err != nil {
+				if !tookTooLong(err) {
+					return profileRanking{}, err
+				}
+				hits = nil
 			}
 		}
 		candidates = demoteStale(ctx, r, candidates)
-		return candidates[:min(len(candidates), matchCount)], nil
+		promoted := candidates[:min(len(candidates), matchCount)]
+		for _, id := range candidates[len(promoted):] {
+			delete(hits, id)
+		}
+		return profileRanking{ids: promoted, hits: hits}, nil
 	})
+	return ranked, in.skills, err
 }
 
 // A selective filter (e.g. remote tech jobs open to a small country) can
@@ -138,7 +154,7 @@ func mentions(text, skill string) bool {
 
 // A skill counts once per posting. Give uncommon matches more weight, then
 // combine ranks, not raw scores (cosine and skill counts have different scales).
-func rankSkills(ctx context.Context, ranked []uuid.UUID, skills []string) error {
+func rankSkills(ctx context.Context, ranked []uuid.UUID, skills []string, hits map[uuid.UUID][]int) error {
 	type job struct {
 		ID   uuid.UUID `db:"id"`
 		Text string    `db:"body"`
@@ -155,7 +171,7 @@ func rankSkills(ctx context.Context, ranked []uuid.UUID, skills []string) error 
 		rows[i].Text = strings.ToLower(rows[i].Text)
 	}
 	score := make(map[uuid.UUID]float64, len(rows))
-	for _, skill := range skills {
+	for index, skill := range skills {
 		skill = strings.ToLower(skill)
 		if err := ctx.Err(); err != nil {
 			return err
@@ -169,6 +185,9 @@ func rankSkills(ctx context.Context, ranked []uuid.UUID, skills []string) error 
 		weight := min(4, math.Log(float64(len(rows)+1)/float64(len(matched)+1)))
 		for _, id := range matched {
 			score[id] += weight
+			if weight > 0 && len(hits[id]) < 3 {
+				hits[id] = append(hits[id], index)
+			}
 		}
 	}
 	bySkill := slices.Clone(ranked)

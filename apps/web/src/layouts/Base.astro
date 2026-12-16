@@ -14,7 +14,9 @@ const {
 } = Astro.props
 
 // Astro builds flat .html files. Caddy serves the extensionless public paths.
-const path = Astro.url.pathname.replace(/\.html$/, '')
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '')
+const canonical = new URL(path, Astro.site)
+const card = new URL(`/app/share/${path === '/404' ? 'home' : path.slice(1)}/card.png`, Astro.site)
 ---
 
 <!doctype html>
@@ -23,12 +25,25 @@ const path = Astro.url.pathname.replace(/\.html$/, '')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    {path !== '/404' && <link rel="canonical" href={new URL(path, Astro.site)} />}
+    {path !== '/404' && <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0b63e5" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LazyHundred" />
+    {path !== '/404' && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={card} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={card} />
+    <meta name="twitter:image:alt" content={title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <title>{title}</title>

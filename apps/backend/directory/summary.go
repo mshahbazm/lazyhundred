@@ -44,6 +44,8 @@ type Summary struct {
 	ApplyURL *string `json:"applyUrl"`
 	// Saved: the reader saved this job. Jobs they dismissed never appear in a list.
 	Saved bool `json:"saved"`
+	// Only for the dashboard's profile-ranked rows. Never sent to API clients.
+	MatchedSkills []string `json:"-"`
 }
 
 // Employer is the company behind a job, short. ID is nil until we matched it.

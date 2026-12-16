@@ -10,8 +10,9 @@
  */
 import { InfiniteScroll, Link, router, usePage } from '@inertiajs/react'
 import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingRows, Spinner } from '@/components/app/page'
+import type { SignInProvider } from '@/components/app/sign-in-form'
 import { ShellBarActions, ShellBarSearch } from '@/components/app/shell-slots'
 import { BrowseHeading, BrowseLinks, browsePages } from '@/components/jobs/browse'
 import { ActiveFilters, activeChips, FilterPanel, LocationFilter, type SetSearch } from '@/components/jobs/filters'
@@ -43,6 +44,7 @@ import type { JobListPage, SavedSearch } from '@/types/jobs'
 type Props = {
   delayHours: number
   jobs: JobListPage
+  providers?: SignInProvider[]
   matchSetup: MatchSetup
   savedSearch: SavedSearch
   employer: { id: string; name: string } | null
@@ -136,7 +138,7 @@ function useTypedWords(inAddress: string | undefined) {
   return { text, setText, words, typing: words !== sent, sending: setSent }
 }
 
-export default function JobsPage({ delayHours, jobs, savedSearch, employer, matchSetup }: Props) {
+export default function JobsPage({ delayHours, jobs, savedSearch, employer, matchSetup, providers }: Props) {
   const { jobs: t, support } = useT()
   const { locale } = useLocale()
   const f = useJobFormat()
@@ -216,18 +218,10 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
   const chips = activeChips(search, t, f, employer?.name)
   // Saved jobs need an account: a guest gets the list alone.
   const me = useMaybeMe()
+  const personalized = !!me && matchSetup === ''
 
   return (
     <>
-      {me && (
-        <MatchPrompt
-          key={me.id}
-          state={matchSetup}
-          userId={me.id}
-          onReady={() => go(current, 0)}
-          forYou={!waiting && !pending && !box.typing && (search.sort ? search.sort === 'forYou' : !search.q)}
-        />
-      )}
       {me && (
         <ShellBarActions>
           <JobTabs current="find" />
@@ -278,7 +272,7 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
               />
             </div>
             <div className="hidden h-8 w-px bg-input lg:block" />
-            <SortSelect value={search.sort} words={!!search.q} set={set} inBar />
+            <SortSelect personalized={personalized} value={search.sort} words={!!search.q} set={set} inBar />
             <Button
               type="submit"
               form="job-search"
@@ -321,6 +315,12 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
         >
           <div className="space-y-4">
             {page && <BrowseHeading page={page} />}
+            <MatchPrompt
+              state={matchSetup}
+              providers={providers ?? []}
+              onReady={() => go(current, 0)}
+              forYou={!waiting && !pending && !box.typing && (search.sort ? search.sort === 'forYou' : !search.q)}
+            />
             <ActiveFilters chips={chips} set={set} onReset={reset} />
 
             {waiting ? (
@@ -366,7 +366,7 @@ export default function JobsPage({ delayHours, jobs, savedSearch, employer, matc
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="border-b pb-4">
-              <SortSelect value={search.sort} words={!!search.q} set={set} />
+              <SortSelect personalized={personalized} value={search.sort} words={!!search.q} set={set} />
             </div>
             <FilterPanel search={search} set={set} homeCountry={homeCountry} />
             <BrowseLinks />
@@ -396,16 +396,18 @@ function SortSelect({
   words,
   set,
   inBar,
+  personalized,
 }: {
   value: JobsSearch['sort']
   words: boolean
   set: SetSearch
   inBar?: boolean
+  personalized: boolean
 }) {
   const t = useT().jobs
   const items = [
     ...(words ? [{ value: 'relevance', label: t.sorts.relevance }] : []),
-    { value: 'forYou', label: t.sorts.forYou },
+    { value: 'forYou', label: personalized ? t.sorts.forYou : t.sorts.default },
     { value: 'newest', label: t.sorts.newest },
     { value: 'posted', label: t.sorts.posted },
   ]
@@ -463,7 +465,8 @@ function JobList({
   useEffect(() => {
     if (paused) cancelPage.current?.()
   }, [paused])
-  const { jobs: t, common, browse } = useT()
+  const { jobs: t, common, browse, profile } = useT()
+  const recommended = !!useMaybeMe() && !!jobs.data[0]?.recommended
   if (!jobs.data.length)
     return (
       <EmptyState
@@ -528,12 +531,30 @@ function JobList({
     >
       {({ loading }) => (
         <>
+          {recommended && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg tracking-tight">{t.recommended}</h2>
+                <p className="text-sm text-muted-foreground">{t.basedOnProfile}</p>
+              </div>
+              <Link href={pageHref('/profile')} className="rounded text-sm font-medium text-brand-strong hover:underline focus-ring">
+                {profile.editProfile}
+              </Link>
+            </div>
+          )}
           <ul
             id="job-rows"
             className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card"
           >
-            {jobs.data.map((job) => (
-              <JobRow key={job.id} job={job} country={homeCountry} />
+            {jobs.data.map((job, i) => (
+              <Fragment key={job.id}>
+                {recommended && !job.recommended && jobs.data[i - 1]?.recommended && (
+                  <li className="bg-job-results px-5 py-3">
+                    <h2 className="text-sm font-semibold">{t.moreJobs}</h2>
+                  </li>
+                )}
+                <JobRow job={job} country={homeCountry} />
+              </Fragment>
             ))}
           </ul>
           {browsePath && jobs.nextCursor && !loading && !paused && !jobs.tooSlow && (

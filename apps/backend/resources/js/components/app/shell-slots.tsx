@@ -6,21 +6,14 @@ import { createPortal } from 'react-dom'
 export type Crumb = { label: string; to?: string }
 
 type Spots = {
-  sidebar: HTMLElement | null
   search: HTMLElement | null
   bar: HTMLElement | null
   setCrumbs: (crumbs: Crumb[]) => void
 }
 
-const ShellSpots = createContext<Spots>({ sidebar: null, search: null, bar: null, setCrumbs: () => undefined })
+const ShellSpots = createContext<Spots>({ search: null, bar: null, setCrumbs: () => undefined })
 
 export const ShellSpotsProvider = ShellSpots.Provider
-
-/** Extra guidance for the current page, just above the account menu. */
-export function ShellSidebar({ children }: { children: ReactNode }) {
-  const { sidebar } = useContext(ShellSpots)
-  return sidebar ? createPortal(children, sidebar) : null
-}
 
 /** A centered field on wide screens, a full row under the breadcrumbs on smaller ones. */
 export function ShellBarSearch({ children }: { children: ReactNode }) {

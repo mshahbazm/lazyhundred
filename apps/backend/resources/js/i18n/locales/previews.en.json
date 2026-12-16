@@ -1,0 +1,19 @@
+{
+  "home": { "art": "find", "title": "Find jobs that fit your experience", "heading": "Find jobs that fit.", "accent": "Apply faster.", "description": "Upload your résumé to see your best matches first. Explore jobs, build your CV and fill out applications with LazyHundred." },
+  "about": { "art": "job", "title": "How LazyHundred works", "heading": "From job search", "accent": "to application.", "description": "See how LazyHundred matches you with jobs and helps you prepare applications you review and submit yourself." },
+  "pro": { "art": "pro", "title": "LazyHundred Pro", "heading": "See new jobs", "accent": "sooner with Pro.", "description": "Get early access to jobs, check your fit and tailor a CV for each role with LazyHundred Pro." },
+  "mcp": { "art": "connect", "title": "LazyHundred MCP", "heading": "Find jobs in", "accent": "your AI app.", "description": "Connect your AI app to LazyHundred with MCP to search jobs and review listings in your conversation." },
+  "profile": { "art": "cv", "title": "Your job profile", "heading": "One profile.", "accent": "Better matches.", "description": "Bring your experience, skills and work history together to get personal job recommendations." },
+  "applications": { "art": "job", "title": "Job applications", "heading": "Keep track of", "accent": "every application.", "description": "Keep your job applications and their progress together in LazyHundred." },
+  "answers": { "art": "extension", "title": "Saved answers", "heading": "Answer once.", "accent": "Reuse it later.", "description": "Save answers to common application questions and reuse them on your next application." },
+  "sign-in": { "art": "secure", "title": "Sign in", "heading": "Sign in to", "accent": "LazyHundred.", "description": "Sign in to see your job matches, saved jobs, CVs and applications." },
+  "saved": { "art": "job", "title": "Saved jobs", "heading": "Your shortlist", "accent": "of saved jobs.", "description": "Return to the jobs you saved on LazyHundred." },
+  "extension": { "art": "extension", "heading": "Fill applications", "accent": "in your browser." },
+  "terms": { "art": "secure", "heading": "LazyHundred", "accent": "Terms of use" },
+  "privacy": { "art": "secure", "heading": "LazyHundred", "accent": "Privacy policy" },
+  "crawler": { "art": "connect", "heading": "How our job", "accent": "crawler works." },
+  "browse": { "art": "find", "accent": "Find your fit.", "description": "Browse job listings, compare locations and work arrangements, and see which roles fit your experience." },
+  "cv": { "art": "cv", "accent": "Make it yours." },
+  "job": { "art": "job", "heading": "Job listing", "description": "Review the role, requirements and application details on LazyHundred.",
+    "workplace": { "REMOTE": "Remote", "HYBRID": "Hybrid", "ONSITE": "On-site" } }
+}

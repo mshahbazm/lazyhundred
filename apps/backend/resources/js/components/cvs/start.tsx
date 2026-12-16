@@ -39,16 +39,6 @@ export function Start({
   const reading = upload?.status === 'learning'
   const { slow } = useReloadWhile(reading, ['upload', 'profile'])
 
-  useEffect(() => {
-    if (me || !file) return
-    // Refresh the session when the provider tab hands focus back. A guest
-    // may have signed in to an existing account, so never auto-upload.
-    const check = () => router.get(returnTo, {}, { preserveState: true, replace: true, preserveScroll: true })
-    window.addEventListener('focus', check)
-    return () => window.removeEventListener('focus', check)
-  }, [file, me, returnTo])
-
-  const signIn = !me && (manual || !!file)
   return (
     <div className="grid min-w-0 gap-3">
       <input
@@ -69,47 +59,17 @@ export function Start({
         }}
       />
       {file ? (
-        <div className="grid min-w-0 gap-3">
-          <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-background p-3 text-sm">
-            <FileTextIcon className="size-4 shrink-0 text-brand" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">{file.name}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={save.isPending}
-              onClick={() => {
-                setFile(null)
-                save.reset()
-              }}
-            >
-              {t.profile.remove}
-            </Button>
-          </div>
-          {me && (
-            <>
-              <p className="break-words text-sm">
-                {t.cvs.importNote} <strong>{me.email}</strong>
-              </p>
-              <Button
-                className="w-fit"
-                disabled={save.isPending}
-                onClick={async () => {
-                  try {
-                    await save.upload(file, false)
-                    setSent(true)
-                    setFile(null)
-                  } catch {
-                    // useCvUpload exposes the server error below.
-                  }
-                }}
-              >
-                {save.isPending && <Spinner />}
-                {t.cvs.upload}
-              </Button>
-              <InlineError error={save.error} />
-            </>
-          )}
-        </div>
+        <SelectedPdf
+          providers={providers}
+          returnTo={returnTo}
+          file={file}
+          save={save}
+          onRemove={() => setFile(null)}
+          onUploaded={() => {
+            setSent(true)
+            setFile(null)
+          }}
+        />
       ) : (
         !manual && (
           <>
@@ -144,26 +104,111 @@ export function Start({
           {problem}
         </p>
       )}
-      {signIn && (
+      {!me && manual && (
         <div className="max-w-md">
           <SignInForm
             providers={providers}
-            newTab={!!file}
-            to={file ? pageHref('/cvs/new?connected=1') : profileHref}
+            to={profileHref}
             heading={
               <div className="space-y-2">
                 <h2 className="font-semibold">{t.cvs.accountRequired}</h2>
                 <p className="text-sm text-muted-foreground">{t.cvs.accountNote}</p>
-                {file && <p className="text-sm text-muted-foreground">{t.cvs.fileNote}</p>}
               </div>
             }
           />
-          {manual && (
-            <Button className="mt-2" variant="link" onClick={() => setManual(false)}>
-              {t.cvs.back}
-            </Button>
-          )}
+          <Button className="mt-2" variant="link" onClick={() => setManual(false)}>
+            {t.cvs.back}
+          </Button>
         </div>
+      )}
+    </div>
+  )
+}
+
+/** The board and builder keep a guest's PDF in this tab through sign-in.
+ * Confirm the destination account before sending any file data.
+ */
+export function SelectedPdf({
+  providers,
+  returnTo,
+  file,
+  save,
+  onRemove,
+  onUploaded,
+  signInHeading,
+}: {
+  providers: SignInProvider[]
+  returnTo: string
+  file: File
+  save: ReturnType<typeof useCvUpload>
+  onRemove: () => void
+  signInHeading?: string
+  onUploaded: () => void
+}) {
+  const me = useMaybeMe()
+  const t = useT()
+  useEffect(() => {
+    if (me) return
+    // Refresh the session when the provider tab hands focus back. A guest
+    // may have signed in to an existing account, so never auto-upload.
+    const check = () => router.get(returnTo, {}, { preserveState: true, replace: true, preserveScroll: true })
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [me, returnTo])
+
+  return (
+    <div className="grid min-w-0 gap-3">
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-background p-3 text-sm">
+        <FileTextIcon className="size-4 shrink-0 text-brand" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">{file.name}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={save.isPending}
+          onClick={() => {
+            onRemove()
+            save.reset()
+          }}
+        >
+          {t.profile.remove}
+        </Button>
+      </div>
+      {me && (
+        <>
+          <p className="break-words text-sm">
+            {t.cvs.importNote} <strong>{me.email}</strong>
+          </p>
+          <Button
+            className="w-fit"
+            disabled={save.isPending}
+            onClick={async () => {
+              try {
+                await save.upload(file, false)
+                onUploaded()
+              } catch {
+                // useCvUpload exposes the server error below.
+              }
+            }}
+          >
+            {save.isPending && <Spinner />}
+            {t.cvs.upload}
+          </Button>
+          <InlineError error={save.error} />
+        </>
+      )}
+      {!me && (
+        <SignInForm
+          providers={providers}
+          newTab
+          to={pageHref('/cvs/new?connected=1')}
+          heading={
+            <div className="space-y-2">
+              <h2 className="font-semibold">{signInHeading ?? t.cvs.accountRequired}</h2>
+              {!signInHeading && <p className="text-sm text-muted-foreground">{t.cvs.accountNote}</p>}
+              <p className="text-sm text-muted-foreground">{t.cvs.fileNote}</p>
+            </div>
+          }
+        />
       )}
     </div>
   )

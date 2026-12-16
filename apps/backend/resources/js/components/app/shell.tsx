@@ -10,7 +10,7 @@
  * How it works, Sign up free and Sign in. On phones the bottom bar has a Sign in tab and
  * More opens the same sidebar.
  */
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -85,7 +85,6 @@ export function AppShell({
     })
   const path = usePath()
   const [search, setSearch] = useState<HTMLElement | null>(null)
-  const [sidebar, setSidebar] = useState<HTMLElement | null>(null)
   const [bar, setBar] = useState<HTMLElement | null>(null)
   const [crumbs, setCrumbs] = useState<Crumb[]>([])
   // A page that fills the panel is as tall as the screen, on phones too: <main> scrolls a page that lets
@@ -104,12 +103,12 @@ export function AppShell({
             rail ? 'w-[4.25rem]' : 'w-64',
           )}
         >
-          <Sidebar rail={rail} slot={open ? undefined : setSidebar} />
+          <Sidebar rail={rail} />
         </aside>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent side="left" className="w-72 bg-band p-0">
             <SheetTitle className="sr-only">{t.nav.menu}</SheetTitle>
-            <Sidebar rail={false} slot={open ? setSidebar : undefined} />
+            <Sidebar rail={false} />
           </SheetContent>
         </Sheet>
         <div className="flex min-w-0 flex-1 md:py-2 md:pr-2">
@@ -123,7 +122,7 @@ export function AppShell({
               id="main"
               scroll-region=""
             >
-              <ShellSpotsProvider value={{ search, bar, sidebar, setCrumbs }}>
+              <ShellSpotsProvider value={{ search, bar, setCrumbs }}>
                 {fill || fullWidth ? (
                   children
                 ) : (
@@ -319,7 +318,9 @@ function Hint({ rail, label, children }: { rail: boolean; label: string; childre
   )
 }
 
-function Sidebar({ rail, slot }: { rail: boolean; slot?: (element: HTMLDivElement | null) => void }) {
+function Sidebar({ rail }: { rail: boolean }) {
+  const page = usePage()
+  const inviting = page.component === 'Jobs/Index' && !!page.props.matchSetup
   const t = useT()
   const path = usePath()
   const adminCurrent = adminNavItemFor(path)
@@ -373,26 +374,19 @@ function Sidebar({ rail, slot }: { rail: boolean; slot?: (element: HTMLDivElemen
       {me?.isAdmin && <AdminNav rail={rail} current={adminCurrent} />}
 
       <div className="mt-auto">
-        {me && !rail && (
-          <>
-            <div ref={slot} className="peer mb-3 empty:hidden" />
-            {me.plan === 'free' && current?.to !== '/pro' && (
-              <div className="mb-3 hidden peer-empty:block">
-                <MascotCard mood="excited">
-                  <p className="px-1 text-[0.9375rem] leading-snug font-semibold text-balance">
-                    {t.support.fresh}
-                  </p>
-                  <Link
-                    href={pageHref('/pro')}
-                    className={buttonVariants({ variant: 'brand', size: 'lg', className: 'mt-3 w-full' })}
-                  >
-                    {t.nav.support}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </Link>
-                </MascotCard>
-              </div>
-            )}
-          </>
+        {!rail && !inviting && me?.plan === 'free' && current?.to !== '/pro' && (
+          <div className="mb-3">
+            <MascotCard mood="excited">
+              <p className="px-1 text-[0.9375rem] leading-snug font-semibold text-balance">{t.support.fresh}</p>
+              <Link
+                href={pageHref('/pro')}
+                className={buttonVariants({ variant: 'brand', size: 'lg', className: 'mt-3 w-full' })}
+              >
+                {t.nav.support}
+                <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            </MascotCard>
+          </div>
         )}
         {me ? <UserMenu rail={rail} /> : <GuestFoot rail={rail} applying={current?.to === '/applications'} />}
       </div>
@@ -412,6 +406,7 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
   const t = useT()
   const signIn = useSignInHref()
   const path = usePath()
+  const board = usePage().component === 'Jobs/Index'
   if (rail) {
     return (
       <div className="flex flex-col items-center gap-1.5">
@@ -444,6 +439,17 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
       </a>
     </div>
   )
+  // The board already explains matching above the results.
+  if (board)
+    return (
+      <>
+        <Link href={ABOUT_HREF} className={cn(PLACE, 'px-2.5')}>
+          <InfoIcon />
+          {t.nav.howItWorks}
+        </Link>
+        {buttons}
+      </>
+    )
   // Avoid linking How it works to itself.
   if (path === '/about') return buttons
   return (

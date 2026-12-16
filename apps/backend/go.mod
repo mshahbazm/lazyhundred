@@ -13,6 +13,7 @@ require (
 	github.com/openai/openai-go/v3 v3.111.0
 	github.com/stripe/stripe-go/v84 v84.4.1
 	go.laravel.com v0.3.0
+	golang.org/x/image v0.47.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0

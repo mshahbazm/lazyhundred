@@ -1,7 +1,7 @@
 // Package directory is the job directory, read side: the list with its
 // filters and orders, the newer-jobs count, one job with
 // its company, and reports. Signed-in readers on /v1; guests too on the
-// public job board (GuestReader: a 72-hour delay, time-limited, their
+// public job board (GuestReader: Early Access previews, time-limited, their
 // searches capped at GuestMax and shared from a cache). Jobs aren't personal,
 // so nothing is scoped by person except reports, saved and dismissed jobs,
 // and the free plan's delay.
@@ -164,7 +164,8 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	if !r.somebody() || (q.Cursor != "" && !strings.HasPrefix(q.Cursor, matchPrefix)) {
 		return savedOrder(ctx, r, q, base, parts)
 	}
-	ranked, err := recommendations(ctx, r, q, base, country)
+	ranking, skills, err := recommendations(ctx, r, q, base, country)
+	ranked := ranking.ids
 	if err != nil {
 		if ctx.Err() != nil {
 			return Page[Summary]{}, ctx.Err()
@@ -193,7 +194,13 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 				return Page[Summary]{}, err
 			}
 			for _, row := range rows[:min(len(rows), q.Limit)] {
-				head = append(head, row.summary(r.Now))
+				item := row.summary(r.Now)
+				if r.board {
+					for _, index := range ranking.hits[row.ID] {
+						item.MatchedSkills = append(item.MatchedSkills, skills[index])
+					}
+				}
+				head = append(head, item)
 			}
 			if len(rows) > q.Limit {
 				next := matchPrefix + strconv.Itoa(from+slices.Index(pending, rows[q.Limit].ID))
@@ -346,7 +353,7 @@ func CountNewer(ctx context.Context, r Reader, f Filters) (Newer, error) {
 	if err != nil {
 		return out, err
 	}
-	cs := append(matching(r, f, false), cond(mainT.postedAt()+" > ?", r.cutoff()))
+	cs := newerConditions(r, f)
 	out.Count, err = where(mainT.from(), cs).Count(ctx)
 	return out, err
 }

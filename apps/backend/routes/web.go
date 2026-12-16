@@ -46,6 +46,7 @@ import (
 	"app/limits"
 	"app/oauth"
 	"app/policies"
+	"app/previews"
 	"app/resources"
 	"app/signin"
 )
@@ -54,7 +55,7 @@ import (
 // the public job board (/ and /jobs/…), the same pages for guests and
 // signed-in people.
 func Web(route *routing.Router, cfg *config.Config) {
-	jobsWeb(route)
+	jobsWeb(route, cfg.App.URL)
 	private := head.Head{Robots: "noindex"}
 
 	// An AI app's sign-in, on the dashboard's host where the person is signed
@@ -75,7 +76,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		Post("/auth/extension/session", providers.Browser).Without(middleware.ValidateCSRFToken{})
 
 	app.Middleware(auth.RedirectIfAuthenticated{}).Group(func(guest *routing.Router) {
-		guest.Get("/sign-in", signinpage.Show).Name("login").WithHead(private)
+		guest.Get("/sign-in", signinpage.Show).Name("login").WithHead(private).WithHead(previews.Page("sign-in", ""))
 		for _, provider := range signin.Providers {
 			guest.Get("/auth/"+string(provider), providers.Redirect(provider)).Name(string(provider))
 		}
@@ -96,8 +97,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	public := open.WithHead(head.Head{Canonical: head.CurrentURL()})
 	signed := app.Middleware(auth.Authenticate{})
 	open.Get("", home.Show).Name("dashboard")
-	public.Get("/about", about.Show).Name("about")
-	public.Get("/pro", support.Show).Name("support")
+	public.Get("/about", about.Show).Name("about").WithHead(previews.Page("about", cfg.App.URL+"/app/about"))
+	public.Get("/pro", support.Show).Name("support").WithHead(previews.Page("pro", cfg.App.URL+"/app/pro"))
 	open.Get("/support", func(r *web.Request) *web.Response {
 		to := *r.URL
 		to.Path = "/app/pro"
@@ -106,7 +107,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 	signed.Post("/support/checkout/{plan}", support.Checkout)
 	signed.Post("/support/portal", support.Portal)
-	public.Get("/mcp", connectedapps.Show).Name("mcp")
+	public.Get("/mcp", connectedapps.Show).Name("mcp").WithHead(previews.Page("mcp", cfg.App.URL+"/app/mcp"))
 	open.Get("/ai-apps", func(r *web.Request) *web.Response {
 		to := *r.URL
 		to.Path = "/app/mcp"
@@ -158,11 +159,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 // for signed-in people.
 // The board's old addresses (the list at /jobs, everything under /app/jobs)
 // move for good.
-func jobsWeb(route *routing.Router) {
+func jobsWeb(route *routing.Router, root string) {
 	route.Middleware(limits.Guests{}).Group(func(board *routing.Router) {
-		board.Get("/", jobpages.Index).Name("jobs")
+		board.Get("/", jobpages.Index).Name("jobs").WithHead(previews.Page("home", root+"/"))
 		for _, page := range resources.BrowsePages {
-			board.Get(page.Path, jobpages.Browse(page))
+			board.Get(page.Path, jobpages.Browse(page)).WithHead(previews.Page("browse-"+path.Base(page.Path), root+page.Path))
 			if page.Filter == "location" {
 				// Keep old country links and their query strings working.
 				route.Get("/jobs/in/"+path.Base(page.Path), func(r *web.Request) *web.Response {
@@ -175,7 +176,7 @@ func jobsWeb(route *routing.Router) {
 		board.Get("/jobs/{job}", jobpages.Show).Name("jobs.show")
 	})
 	route.Middleware(auth.Authenticate{}).Group(func(signed *routing.Router) {
-		signed.Get("/jobs/saved", savedjobpages.Index).Name("jobs.saved")
+		signed.Get("/jobs/saved", savedjobpages.Index).Name("jobs.saved").WithHead(previews.Page("saved", ""))
 		signed.Post("/jobs/{job}/save", jobbookmarks.Store)
 		signed.Delete("/jobs/{job}/save", jobbookmarks.Destroy)
 		signed.Post("/jobs/{job}/fit", jobfitchecks.Store)
@@ -188,7 +189,7 @@ func jobsWeb(route *routing.Router) {
 // profileWeb is the person's profile, CVs and answers in the dashboard: the
 // pages open to guests, every change behind sign-in.
 func profileWeb(open, signed *routing.Router) {
-	open.Get("/profile", editprofile.Show).Name("profile")
+	open.Get("/profile", editprofile.Show).Name("profile").WithHead(previews.Page("profile", ""))
 	signed.Put("/profile", editprofile.Update).Limits(web.Limits{Fields: api.MaxDocumentFields})
 
 	signed.Post("/cvs", cvs.Store)
@@ -203,7 +204,7 @@ func profileWeb(open, signed *routing.Router) {
 
 	// Answers are part of the profile: their page is under it, its old
 	// address moves for good; the writes keep their own paths.
-	open.Get("/profile/answers", answerbank.Index).Name("answers")
+	open.Get("/profile/answers", answerbank.Index).Name("answers").WithHead(previews.Page("answers", ""))
 	open.Get("/answers", answerbank.Moved)
 	signed.Patch("/answers/{answer}", answerbank.Update)
 	signed.Delete("/answers/{answer}", answerbank.Destroy)
@@ -213,7 +214,7 @@ func profileWeb(open, signed *routing.Router) {
 
 // Guests can preview Applications. Settings and all changes require sign-in.
 func applyingWeb(open, signed *routing.Router) {
-	open.Get("/applications", applicationpages.Index).Name("applications")
+	open.Get("/applications", applicationpages.Index).Name("applications").WithHead(previews.Page("applications", ""))
 	signed.Post("/applications/queue", queueitems.Store)
 	signed.Delete("/applications/queue/{id}", queueitems.Destroy)
 	signed.Post("/applications/queue/{id}/skip", queueskips.Store)
