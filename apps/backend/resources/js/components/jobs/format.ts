@@ -1,3 +1,4 @@
+import { formatPay } from './pay'
 // Job facts in the reader's language: pay, places, who can apply, how long ago.
 import type { JobPlace, JobSalary, JobSummary } from '@/types/jobs'
 import { useMemo } from 'react'
@@ -57,25 +58,7 @@ export function useJobFormat() {
       },
       workplace: (w: JobSummary['workplaceType']) => (w ? t.workplaces[w] : null),
       /** "$40K–60K/yr", "€25/hr"; null when the job names no pay. */
-      salary: (s: JobSalary | null) => {
-        if (!s || (s.min == null && s.max == null)) return null
-        const compact = s.unit === 'YEAR' || (s.max ?? s.min ?? 0) >= 10_000
-        let fmt: (n: number) => string
-        try {
-          const nf = new Intl.NumberFormat(locale, {
-            style: s.currency ? 'currency' : 'decimal',
-            currency: s.currency ?? undefined,
-            maximumFractionDigits: compact ? 1 : 0,
-            notation: compact ? 'compact' : 'standard',
-          })
-          fmt = (n) => nf.format(n)
-        } catch {
-          fmt = (n) => `${s.currency ?? ''} ${number(n)}`.trim()
-        }
-        const range =
-          s.min != null && s.max != null && s.min !== s.max ? `${fmt(s.min)}–${fmt(s.max)}` : fmt((s.max ?? s.min)!)
-        return s.unit ? `${range}${t.per[s.unit]}` : range
-      },
+      salary: (s: JobSalary | null) => formatPay(s, locale, t.per),
       /** "today", "3 days ago"; past a month, the date ("8 Dec", "8 Dec 2025"). */
       age: (hours: number) => {
         if (hours < 1) return t.ago.today

@@ -39,6 +39,7 @@ var routes = []struct {
 	{"GET", regexp.MustCompile(`^/v1/profile/applying/?$`)},
 	{"PATCH", regexp.MustCompile(`^/v1/profile/applying/?$`)},
 	{"GET", regexp.MustCompile(`^/v1/resumes/?$`)},
+	{"GET", regexp.MustCompile(`^/v1/resumes/` + uuidRE + `/preview/?$`)},
 	{"POST", regexp.MustCompile(`^/v1/resumes/upload/?$`)},
 	{"POST", regexp.MustCompile(`^/v1/resumes/tailored/?$`)},
 	{"GET", regexp.MustCompile(`^/v1/answers/?$`)},

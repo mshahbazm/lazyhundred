@@ -153,7 +153,7 @@ builds target the hosted LazyHundred service and ignore these overrides.
 | CV uploads and PDF replacements | Configure a [private S3-compatible bucket](#cv-file-storage). Leave the five required values empty to run without uploads. |
 | AI assistance | Set `OPENAI_API_KEY` for features such as reading a CV or drafting an answer. These send relevant text to the provider and may incur charges. You can edit your profile manually without a key. |
 | Semantic search | Configure `EMBED_URL` and run the embedder. Without it, search uses words. |
-| AI app connection | Visit [Connected apps](http://localhost:8000/app/mcp). The MCP endpoint is `/v1/mcp` on the API server. The client must be able to reach it. |
+| AI app connection | Visit [Connected apps](http://localhost:8000/app/mcp). The MCP endpoint is `/v1/mcp` on the API server. The client must be able to reach it. See [interactive views and client support](apps/backend/docs/mcp-apps.md). |
 
 ### CV file storage
 

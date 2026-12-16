@@ -1432,7 +1432,7 @@ export const de: Messages = {
     canDo: 'Sie kann dann:',
     canDoList: [
       'Jobs suchen und ihre Anzeigen und Bewerbungsformulare lesen',
-      'Dein Profil, deine Lebensläufe, deine gemerkten Jobs und deine gespeicherten Antworten lesen',
+      'Dein Profil, die Texte deiner Lebensläufe, deine gemerkten Jobs und deine gespeicherten Antworten lesen',
       'Dein Bewerbungsprofil und deine Einstellungen für die Jobsuche erstellen und bearbeiten',
       'Lebensläufe als PDF hochladen und auf Wunsch Angaben daraus in dein Profil übernehmen',
       'Antworten in Bewerbungsformulare eintragen und Antworten in deiner Antwortsammlung speichern',

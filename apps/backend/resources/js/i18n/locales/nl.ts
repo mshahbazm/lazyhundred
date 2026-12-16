@@ -1433,7 +1433,7 @@ export const nl: Messages = {
     canDo: 'Hij kan dan:',
     canDoList: [
       'Vacatures zoeken en hun advertenties en sollicitatieformulieren lezen',
-      'Je profiel, je cv’s, je bewaarde vacatures en je opgeslagen antwoorden lezen',
+      'Je profiel, de tekst van je cv’s, je bewaarde vacatures en je opgeslagen antwoorden lezen',
       'Je sollicitatieprofiel en zoekvoorkeuren aanmaken en bewerken',
       'Cv’s als pdf uploaden voor sollicitaties en desgewenst gegevens daaruit aan je profiel toevoegen',
       'Antwoorden invullen op sollicitatieformulieren en antwoorden opslaan in je antwoordenbank',

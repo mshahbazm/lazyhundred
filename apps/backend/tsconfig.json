@@ -20,5 +20,5 @@
             "pdfjs-dist": ["./node_modules/pdfjs-dist"]
         }
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts", "vite.mcp.config.ts"]
 }

@@ -186,7 +186,9 @@ function CvRow({
   const remove = useAction((id: string) => ({ method: 'delete' as const, url: `/cvs/${id}` }))
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
+  const [previewing, setPreviewing] = useState(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === r.id,
+  )
   const label = r.label || t.cvs.untitled
   // What only a written, generated CV offers: its design and contents are ours to draw again.
   const drawable = r.source === 'generated' && r.status === null && !!content && !!profile

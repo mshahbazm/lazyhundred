@@ -1400,7 +1400,7 @@ export const en = {
     canDo: 'It will be able to:',
     canDoList: [
       'Search jobs and read their postings and application forms',
-      'Read your profile, your CVs, your saved jobs and the answers you saved',
+      'Read your profile, the text of your CVs, your saved jobs and the answers you saved',
       'Create and edit your application profile and job search preferences',
       'Upload PDF résumés for applications and optionally add details from them to your profile',
       'Fill in answers on application forms and save answers to your answer bank',

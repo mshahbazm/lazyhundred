@@ -19,6 +19,7 @@ type Agent struct {
 	ClientID         string
 	CanUpdateProfile bool
 	CanUploadResume  bool
+	CanPreviewResume bool
 }
 
 // lastUsedEvery is how often a consent's last_used_at is written, at most.
@@ -68,6 +69,7 @@ func (s *Server) Agent(ctx context.Context, token string) (*Agent, error) {
 		User: &user, ClientID: claims.ClientID,
 		CanUpdateProfile: slices.Contains(c.Scopes, profileWrite),
 		CanUploadResume:  slices.Contains(c.Scopes, resumeUpload),
+		CanPreviewResume: slices.Contains(c.Scopes, resumePreview),
 	}, nil
 }
 

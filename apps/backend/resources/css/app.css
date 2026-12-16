@@ -6,71 +6,15 @@
 /* shadcn's variants and animations for its components (vendored from shadcn/tailwind.css, MIT). */
 @import './shadcn.css';
 @import '../../../../packages/shared/theme.css';
+@import './tokens.css';
 
 @source '../js';
+@source not '../js/mcp';
 @source '../views/app.html';
 @source not '../../storage';
 
 /* Light only. Nothing sets `.dark`, so a stray `dark:` class stays inert. */
 @custom-variant dark (&:is(.dark *));
-
-/*
- * Design tokens. Pages and components read only these names, never raw colours.
- *
- * White paper, deep navy ink, and one colour: the LazyHundred blue of the logo tile
- * (apps/web's --color-blue). Ink carries text and primary buttons; blue carries the
- * accent (the active nav icon, links, progress, ticks). The sidebar sits on a light
- * cool grey band; each page is a white panel inset beside it.
- */
-@theme {
-  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-
-  /* A resting panel or card. */
-  --shadow-card: 0 1px 2px rgb(10 22 51 / 0.05), 0 8px 24px -12px rgb(10 22 51 / 0.14);
-}
-
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-soft: var(--brand-soft);
-  --color-brand-strong: var(--brand-strong);
-  --color-brand-wash: var(--brand-wash);
-  --color-band: var(--band);
-  --color-nav-label: var(--nav-label);
-  --color-job-results: var(--job-results);
-  --color-tint: var(--tint);
-  --color-ink-panel: var(--ink-panel);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-ai: var(--ai);
-  --color-ai-soft: var(--ai-soft);
-}
 
 @layer base {
   * {

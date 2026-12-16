@@ -118,8 +118,9 @@ func (s *Server) Refusal(req *AuthorizeRequest, err *Error) string {
 // These mark permissions disclosed on the consent page. They belong to
 // this app's consent only, never to the OIDC scopes in a request or token.
 const (
-	profileWrite = "applying_profile:write"
-	resumeUpload = "resumes:upload"
+	profileWrite  = "applying_profile:write"
+	resumeUpload  = "resumes:upload"
+	resumePreview = "resumes:preview"
 )
 
 // HasConsent reports whether the person already allowed this app every scope
@@ -133,7 +134,7 @@ func HasConsent(ctx context.Context, userID uuid.UUID, client *Client, scopes []
 	} else if err != nil {
 		return false, err
 	}
-	if !slices.Contains(consent.Scopes, profileWrite) || !slices.Contains(consent.Scopes, resumeUpload) {
+	if !slices.Contains(consent.Scopes, profileWrite) || !slices.Contains(consent.Scopes, resumeUpload) || !slices.Contains(consent.Scopes, resumePreview) {
 		return false, nil
 	}
 	for _, sc := range scopes {
@@ -156,7 +157,7 @@ func Allow(ctx context.Context, userID uuid.UUID, req *AuthorizeRequest) error {
 			on conflict (user_id, client_id) do update set
 				scopes = (select array(select distinct unnest(app.oauth_consents.scopes || excluded.scopes))),
 				updated_at = now()`,
-			userID, req.Client.ID, pg.Strings(append(slices.Clone(req.Scopes), profileWrite, resumeUpload))); err != nil {
+			userID, req.Client.ID, pg.Strings(append(slices.Clone(req.Scopes), profileWrite, resumeUpload, resumePreview))); err != nil {
 			return err
 		}
 		_, err := db.Exec(ctx, `update app.oauth_clients set allowed_at = now() where id = ? and allowed_at is null`, req.Client.ID)

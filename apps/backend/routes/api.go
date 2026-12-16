@@ -149,6 +149,7 @@ func profileRoutes(route *routing.Router) {
 		signed.Post("/resumes/master", mastercvs.Store)
 		signed.Post("/resumes/tailored", tailoredcvs.Store) // capped inside: resumes.TailoringCap
 		signed.Get("/resumes/{id}", resumes.Show)
+		signed.Get("/resumes/{id}/preview", resumes.Preview)
 		signed.Put("/resumes/{id}", resumefiles.Update)
 		signed.Patch("/resumes/{id}", resumes.Update)
 		signed.Delete("/resumes/{id}", resumes.Destroy)

@@ -1429,7 +1429,7 @@ export const it: Messages = {
     canDo: 'Potrà:',
     canDoList: [
       'Cercare lavori e leggere i loro annunci e moduli di candidatura',
-      'Leggere il tuo profilo, i tuoi CV, i lavori salvati e le risposte che hai salvato',
+      'Leggere il tuo profilo, il testo dei tuoi CV, i lavori salvati e le risposte che hai salvato',
       'Creare e modificare il tuo profilo per le candidature e le preferenze di ricerca del lavoro',
       'Caricare CV in PDF per le candidature e, se lo desideri, aggiungere i dati al profilo',
       'Compilare le risposte nei moduli di candidatura e salvare risposte nella tua raccolta',

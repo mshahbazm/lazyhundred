@@ -1,5 +1,22 @@
 [
   {
+    "name": "show_overview",
+    "title": "LazyHundred overview",
+    "description": "For an explicit request for the LazyHundred overview, main menu or dashboard. Shows the available sections and whether the profile is ready for job recommendations. Specific requests for jobs, CVs, the queue or unanswered questions have their own tools.",
+    "annotations": {
+      "title": "LazyHundred overview",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "search_jobs",
     "title": "Search jobs",
     "description": "Open jobs matching the filters, 20 at most per page: with search words (q), the best fits first, by meaning as well as by the words; else newest first. Filters combine; values inside one filter match any. On Free, each page can include earlyAccess (days, count, more, previews) for matching locked jobs. Each preview has a zero-based position in the combined page of up to 20 results. When more is true, count is a lower bound. Only items can be opened or queued. The answer has nextCursor for the next page (null on the last). For jobs that fit the person, get_profile shows readiness and update_profile can fill gaps. With sort forYou, profileMatches counts the leading results on this page ranked by profile. The rest are fallback jobs, including when profileMatches is zero.",
@@ -712,6 +729,33 @@
           "maxLength": 200
         }
       }
+    }
+  },
+  {
+    "name": "preview_cv",
+    "title": "Preview a CV",
+    "description": "Read the content of one CV after approval for CV previews. Generated CVs include the selected experience and education. Uploaded CVs return extracted text with contact details filtered when available. dashboardUrl opens the selected CV with a dashboard session. No PDF bytes, private tailoring notes or signed download links. A writing CV can be checked again by id. A file-only upload or unreadable scan may have no preview.",
+    "annotations": {
+      "title": "Preview a CV",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "resumeId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "A CV id from list_resumes or tailor_cv"
+        }
+      },
+      "required": [
+        "resumeId"
+      ],
+      "additionalProperties": false
     }
   },
   {

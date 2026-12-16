@@ -112,14 +112,22 @@ func Handler() http.Handler {
 	})
 }
 
-var serverInfo = &sdk.Implementation{Name: "lazyhundred", Title: "LazyHundred", Version: "1.0.0"}
+var serverInfo = &sdk.Implementation{
+	Name: "lazyhundred", Title: "LazyHundred", Version: "1.1.0",
+	WebsiteURL: "https://lazyhundred.com",
+	Icons:      []sdk.Icon{{Source: "https://lazyhundred.com/icon-192.png", MIMEType: "image/png", Sizes: []string{"192x192"}}},
+}
 
 // server builds the MCP server for one request: its tools call the API as the caller.
 func server(req *http.Request) *sdk.Server {
 	s := sdk.NewServer(serverInfo, &sdk.ServerOptions{Instructions: instructions})
 	caller := &caller{outer: req}
+	hasApp := addApp(s)
 	for _, tool := range tools {
 		build := requests[tool.Name]
+		if hasApp {
+			tool = withView(tool)
+		}
 		s.AddTool(tool, func(ctx context.Context, call *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 			args := map[string]any{}
 			if len(call.Params.Arguments) > 0 {
@@ -127,7 +135,12 @@ func server(req *http.Request) *sdk.Server {
 					return failure("VALIDATION_FAILED: arguments must be an object"), nil
 				}
 			}
-			return caller.do(ctx, build(args))
+			result, err := caller.do(ctx, build(args))
+			if hasApp && views[tool.Name] && result != nil {
+				// Some hosts omit toolInfo, or namespace the tool name.
+				result.Meta = sdk.Meta{"lazyhundred/tool": tool.Name}
+			}
+			return result, err
 		})
 	}
 	return s

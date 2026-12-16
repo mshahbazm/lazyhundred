@@ -1,6 +1,6 @@
 /** Pieces the job list, the saved list and one job share: the company logo, the save button, the badges, a row. */
 import { Link, router } from '@inertiajs/react'
-import { BookmarkIcon, CheckIcon, LockKeyholeIcon, MapPinIcon } from 'lucide-react'
+import { BookmarkIcon, CheckIcon } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,32 +12,8 @@ import { pageHref, useMaybeMe } from '@/lib/me'
 import type { JobSummary, ListedJob, LockedJob } from '@/types/jobs'
 import { isNew, useJobFormat } from './format'
 
-/** The company's logo, or its first letter on a quiet tile when it has none (or it fails to load). */
-export function CompanyLogo({ name, url, className }: { name: string; url: string | null; className?: string }) {
-  const [failed, setFailed] = useState(false)
-  const box = cn('grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-background', className)
-  if (url && !failed)
-    return (
-      <span className={box}>
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="size-full object-contain p-1"
-          onError={() => setFailed(true)}
-        />
-      </span>
-    )
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(box, 'border-transparent bg-tint text-sm font-semibold text-muted-foreground uppercase')}
-    >
-      {name.trim().slice(0, 1) || '?'}
-    </span>
-  )
-}
+import { CompanyLogo, Listing, JobFacts } from './listing'
+export { CompanyLogo }
 
 /**
  * Save / Saved. `label`: a button with words; otherwise an icon button. It shows the change at once;
@@ -162,13 +138,7 @@ export function JobBadges({
  * The right edge holds only when and the save button (signed in), so the details stay together on
  * any width. The whole row opens the job.
  */
-export const JobRow = memo(function JobRow({
-  job,
-  country,
-}: {
-  job: ListedJob | LockedJob
-  country?: string
-}) {
+export const JobRow = memo(function JobRow({ job, country }: { job: ListedJob | LockedJob; country?: string }) {
   const { jobs: t, support } = useT()
   const locked = 'ageHours' in job
   const f = useJobFormat()
@@ -196,88 +166,67 @@ export const JobRow = memo(function JobRow({
         : support.opportunity
       : job.title
   return (
-    <li
-      className={cn(
-        'group relative flex items-start gap-3.5 px-4 py-4 transition-colors sm:px-5',
-        locked ? 'bg-brand-wash hover:bg-brand-soft' : 'hover:bg-band/60',
-      )}
-    >
-      {locked ? (
-        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-strong">
-          <LockKeyholeIcon aria-hidden className="size-4.5" />
-        </span>
-      ) : (
-        <CompanyLogo name={job.employer.name} url={job.employer.logoUrl} className="mt-0.5" />
-      )}
-      <div className="min-w-0 flex-1">
-        <Link
-          href={locked ? pageHref('/pro') : job.path}
-          aria-label={locked ? [title, support.unlock].join(' · ') : undefined}
-          {...(locked ? {} : jobLink('board'))}
-          className="font-medium leading-snug outline-none data-loading:text-brand-strong after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-        >
-          {title}
-        </Link>
-        {locked ? (
-          <p className="mt-0.5 flex items-center gap-2.5 text-sm font-medium text-brand-strong">
-            {/* Decorative only. Locked previews never contain the employer. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none flex min-w-8 max-w-24 flex-1 gap-1.5 text-muted-foreground/45 blur-[3px]"
-            >
-              <span className="h-2.5 flex-[3] rounded-sm bg-current" />
-              <span className="h-2.5 flex-[2] rounded-sm bg-current" />
-            </span>
-            <span className="group-hover:underline">{support.unlock}</span>
-          </p>
-        ) : (
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {job.employer.name}
-            {(kind === 'agency' || kind === 'staffing' || kind === 'marketplace') && (
-              <span className="text-muted-foreground/80"> ({t[kind]})</span>
-            )}
-          </p>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-muted-foreground">
-          {pay && <span className="text-sm font-medium text-success tabular-nums">{pay}</span>}
-          {remote && (
-            <span className="rounded-md bg-brand-soft px-1.5 py-0.5 font-medium text-brand-strong">{workplace}</span>
-          )}
-          {where && (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPinIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{where}</span>
-            </span>
-          )}
-          {who && <span className={cn(openToReader && 'font-medium text-success')}>{who}</span>}
-          <time dateTime={when} className="sm:hidden">
+    <Listing
+      employer={locked ? null : job.employer}
+      action={
+        <>
+          <time dateTime={when} className="hidden text-xs text-muted-foreground tabular-nums sm:block">
             {age}
           </time>
-          {locked ? (
-            <>
-              {!job.title && job.seniority && <span>{t.seniorities[job.seniority]}</span>}
-              {job.skills.length > 0 && <span>{job.skills.join(' · ')}</span>}
-              <Badge className="border-transparent bg-brand-soft text-brand-strong">{support.earlyAccess}</Badge>
-            </>
-          ) : (
-            <span className="relative z-10 flex flex-wrap gap-1.5">
-              <JobBadges job={job} />
-            </span>
+          {!locked && signedIn && <SaveButton job={job} className="relative z-10 -my-1.5 -mr-2" />}
+        </>
+      }
+    >
+      <Link
+        href={locked ? pageHref('/pro') : job.path}
+        aria-label={locked ? [title, support.unlock].join(' · ') : undefined}
+        {...(locked ? {} : jobLink('board'))}
+        className="font-medium leading-snug outline-none data-loading:text-brand-strong after:absolute after:inset-0 after:content-[''] focus-visible:underline"
+      >
+        {title}
+      </Link>
+      {locked ? (
+        <p className="mt-0.5 flex items-center gap-2.5 text-sm font-medium text-brand-strong">
+          {/* Decorative only. Locked previews never contain the employer. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none flex min-w-8 max-w-24 flex-1 gap-1.5 text-muted-foreground/45 blur-[3px]"
+          >
+            <span className="h-2.5 flex-[3] rounded-sm bg-current" />
+            <span className="h-2.5 flex-[2] rounded-sm bg-current" />
+          </span>
+          <span className="group-hover:underline">{support.unlock}</span>
+        </p>
+      ) : (
+        <p className="mt-0.5 truncate text-sm text-muted-foreground">
+          {job.employer.name}
+          {(kind === 'agency' || kind === 'staffing' || kind === 'marketplace') && (
+            <span className="text-muted-foreground/80"> ({t[kind]})</span>
           )}
-        </div>
-        {!locked && signedIn && job.recommended && !!job.matchedSkills?.length && (
-          <p className="mt-2 flex items-start gap-1.5 text-[0.8125rem] wrap-anywhere text-brand-strong">
-            <CheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {t.skillOverlap(job.matchedSkills.join(', '))}
-          </p>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <time dateTime={when} className="hidden text-xs text-muted-foreground tabular-nums sm:block">
+        </p>
+      )}
+      <JobFacts pay={pay} remote={remote ? workplace : null} where={where} who={who} openToReader={openToReader}>
+        <time dateTime={when} className="sm:hidden">
           {age}
         </time>
-        {!locked && signedIn && <SaveButton job={job} className="relative z-10 -my-1.5 -mr-2" />}
-      </div>
-    </li>
+        {locked ? (
+          <>
+            {!job.title && job.seniority && <span>{t.seniorities[job.seniority]}</span>}
+            {job.skills.length > 0 && <span>{job.skills.join(' · ')}</span>}
+            <Badge className="border-transparent bg-brand-soft text-brand-strong">{support.earlyAccess}</Badge>
+          </>
+        ) : (
+          <span className="relative z-10 flex flex-wrap gap-1.5">
+            <JobBadges job={job} />
+          </span>
+        )}
+      </JobFacts>
+      {!locked && signedIn && job.recommended && !!job.matchedSkills?.length && (
+        <p className="mt-2 flex items-start gap-1.5 text-[0.8125rem] wrap-anywhere text-brand-strong">
+          <CheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {t.skillOverlap(job.matchedSkills.join(', '))}
+        </p>
+      )}
+    </Listing>
   )
 })

@@ -5,6 +5,18 @@ import "net/url"
 // requests says which route each tool calls (tools.json describes them).
 // Every route here is on agents' allow-list.
 var requests = map[string]func(args map[string]any) request{
+	// The overview needs only matching readiness. Opening it never runs a
+	// search, loads a CV, or sends profile details to the client.
+	"show_overview": func(map[string]any) request {
+		return request{method: "GET", path: "/v1/profile/applying", present: func(data any) any {
+			profile, _ := data.(map[string]any)
+			ready, _ := profile["readyForMatching"].(bool)
+			return map[string]any{
+				"readyForMatching": ready,
+				"sections":         []string{"search_jobs", "list_saved_jobs", "list_resumes", "list_queue", "list_pending_questions"},
+			}
+		}}
+	},
 	// Jobs
 	"search_jobs": func(a map[string]any) request { return get("/v1/jobs", a) },
 	"get_job": func(a map[string]any) request {
@@ -30,6 +42,9 @@ var requests = map[string]func(args map[string]any) request{
 	"list_resumes": func(a map[string]any) request {
 		a["unfinished"] = true
 		return get("/v1/resumes", a)
+	},
+	"preview_cv": func(a map[string]any) request {
+		return get("/v1/resumes/"+id(a, "resumeId")+"/preview", nil)
 	},
 	"tailor_cv": func(a map[string]any) request {
 		return request{method: "POST", path: "/v1/resumes/tailored", body: a}

@@ -1436,7 +1436,7 @@ export const pl: Messages = {
     canDo: 'Będzie mogła:',
     canDoList: [
       'Szukać ofert pracy i czytać ich ogłoszenia oraz formularze aplikacyjne',
-      'Czytać Twój profil, CV, zapisane oferty i zapisane odpowiedzi',
+      'Czytać Twój profil, treść CV, zapisane oferty i zapisane odpowiedzi',
       'Tworzyć i edytować Twój profil kandydata i preferencje wyszukiwania pracy',
       'Przesyłać CV w formacie PDF do aplikacji i na życzenie dodawać dane z nich do profilu',
       'Wypełniać odpowiedzi w formularzach i zapisywać odpowiedzi w Twoim banku odpowiedzi',
