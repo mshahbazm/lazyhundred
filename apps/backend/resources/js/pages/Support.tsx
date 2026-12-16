@@ -217,7 +217,6 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
                   {settings.plans.ultra} · {price(locale, ultra)} · {settings.intervals.monthly}
                 </p>
                 <p>{t.ultraBody(monthlyAutoApplies)}</p>
-                <p className="text-muted-foreground">{t.setupNote}</p>
               </div>
             )}
             <ManageBilling ready={ready} />
@@ -281,15 +280,12 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
               )}
             </span>
             <span className="shrink-0 text-xl font-semibold tracking-tight @xs:text-2xl">{price(locale, cost)}</span>
-            {tier === 'ultra' && (
-              <span className="w-full pl-6 text-sm leading-5 text-muted-foreground @sm:pl-7">
-                {t.ultraBody(monthlyAutoApplies)}
-              </span>
-            )}
+            <span className="w-full pl-6 text-sm leading-5 text-muted-foreground @sm:pl-7">
+              {tier === 'ultra' ? t.ultraBody(monthlyAutoApplies) : t.proBody}
+            </span>
           </label>
         ))}
       </fieldset>
-      {choice === 'ultra' && <p role="status" className="mt-4 text-sm leading-5">{t.setupNote}</p>}
       {!ready ? (
         <p role="status" className="mt-5 text-center text-sm text-muted-foreground">
           {settings.noPayments}
@@ -709,7 +705,7 @@ function Questions({ freeHours, weekly, monthly, monthlyAutoApplies }: Props) {
   const questions = [
     [t.access, t.accessBody(jobAge(locale, freeHours))],
     [t.free, t.freeBody],
-    [t.ultraQuestion, t.ultraBody(monthlyAutoApplies) + ' ' + t.setupNote],
+    [t.ultraQuestion, t.ultraBody(monthlyAutoApplies)],
     [t.mcpQuestion, t.mcpAnswer],
     [t.billing, t.billingBody(price(locale, 4 * weekly), price(locale, monthly))],
     [t.change, t.changeBody],
