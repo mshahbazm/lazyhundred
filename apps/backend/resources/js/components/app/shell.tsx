@@ -100,7 +100,7 @@ export function AppShell({
       <div className={cn('flex bg-band', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh md:h-dvh md:overflow-hidden')}>
         <aside
           className={cn(
-            'hidden shrink-0 transition-[width] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:block',
+            'app-sidebar hidden shrink-0 md:block',
             rail ? 'w-[4.25rem]' : 'w-64',
           )}
         >
@@ -308,9 +308,9 @@ function TopBar({
 
 /** In the icon rail every control names itself in a tooltip. */
 function Hint({ rail, label, children }: { rail: boolean; label: string; children: ReactElement }) {
-  if (!rail) return children
+  // Keep the same links mounted so the icon and row can resize together.
   return (
-    <Tooltip>
+    <Tooltip disabled={!rail}>
       <TooltipTrigger render={children} />
       <TooltipContent side="right" sideOffset={10}>
         {label}
@@ -336,13 +336,13 @@ function Sidebar({ rail }: { rail: boolean }) {
     >
       <Link
         href={home}
-        className={cn('flex h-9 items-center rounded-md focus-ring', rail ? 'justify-center' : 'px-1.5')}
+        className={cn('flex h-9 items-center rounded-md focus-ring', rail ? 'w-12 justify-center' : 'px-1.5')}
         aria-label={t.common.appName}
       >
         {rail ? <LogoMark /> : <Logo />}
       </Link>
 
-      <ul className="space-y-0.5">
+      <ul className={cn('sidebar-links flex flex-col', rail ? 'gap-1.5' : 'gap-0.5')}>
         {NAV.filter((item) => item.to !== '/pro' || !me || me.plan === 'free').map((item) => {
           const label = t.nav[item.label]
           const active = item.to === current?.to
@@ -362,7 +362,9 @@ function Sidebar({ rail }: { rail: boolean }) {
                   )}
                 >
                   <item.icon />
-                  {!rail && <span className="flex-1 truncate">{label}</span>}
+                  <span aria-hidden={rail} className="flex-1 truncate aria-hidden:opacity-0">
+                    {label}
+                  </span>
                 </Link>
               </Hint>
             </li>
@@ -402,20 +404,25 @@ function RailOffer() {
       <Link
         href={pageHref('/pro')}
         aria-label={t.nav.support}
-        className="rail-offer mb-3 grid aspect-square w-full place-items-center overflow-hidden rounded-xl border border-brand/20 bg-brand-soft text-brand-strong transition-colors hover:border-brand/50 focus-ring"
+        className="rail-offer group relative mb-3 block size-12 rounded-xl focus-ring"
       >
-        <span aria-hidden="true" className="col-start-1 row-start-1 opacity-0 motion-reduce:hidden">
-          <Mascot mood="excited" className="size-6.5" />
-        </span>
-        <span aria-hidden="true" className="col-start-1 row-start-1 text-center text-[0.6875rem] leading-tight font-bold text-balance">
-          {t.nav.support}
+        <span aria-hidden="true" className="pointer-events-none absolute -inset-2 grid overflow-clip">
+          <span className="col-start-1 row-start-1 grid place-items-center motion-reduce:hidden">
+            <Mascot mood="winkRail" className="size-10" />
+          </span>
+          <span className="col-start-1 row-start-1 grid place-items-center">
+            <span className="grid size-12 place-items-center rounded-xl border border-brand/20 bg-brand-soft text-center text-[0.6875rem] leading-tight font-bold text-balance text-brand-strong transition-colors group-hover:border-brand/50">
+              {t.nav.support}
+            </span>
+          </span>
         </span>
       </Link>
     </Hint>
   )
 }
 
-const RAIL_ITEM = 'justify-center [&_svg]:size-5.5'
+// Center a 22px icon in the 48px row without switching flex alignment mid-transition.
+const RAIL_ITEM = 'h-11 gap-0 px-3.25 [&_svg]:size-5.5'
 
 /** A place in the sidebar: a quiet row that lights up on hover. */
 const PLACE =
@@ -431,14 +438,18 @@ function GuestFoot({ rail, applying }: { rail: boolean; applying: boolean }) {
   const path = usePath()
   if (rail) {
     return (
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="flex w-12 flex-col items-center gap-1.5">
         <Hint rail label={t.nav.howItWorks}>
           <Link href={ABOUT_HREF} aria-label={t.nav.howItWorks} className={cn(PLACE, RAIL_ITEM, 'w-full')}>
             <InfoIcon />
           </Link>
         </Hint>
         <Hint rail label={t.nav.signIn}>
-          <a href={signIn} aria-label={t.nav.signIn} className={buttonVariants({ variant: 'brand', size: 'icon-lg' })}>
+          <a
+            href={signIn}
+            aria-label={t.nav.signIn}
+            className={cn(buttonVariants({ size: 'icon-lg' }), 'bg-black text-white hover:bg-black/80')}
+          >
             <LogInIcon className="size-5.5" />
           </a>
         </Hint>
@@ -487,7 +498,7 @@ function AdminNav({ rail, current }: { rail: boolean; current: (typeof ADMIN_NAV
           {t.admin.nav.section}
         </p>
       )}
-      <ul className="space-y-0.5">
+      <ul className={cn('sidebar-links flex flex-col', rail ? 'gap-1.5' : 'gap-0.5')}>
         {ADMIN_NAV.map((item) => {
           const label = t.admin.nav[item.label]
           const active = item === current
@@ -506,7 +517,9 @@ function AdminNav({ rail, current }: { rail: boolean; current: (typeof ADMIN_NAV
                   )}
                 >
                   <item.icon />
-                  {!rail && <span className="flex-1 truncate">{label}</span>}
+                  <span aria-hidden={rail} className="flex-1 truncate aria-hidden:opacity-0">
+                    {label}
+                  </span>
                 </Link>
               </Hint>
             </li>

@@ -117,26 +117,48 @@
   }
 }
 
-/* Keep the action legible and still on hover, keyboard focus or reduced motion. */
+/* Move the icons and their hit areas in sync with the desktop sidebar. */
 @media (prefers-reduced-motion: no-preference) {
-  .rail-offer:not(:hover, :focus-visible) > span {
-    animation: rail-turn 12s ease-in-out infinite;
+  .app-sidebar {
+    --fold: 240ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: width var(--fold);
   }
-  .rail-offer:not(:hover, :focus-visible) > span:last-child {
-    animation-delay: -6s;
+  .app-sidebar > nav {
+    transition: padding-inline var(--fold);
   }
-  @keyframes rail-turn {
+  .app-sidebar .sidebar-links {
+    transition: row-gap var(--fold);
+  }
+  .app-sidebar .sidebar-links a {
+    transition: height var(--fold), padding-inline var(--fold), column-gap var(--fold),
+      background-color 150ms, color 150ms;
+  }
+  .app-sidebar .sidebar-links svg {
+    transition: width var(--fold), height var(--fold);
+  }
+  .app-sidebar .sidebar-links span {
+    transition: opacity 100ms ease-out;
+  }
+
+  /* Match winkRail’s 16s loop. Each face resets offscreen while the other is visible. */
+  .rail-offer > span > span {
+    animation: rail-slide 16s ease-in-out infinite;
+  }
+  .rail-offer > span > span:last-child {
+    animation-delay: -8s;
+  }
+  @keyframes rail-slide {
     0%, 46%, 100% {
-      opacity: 1;
-      transform: perspective(100px) rotateX(0deg);
+      transform: translateX(0);
+      visibility: visible;
     }
     50% {
-      opacity: 0;
-      transform: perspective(100px) rotateX(-90deg);
+      transform: translateX(100%);
+      visibility: hidden;
     }
     96% {
-      opacity: 0;
-      transform: perspective(100px) rotateX(90deg);
+      transform: translateX(-100%);
+      visibility: hidden;
     }
   }
 }

@@ -10,6 +10,7 @@ import still from '../../../../../../packages/shared/mascot/still.webp'
 import thinking from '../../../../../../packages/shared/mascot/thinking.webp'
 import wink from '../../../../../../packages/shared/mascot/wink.webp'
 import winkLoop from '../../../../../../packages/shared/mascot/wink-loop.webp'
+import winkRail from '../../../../../../packages/shared/mascot/wink-rail.webp'
 
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -37,7 +38,7 @@ export function Logo({ className }: { className?: string }) {
   )
 }
 
-const expressions = { wink, winkLoop, thinking, concerned, excited, love, sleepy }
+const expressions = { wink, winkLoop, winkRail, thinking, concerned, excited, love, sleepy }
 export type Mood = keyof typeof expressions
 
 /** winkLoop holds the final frame between blinks for a three-minute cycle. Each tile fills 4/7 of the frame. */
