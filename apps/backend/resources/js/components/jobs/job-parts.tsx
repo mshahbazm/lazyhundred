@@ -196,9 +196,14 @@ export const JobRow = memo(function JobRow({
         : support.opportunity
       : job.title
   return (
-    <li className="group relative flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-band/60 sm:px-5">
+    <li
+      className={cn(
+        'group relative flex items-start gap-3.5 px-4 py-4 transition-colors sm:px-5',
+        locked ? 'bg-brand-wash hover:bg-brand-soft' : 'hover:bg-band/60',
+      )}
+    >
       {locked ? (
-        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-strong">
+        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-strong">
           <LockKeyholeIcon aria-hidden className="size-4.5" />
         </span>
       ) : (
@@ -214,7 +219,17 @@ export const JobRow = memo(function JobRow({
           {title}
         </Link>
         {locked ? (
-          <p className="mt-0.5 text-sm font-medium text-brand-strong group-hover:underline">{support.unlock}</p>
+          <p className="mt-0.5 flex items-center gap-2.5 text-sm font-medium text-brand-strong">
+            {/* Decorative only. Locked previews never contain the employer. */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none flex min-w-8 max-w-24 flex-1 gap-1.5 text-muted-foreground/45 blur-[3px]"
+            >
+              <span className="h-2.5 flex-[3] rounded-sm bg-current" />
+              <span className="h-2.5 flex-[2] rounded-sm bg-current" />
+            </span>
+            <span className="group-hover:underline">{support.unlock}</span>
+          </p>
         ) : (
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
             {job.employer.name}
