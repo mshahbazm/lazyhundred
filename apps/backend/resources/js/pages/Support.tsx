@@ -314,12 +314,9 @@ function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer,
           {t.signin}
         </Button>
       )}
-      <p
-        aria-live="polite"
-        className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.8125rem] text-muted-foreground"
-      >
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.8125rem] text-muted-foreground">
         <LockKeyholeIcon aria-hidden="true" className="size-3.5 shrink-0" />
-        {choice === 'weekly' ? t.week : t.month}
+        {t.cancelAnytime}
       </p>
       {action.error && (
         <p role="alert" className="mt-3 text-center text-sm text-destructive">
