@@ -233,6 +233,11 @@ repository owner reviews changes before they reach `main`.
    against `mshahbazm/lazyhundred:main`. Link any related issue, describe
    the change and explain how you tested it.
 
+Forked pull requests wait for maintainer approval before GitHub runs the
+checks. Approval to run checks is separate from approval to merge. The
+[checks](.github/workflows/checks.yml) build the project without production
+credentials. You don’t need to provide keys or a deployment environment.
+
 ## Privacy and license
 
 Use synthetic examples in contributions and bug reports. Keep credentials,
