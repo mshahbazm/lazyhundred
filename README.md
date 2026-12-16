@@ -8,7 +8,7 @@ The dashboard and browser extension share one account on your backend.
 A fresh installation starts with an empty job board. It does not import
 accounts, CVs or listings from the hosted service.
 
-[Local setup](#run-locally) · [Sign in](#enable-sign-in) · [Install the extension](#install-the-extension) · [First application](#try-an-application) · [Troubleshooting](#troubleshooting)
+[Local setup](#run-locally) · [Sign in](#enable-sign-in) · [Install the extension](#install-the-extension) · [First application](#try-an-application) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
 
 ## Run locally
 
@@ -213,6 +213,25 @@ separately after verifying the migration.
 | No sign-in button or callback error | Check both provider values, the full callback URL and `APP_URL`. Restart the backend. |
 | Dashboard works but extension stays signed out | Check the loaded build directory, browser profile and `EXTENSION_IDS`. The Chrome ID can change when you move the directory. |
 | CV upload fails | Check the five required S3 settings and bucket permissions. Use a PDF of at most 10 MB. |
+
+## Contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/mshahbazm/lazyhundred/issues/new).
+For bugs, include steps to reproduce, what you expected and what happened.
+For a larger change, start with an issue so we can discuss the approach.
+[Report security vulnerabilities privately](SECURITY.md).
+
+To contribute code, push to your own fork and open a pull request. The
+repository owner reviews changes before they reach `main`.
+
+1. [Fork LazyHundred](https://github.com/mshahbazm/lazyhundred/fork), clone
+   your fork and create a branch from `main`.
+2. Follow the [local setup](#run-locally). Keep the change focused and use
+   fictional data for examples, screenshots and tests.
+3. Run `bun run typecheck` from the repository root and test the affected feature.
+4. Push your branch to your fork and [open a pull request](https://github.com/mshahbazm/lazyhundred/compare)
+   against `mshahbazm/lazyhundred:main`. Link any related issue, describe
+   the change and explain how you tested it.
 
 ## Privacy and license
 
