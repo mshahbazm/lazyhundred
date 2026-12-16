@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from 'react'
 import { Bookmark, LockKeyhole, Search, SlidersHorizontal } from 'lucide-react'
+import { cn } from '../../lib/cn'
 import { activeRole } from '../../lib/jobQuery'
 import * as api from '../../lib/api'
 import { showToast } from '../toast'
@@ -334,7 +335,7 @@ function JobRow({ job, country, onClick, editItems }: {
     }
   }
   return (
-    <div className="relative hover:bg-wash">
+    <div className={cn('relative', locked ? 'bg-wash hover:bg-accent-soft' : 'hover:bg-wash')}>
       <button onClick={onClick} className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left min-[420px]:p-4">
         {locked ? (
           <span className="grid size-8 shrink-0 place-items-center rounded-field bg-accent-soft text-accent-dark min-[420px]:size-9">
@@ -347,7 +348,13 @@ function JobRow({ job, country, onClick, editItems }: {
           <span className="block pr-7 leading-snug font-semibold wrap-anywhere">{title}</span>
           <span className="mt-1 flex items-baseline justify-between gap-2 text-muted">
             {locked ? (
-              <span className="text-[13px] font-medium text-accent-dark">{t.unlock}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium text-accent-dark">
+                <span aria-hidden="true" className="flex min-w-6 max-w-16 flex-1 gap-1.5 text-muted/45 blur-[3px]">
+                  <span className="h-2 flex-[3] rounded-sm bg-current" />
+                  <span className="h-2 flex-[2] rounded-sm bg-current" />
+                </span>
+                <span>{t.unlock}</span>
+              </span>
             ) : (
               <span className="truncate text-[13px]">{job.employer.name}</span>
             )}
