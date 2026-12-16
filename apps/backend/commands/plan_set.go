@@ -23,17 +23,17 @@ type PlanSet struct {
 
 func (*PlanSet) Name() string { return "plan:set" }
 func (*PlanSet) Description() string {
-	return "Set manual access (free or pro) for an account without a Stripe subscription"
+	return "Set manual access (free, pro or ultra) for an account without a Stripe subscription"
 }
 
 func (p *PlanSet) Flags(flags *flag.FlagSet) {
-	flags.IntVar(&p.days, "days", 0, "End Pro access after this many `days`; open-ended otherwise")
+	flags.IntVar(&p.days, "days", 0, "End paid access after this many `days`; open-ended otherwise")
 }
 
 func (*PlanSet) Arguments() []laravel.Argument {
 	return []laravel.Argument{
 		{Name: "email", Description: "The account's email address", Required: true},
-		{Name: "plan", Description: "free or pro", Required: true},
+		{Name: "plan", Description: "free, pro or ultra", Required: true},
 	}
 }
 
@@ -43,7 +43,7 @@ func (p *PlanSet) Run(ctx context.Context, c *console.Console) error {
 		return fmt.Errorf("no plan %q: use one of %v", name, plans.IDs)
 	}
 	if name == string(plans.Free) && p.days != 0 {
-		return fmt.Errorf("--days applies only to pro")
+		return fmt.Errorf("--days applies only to pro or ultra")
 	}
 	if p.days < 0 || p.days > 3650 {
 		return fmt.Errorf("--days needs a whole number of days, between 1 and 3650")

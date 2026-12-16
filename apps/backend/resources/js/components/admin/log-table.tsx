@@ -14,10 +14,10 @@ export function LogTable({ rows, hideTarget }: { rows: LogEntry[]; hideTarget?: 
   // Translate the display of old entries without changing the recorded event.
   const display = (action: LogEntry['action'], value: string | null) => {
     if (!value || action !== 'set_plan') return value ?? '—'
-    const match = /^(free|pro|pass|starter|max)(?: until (\d{4}-\d{2}-\d{2}))?$/.exec(value)
+    const match = /^(free|pro|ultra|pass|starter|max|pro_weekly|pro_monthly|ultra_monthly)(?: until (\d{4}-\d{2}-\d{2}))?$/.exec(value)
     if (!match) return value
     const [, code, date] = match
-    const plan = code === 'free' ? t.settings.plans.free : t.settings.plans.pro
+    const plan = t.settings.plans[code === 'free' ? 'free' : code.startsWith('ultra') ? 'ultra' : 'pro']
     return date ? plan + ' ' + t.admin.user.until(date) : plan
   }
   return (

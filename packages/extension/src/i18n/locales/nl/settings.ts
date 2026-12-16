@@ -4,6 +4,8 @@ export const settings = {
   planTitle: "Abonnement en facturering",
   free: "Gratis",
   pro: "Pro",
+  ultra: "Ultra",
+  autoApply: "Auto Apply per maand",
   upgrade: "Neem Pro",
   cvs: "Aangepaste cv’s per dag",
   letters: "AI-brieven per dag",

@@ -19,13 +19,13 @@ import (
 	"app/plans"
 )
 
-const productID = billing.ProductID
 const appName = "lazyhundred"
 const taxCode = "txcd_10103000" // Personal SaaS, required for Stripe Managed Payments.
 
 func main() {
 	live := flag.Bool("live", false, "provision live mode instead of the test sandbox")
 	withWebhook := flag.Bool("webhook", false, "register the live LazyHundred endpoint")
+	stage := flag.Bool("stage", false, "prepare prices and portal without changing the active portal")
 	flag.Parse()
 	path := ".env"
 	if *live {
@@ -52,15 +52,21 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	client := stripe.NewClient(key)
-	previous := product(ctx, client)
-	week := price(ctx, client, plans.Weekly, "week")
-	month := price(ctx, client, plans.Monthly, "month")
-	config := portal(ctx, client, week, month)
+	previous := product(ctx, client, billing.ProductID, "LazyHundred Pro", "")
+	product(ctx, client, billing.UltraProductID, "LazyHundred Ultra", fmt.Sprintf("Everything in Pro, plus up to %d targeted applications per month with Auto Apply. Billing starts immediately. Auto Apply requires separate setup after purchase and has no guaranteed start date.", plans.All[plans.Ultra].MonthlyAutoApplies))
+	week := price(ctx, client, plans.Offers["weekly"])
+	month := price(ctx, client, plans.Offers["monthly"])
+	ultra := price(ctx, client, plans.Offers["ultra"])
+	config := portal(ctx, client, week, month, ultra)
+	if *stage {
+		fmt.Println("Prepared LazyHundred prices and portal in " + mode + " mode")
+		return
+	}
 	if config != previous {
-		_, err = client.V1Products.Update(ctx, productID, &stripe.ProductUpdateParams{Metadata: map[string]string{billing.PortalMetadata: config}})
+		_, err = client.V1Products.Update(ctx, billing.ProductID, &stripe.ProductUpdateParams{Metadata: map[string]string{billing.PortalMetadata: config}})
 		check("Link dedicated portal", err)
 	}
-	fmt.Println("LazyHundred Pro product, weekly and monthly prices and portal ready in " + mode + " mode")
+	fmt.Println("LazyHundred Pro and Ultra products, prices and portal ready in " + mode + " mode")
 	if *withWebhook {
 		webhook(ctx, client, path, data)
 	}
@@ -104,7 +110,7 @@ func webhook(ctx context.Context, c *stripe.Client, path string, data []byte) {
 	if err != nil {
 		fail("Cannot write production configuration")
 	}
-	params := &stripe.WebhookEndpointCreateParams{URL: stripe.String(endpointURL), EnabledEvents: events, Description: stripe.String("LazyHundred Pro subscriptions"), Metadata: map[string]string{"app": appName}}
+	params := &stripe.WebhookEndpointCreateParams{URL: stripe.String(endpointURL), EnabledEvents: events, Description: stripe.String("LazyHundred subscriptions"), Metadata: map[string]string{"app": appName}}
 	params.SetIdempotencyKey("lazyhundred-pro-webhook-v1")
 	w, err := c.V1WebhookEndpoints.Create(ctx, params)
 	if err != nil {
@@ -153,29 +159,40 @@ func check(action string, err error) {
 	fail(action + " failed")
 }
 
-func product(ctx context.Context, client *stripe.Client) string {
+func product(ctx context.Context, client *stripe.Client, productID, name, description string) string {
 	for prod, err := range client.V1Products.List(ctx, &stripe.ProductListParams{IDs: stripe.StringSlice([]string{productID})}) {
 		check("List products", err)
-		if !prod.Active || prod.Metadata["app"] != appName || prod.Name != "LazyHundred Pro" {
+		if !prod.Active || prod.Metadata["app"] != appName || prod.Name != name {
 			fail("An incompatible product already uses ID " + productID)
 		}
+		updates := &stripe.ProductUpdateParams{}
 		if prod.TaxCode == nil || prod.TaxCode.ID == "" {
-			_, err := client.V1Products.Update(ctx, productID, &stripe.ProductUpdateParams{TaxCode: stripe.String(taxCode)})
-			check("Set LazyHundred product tax code", err)
+			updates.TaxCode = stripe.String(taxCode)
+		}
+		if description != "" && prod.Description != description {
+			updates.Description = stripe.String(description)
+		}
+		if updates.TaxCode != nil || updates.Description != nil {
+			_, err := client.V1Products.Update(ctx, productID, updates)
+			check("Update LazyHundred product", err)
 		}
 		return prod.Metadata[billing.PortalMetadata]
 	}
-	_, err := client.V1Products.Create(ctx, &stripe.ProductCreateParams{
-		ID: stripe.String(productID), TaxCode: stripe.String(taxCode), Name: stripe.String("LazyHundred Pro"),
+	params := &stripe.ProductCreateParams{
+		ID: stripe.String(productID), TaxCode: stripe.String(taxCode), Name: stripe.String(name),
 		Metadata: map[string]string{"app": appName},
-	})
+	}
+	if description != "" {
+		params.Description = stripe.String(description)
+	}
+	_, err := client.V1Products.Create(ctx, params)
 	check("Create product", err)
 	return ""
 }
 
-func price(ctx context.Context, client *stripe.Client, interval plans.Interval, unit string) string {
-	key := billing.LookupKey(interval)
-	amount := int64(plans.Prices[interval])
+func price(ctx context.Context, client *stripe.Client, offer plans.Offer) string {
+	key, unit, productID := billing.LookupKey(offer), billing.Unit(offer), billing.ProductFor(offer)
+	amount := int64(offer.Cents)
 	for p, err := range client.V1Prices.List(ctx, &stripe.PriceListParams{LookupKeys: stripe.StringSlice([]string{key})}) {
 		check("List prices", err)
 		if !p.Active || p.Product == nil || p.Product.ID != productID || p.Currency != "usd" || p.UnitAmount != amount ||
@@ -195,9 +212,9 @@ func price(ctx context.Context, client *stripe.Client, interval plans.Interval, 
 	return p.ID
 }
 
-func portal(ctx context.Context, client *stripe.Client, week, month string) string {
+func portal(ctx context.Context, client *stripe.Client, week, month, ultra string) string {
 	// Version our own configuration instead of changing the account-wide default.
-	version := "v1_" + week + "_" + month
+	version := "v2_" + week + "_" + month + "_" + ultra
 	for p, err := range client.V1BillingPortalConfigurations.List(ctx, &stripe.BillingPortalConfigurationListParams{Active: stripe.Bool(true)}) {
 		check("List portal configurations", err)
 		if p.Metadata["app"] == appName && p.Metadata["version"] == version {
@@ -205,7 +222,7 @@ func portal(ctx context.Context, client *stripe.Client, week, month string) stri
 		}
 	}
 	params := &stripe.BillingPortalConfigurationCreateParams{
-		Name:     stripe.String("LazyHundred Pro"),
+		Name:     stripe.String("LazyHundred"),
 		Metadata: map[string]string{"app": appName, "version": version},
 		BusinessProfile: &stripe.BillingPortalConfigurationCreateBusinessProfileParams{
 			PrivacyPolicyURL:  stripe.String("https://lazyhundred.com/privacy"),
@@ -226,12 +243,14 @@ func portal(ctx context.Context, client *stripe.Client, week, month string) stri
 			SubscriptionUpdate: &stripe.BillingPortalConfigurationCreateFeaturesSubscriptionUpdateParams{
 				Enabled: stripe.Bool(true), DefaultAllowedUpdates: stripe.StringSlice([]string{"price", "promotion_code"}),
 				Products: []*stripe.BillingPortalConfigurationCreateFeaturesSubscriptionUpdateProductParams{
-					{Product: stripe.String(productID), Prices: stripe.StringSlice([]string{week, month})},
+					{Product: stripe.String(billing.ProductID), Prices: stripe.StringSlice([]string{week, month})},
+					{Product: stripe.String(billing.UltraProductID), Prices: stripe.StringSlice([]string{ultra})},
 				},
 				ProrationBehavior: stripe.String("always_invoice"),
 				ScheduleAtPeriodEnd: &stripe.BillingPortalConfigurationCreateFeaturesSubscriptionUpdateScheduleAtPeriodEndParams{
 					Conditions: []*stripe.BillingPortalConfigurationCreateFeaturesSubscriptionUpdateScheduleAtPeriodEndConditionParams{
 						{Type: stripe.String("shortening_interval")},
+						{Type: stripe.String("decreasing_item_amount")},
 					},
 				},
 			},

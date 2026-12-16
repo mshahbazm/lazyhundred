@@ -81,7 +81,7 @@ export function SettingsTab() {
           <section className="shrink-0 overflow-hidden rounded-2xl border border-line bg-bg">
             <div className="flex items-center justify-between gap-2 border-b border-line bg-hover/60 px-4 py-3">
               <h2 className="text-base font-semibold tracking-tight">
-                {plan.plan === 'free' ? t.free : t.pro}
+                {t[plan.plan]}
                 {plan.interval && <span className="ml-2 text-xs font-medium text-muted">{t[plan.interval]}</span>}
               </h2>
               <Button size="sm" variant={plan.plan === 'free' ? 'primary' : 'ghost'}
@@ -95,7 +95,8 @@ export function SettingsTab() {
             </div>
             <dl className="divide-y divide-line px-4">
               {[[t.cvs, plan.limits.dailyCvs], [t.letters, plan.limits.dailyLetters], [t.fits, plan.limits.dailyFits],
-                [t.forms, plan.limits.dailyPageAnswers], [t.queue, plan.limits.dailyQueue]].map(([label, count]) => (
+                [t.forms, plan.limits.dailyPageAnswers], [t.queue, plan.limits.dailyQueue],
+                ...(plan.limits.monthlyAutoApplies ? [[t.autoApply, plan.limits.monthlyAutoApplies]] : [])].map(([label, count]) => (
                 <div key={label} className="flex items-center justify-between gap-3 py-3">
                   <dt className="text-muted">{label}</dt><dd className="font-semibold tabular-nums">{count === 0 ? <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs text-accent-dark">{t.pro}</span> : count}</dd>
                 </div>

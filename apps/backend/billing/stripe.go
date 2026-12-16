@@ -5,6 +5,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 	"uuid"
@@ -21,7 +22,29 @@ import (
 const ProductID = "lazyhundred_pro"
 const PortalMetadata = "lazyhundred_portal"
 
-func LookupKey(plan plans.Interval) string { return ProductID + "_" + string(plan) }
+const UltraProductID = "lazyhundred_ultra"
+
+func ProductFor(offer plans.Offer) string {
+	if offer.Plan == plans.Ultra {
+		return UltraProductID
+	}
+	return ProductID
+}
+
+func LookupKey(offer plans.Offer) string {
+	key := ProductFor(offer) + "_" + string(offer.Interval)
+	if offer.Code == "pass" || offer.Code == "starter" {
+		return key
+	}
+	return key + "_" + strconv.Itoa(offer.Cents)
+}
+
+func Unit(offer plans.Offer) string {
+	if offer.Interval == plans.Weekly {
+		return "week"
+	}
+	return "month"
+}
 
 type Stripe struct {
 	refresh        singleflight.Group
@@ -93,30 +116,36 @@ func (s *Stripe) Portal(ctx context.Context, id uuid.UUID) (string, error) {
 	return portal.URL, nil
 }
 
-func (s *Stripe) validPrice(p *stripe.Price, plan plans.Interval) bool {
-	interval := "month"
-	if plan == plans.Weekly {
-		interval = "week"
-	}
-	return p != nil && p.Livemode == s.live && p.Product != nil && p.Product.ID == ProductID &&
-		p.LookupKey == LookupKey(plan) && p.Currency == "usd" &&
-		p.UnitAmount == int64(plans.Prices[plan]) && p.BillingScheme == "per_unit" &&
-		p.Recurring != nil && string(p.Recurring.Interval) == interval &&
+func (s *Stripe) validPrice(p *stripe.Price, offer plans.Offer) bool {
+	return p != nil && p.Livemode == s.live && p.Product != nil && p.Product.ID == ProductFor(offer) &&
+		p.LookupKey == LookupKey(offer) && p.Currency == "usd" &&
+		p.UnitAmount == int64(offer.Cents) && p.BillingScheme == "per_unit" &&
+		p.Recurring != nil && string(p.Recurring.Interval) == Unit(offer) &&
 		p.Recurring.IntervalCount == 1 && p.Recurring.UsageType == "licensed"
+}
+
+func (s *Stripe) subscriptionCode(p *stripe.Price) plans.Plan {
+	for code, offer := range plans.Subscriptions {
+		if s.validPrice(p, offer) {
+			return code
+		}
+	}
+	return ""
 }
 
 // Serialize checkout against another tab, a webhook and account deletion.
 // Close abandoned sessions before offering a different interval so two
 // browser windows cannot each start a subscription.
-func (s *Stripe) Checkout(ctx context.Context, id uuid.UUID, plan plans.Interval) (string, error) {
-	if s == nil || plans.Prices[plan] == 0 {
+func (s *Stripe) Checkout(ctx context.Context, id uuid.UUID, choice string) (string, error) {
+	offer, ok := plans.Offers[choice]
+	if s == nil || !ok {
 		return "", ErrUnavailable
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	var price *stripe.Price
 	for p, err := range s.client.V1Prices.List(ctx, &stripe.PriceListParams{
-		LookupKeys: stripe.StringSlice([]string{LookupKey(plan)}), Active: stripe.Bool(true),
+		LookupKeys: stripe.StringSlice([]string{LookupKey(offer)}), Active: stripe.Bool(true),
 	}) {
 		if err != nil {
 			return "", err
@@ -124,7 +153,7 @@ func (s *Stripe) Checkout(ctx context.Context, id uuid.UUID, plan plans.Interval
 		price = p
 		break
 	}
-	if !s.validPrice(price, plan) || !price.Active {
+	if !s.validPrice(price, offer) || !price.Active {
 		return "", ErrUnavailable
 	}
 	var target string
@@ -138,7 +167,7 @@ func (s *Stripe) Checkout(ctx context.Context, id uuid.UUID, plan plans.Interval
 		if err != nil {
 			return err
 		}
-		if active := (plans.Dates{Plan: u.Plan, ExpiresAt: u.ExpiresAt}).At(date.Now(ctx)); active.Plan == plans.Pro {
+		if active := (plans.Dates{Plan: u.Plan, ExpiresAt: u.ExpiresAt}).At(date.Now(ctx)); active.Plan != plans.Free {
 			if active.Interval != "" {
 				target, err = s.Portal(ctx, id)
 				return err
@@ -194,7 +223,7 @@ func (s *Stripe) Checkout(ctx context.Context, id uuid.UUID, plan plans.Interval
 				Metadata: map[string]string{"app": "lazyhundred", "userId": id.String()},
 			},
 			LineItems:  []*stripe.CheckoutSessionCreateLineItemParams{{Price: stripe.String(price.ID), Quantity: stripe.Int64(1)}},
-			SuccessURL: stripe.String(s.appURL + "/app/pro?return=1"), CancelURL: stripe.String(s.appURL + "/app/pro?plan=" + string(plan)),
+			SuccessURL: stripe.String(s.appURL + "/app/pro?return=1"), CancelURL: stripe.String(s.appURL + "/app/pro?plan=" + choice),
 		})
 		if err != nil {
 			return err

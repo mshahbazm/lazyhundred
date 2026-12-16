@@ -5,7 +5,7 @@
 // a request to one of our own /v1 routes, sent through the app itself with
 // the caller's own Authorization (never cookies), so it meets the same
 // sign-in, agent scope, plan, limits, validation and per-person scoping as
-// any client. Free and Pro accounts both connect with consent.
+// any client. All plans connect with consent.
 //
 // Nothing here reads the database or calls a domain package. Add a tool:
 // add (or reuse) a route, put it on agents' allow-list, add its definition to

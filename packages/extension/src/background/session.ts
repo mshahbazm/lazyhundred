@@ -49,7 +49,7 @@ async function reconcile(msg: SessionRequest) {
   // Never persist entitlement information with the device's token.
   const next = session && { token: session.token, userId: session.userId, name: session.name, email: session.email }
   await apply(current, next, msg.type === 'signIn')
-  await store.setSession('overlayPro', session?.access?.plan === 'pro'
+  await store.setSession('overlayPro', session?.access?.plan === 'pro' || session?.access?.plan === 'ultra'
     ? { userId: session.userId, expiresAt: session.access.expiresAt } : null)
   return { userId: next?.userId ?? null }
 }

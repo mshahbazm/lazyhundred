@@ -1,7 +1,8 @@
-// GET /v1/me/plan. The backend enforces the same daily limits for both Pro intervals.
-export type Plan = 'free' | 'pro'
+// GET /v1/me/plan. The backend enforces the same daily limits for Pro and Ultra.
+export type Plan = 'free' | 'pro' | 'ultra'
 
 export type PlanLimits = {
+  monthlyAutoApplies: number
   jobDelayHours: number
   dailyCvs: number
   dailyLetters: number

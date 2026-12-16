@@ -31,27 +31,29 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 	return inertia.Render("Support", inertia.Props{
-		"subscribed": subscribed,
-		"interval":   interval,
-		"weekly":     plans.Prices[plans.Weekly],
-		"monthly":    plans.Prices[plans.Monthly],
-		"freeHours":  int(plans.FreeJobDelay.Hours()),
-		"freeLimits": plans.All[plans.Free],
-		"proLimits":  plans.All[plans.Pro],
-		"linked":     linked,
-		"ready":      services.From(r).Billing != nil,
+		"subscribed":         subscribed,
+		"interval":           interval,
+		"weekly":             plans.Offers["weekly"].Cents,
+		"monthly":            plans.Offers["monthly"].Cents,
+		"ultra":              plans.Offers["ultra"].Cents,
+		"monthlyAutoApplies": plans.All[plans.Ultra].MonthlyAutoApplies,
+		"freeHours":          int(plans.FreeJobDelay.Hours()),
+		"freeLimits":         plans.All[plans.Free],
+		"proLimits":          plans.All[plans.Pro],
+		"linked":             linked,
+		"ready":              services.From(r).Billing != nil,
 	})
 }
 
 func Checkout(r *web.Request) *web.Response {
-	interval := plans.Interval(r.PathValue("plan"))
-	// A checkout page that was open during deployment may send the old key.
-	for k, code := range plans.SubscriptionCodes {
-		if string(interval) == string(code) {
-			interval = k
-		}
+	choice := r.PathValue("plan")
+	switch choice {
+	case "pass":
+		choice = "weekly"
+	case "starter":
+		choice = "monthly"
 	}
-	return redirect(services.From(r).Billing.Checkout(r, models.CurrentUser(r).ID, interval))
+	return redirect(services.From(r).Billing.Checkout(r, models.CurrentUser(r).ID, choice))
 }
 func Portal(r *web.Request) *web.Response {
 	return redirect(services.From(r).Billing.Portal(r, models.CurrentUser(r).ID))

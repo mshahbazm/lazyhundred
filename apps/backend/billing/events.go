@@ -11,8 +11,6 @@ import (
 	"github.com/stripe/stripe-go/v84"
 	"github.com/stripe/stripe-go/v84/webhook"
 	"go.laravel.com/db"
-
-	"app/plans"
 )
 
 // WebhookEvents is also used by the Stripe provisioning command.
@@ -83,11 +81,8 @@ func (s *Stripe) syncCustomer(ctx context.Context, c string) error {
 				continue
 			}
 			item := sub.Items.Data[0]
-			plan := plans.Weekly
-			if !s.validPrice(item.Price, plan) {
-				plan = plans.Monthly
-			}
-			if !s.validPrice(item.Price, plan) || item.Quantity != 1 {
+			code := s.subscriptionCode(item.Price)
+			if code == "" || item.Quantity != 1 {
 				continue
 			}
 			// Never advance access into an unpaid period. Let the previous paid
@@ -111,12 +106,12 @@ func (s *Stripe) syncCustomer(ctx context.Context, c string) error {
 			if _, err = db.Exec(ctx, "update app.billing_accounts set subscription_id=? where user_id=?", sub.ID, id); err != nil {
 				return err
 			}
-			_, err = db.Exec(ctx, `update app.users set plan=?,plan_started_at=?,plan_expires_at=?,updated_at=now() where id=?`, plans.SubscriptionCodes[plan], time.Unix(item.CurrentPeriodStart, 0), time.Unix(end, 0), id)
+			_, err = db.Exec(ctx, `update app.users set plan=?,plan_started_at=?,plan_expires_at=?,updated_at=now() where id=?`, code, time.Unix(item.CurrentPeriodStart, 0), time.Unix(end, 0), id)
 			return err
 		}
 		// Never remove a manual plan for someone who only opened Checkout.
 		_, err = db.Exec(ctx, `update app.users set plan='free',plan_started_at=now(),plan_expires_at=null,updated_at=now()
-   where id=? and plan in ('pass','starter') and exists(select 1 from app.billing_accounts where user_id=? and subscription_id is not null)`, id, id)
+   where id=? and plan in ('pass','starter','pro_weekly','pro_monthly','ultra_monthly') and exists(select 1 from app.billing_accounts where user_id=? and subscription_id is not null)`, id, id)
 		if err != nil {
 			return err
 		}

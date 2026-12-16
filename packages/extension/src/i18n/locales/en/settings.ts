@@ -4,6 +4,8 @@ export const settings = {
   planTitle: "Plan and billing",
   free: "Free",
   pro: "Pro",
+  ultra: "Ultra",
+  autoApply: "Auto Apply per month",
   upgrade: "Get Pro",
   cvs: "Tailored résumés per day",
   letters: "AI cover letters per day",

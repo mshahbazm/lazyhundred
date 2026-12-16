@@ -344,7 +344,7 @@ function Sidebar({ rail }: { rail: boolean }) {
       </Link>
 
       <ul className="space-y-0.5">
-        {NAV.filter((item) => item.to !== '/pro' || !me || me.plan === 'free').map((item) => {
+        {NAV.filter((item) => item.to !== '/pro' || me?.plan !== 'ultra').map((item) => {
           const label = t.nav[item.label]
           const active = item.to === current?.to
           return (

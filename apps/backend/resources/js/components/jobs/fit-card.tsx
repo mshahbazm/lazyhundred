@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { errorText } from '@/lib/errors'
 import { cn } from '@/lib/cn'
-import { pageHref, useMaybeMe } from '@/lib/me'
+import { hasProAccess, pageHref, useMaybeMe } from '@/lib/me'
 import { useReloadWhile } from '@/lib/reload'
 import fitAnimation from './art/profile-fit.gif'
 import fitStill from './art/profile-fit.png'
@@ -35,7 +35,7 @@ function bandOf(score: number): Band {
 export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | null; run?: JobFit | null }) {
   const t = useT()
   const f = t.jobs.fit
-  const pro = useMaybeMe()?.plan === 'pro'
+  const pro = hasProAccess(useMaybeMe())
   const [posting, setPosting] = useState<FitDepth | null>(null)
   const [error, setError] = useState<string>()
   const rating = run?.status === 'rating' ? run.depth : null

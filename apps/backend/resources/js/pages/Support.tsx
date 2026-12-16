@@ -21,7 +21,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import { ChromeIcon, FirefoxIcon, GitHubIcon } from '@/components/app/brand-icons'
 import { CopyButton } from '@/components/app/copy-block'
-import { ManageBilling } from '@/components/app/manage-billing'
+import { AutoApplySetup, ManageBilling } from '@/components/app/manage-billing'
 import { LogoMark, Mascot } from '@/components/app/logo'
 import { ClaudeLogo, CodexLogo, CursorLogo, OpenAiLogo } from '@/components/mcp/app-logos'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -37,6 +37,8 @@ import type { PlanLimits, PlanStatus } from '@/types/applying'
 type Props = {
   weekly: number
   monthly: number
+  ultra: number
+  monthlyAutoApplies: number
   freeHours: number
   freeLimits: PlanLimits
   proLimits: PlanLimits
@@ -134,7 +136,7 @@ function Plans(props: Props) {
         <div className="mb-5 flex items-center justify-center gap-3 text-lg font-semibold tracking-tight @2xl:mb-7 @2xl:justify-start">
           <Mascot mood="excited" className="size-8 @3xl:size-10" />
           <span>
-            {common.appName} {settings.plans.pro}
+            {common.appName} {settings.plans.pro} &amp; {settings.plans.ultra}
           </span>
         </div>
         <h1 className="text-[clamp(1.625rem,9cqw,2.25rem)] leading-[1.08] font-bold tracking-[-0.045em] text-balance text-black @sm:text-[2.5rem] @2xl:text-[4.9cqw]">
@@ -177,16 +179,18 @@ function price(locale: string, cents: number) {
   }).format(cents / 100)
 }
 
-function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interval }: Props) {
+function Pricing({ weekly, monthly, ultra, monthlyAutoApplies, linked: customer, subscribed, ready, interval }: Props) {
   const { support: t, nav, settings } = useT()
   const { locale } = useLocale()
   const me = useMaybeMe()
   const params = new URLSearchParams(usePage().url.split('?')[1])
-  const [choice, setChoice] = useState(params.get('plan') === 'weekly' ? 'weekly' : 'monthly')
+  const selected = params.get('plan')
+  const [choice, setChoice] = useState(selected === 'weekly' || selected === 'ultra' ? selected : 'monthly')
   const action = useAction<string>((url) => ({ method: 'post', url }))
   const options = [
-    { plan: 'weekly', cost: weekly },
-    { plan: 'monthly', cost: monthly },
+    { plan: 'weekly', cost: weekly, tier: 'pro', period: 'weekly' },
+    { plan: 'monthly', cost: monthly, tier: 'pro', period: 'monthly' },
+    { plan: 'ultra', cost: ultra, tier: 'ultra', period: 'monthly' },
   ] as const
 
   // The Stripe redirect can beat its webhook. Only the server grants access.
@@ -196,12 +200,26 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
   if (me && me.plan !== 'free') {
     return (
       <div className="text-center">
-        <h2 className="mb-4 text-xl font-semibold tracking-tight">{t.thanks}</h2>
+        <h2 className="mb-4 text-xl font-semibold tracking-tight">
+          {t.thanks} · {settings.plans[me.plan]}{interval && <> · {settings.intervals[interval]}</>}
+        </h2>
+        {me.plan === 'ultra' && (
+          <div className="mb-5 space-y-3 text-sm">
+            <p>{t.ultraBody(monthlyAutoApplies)}</p>
+            <AutoApplySetup />
+          </div>
+        )}
         {subscribed && interval ? (
           <>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {settings.plans.pro} · {settings.intervals[interval]}
-            </p>
+            {me.plan === 'pro' && (
+              <div className="mb-5 space-y-2 rounded-xl bg-brand-wash p-4 text-sm">
+                <p className="font-semibold text-brand-strong">
+                  {settings.plans.ultra} · {price(locale, ultra)} · {settings.intervals.monthly}
+                </p>
+                <p>{t.ultraBody(monthlyAutoApplies)}</p>
+                <p className="text-muted-foreground">{t.setupNote}</p>
+              </div>
+            )}
             <ManageBilling ready={ready} />
           </>
         ) : (
@@ -237,10 +255,10 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
     <>
       <fieldset className="grid min-w-0 gap-3" disabled={action.isPending}>
         <legend className="mb-5 text-xl font-semibold tracking-tight @sm:text-2xl">{t.choose}</legend>
-        {options.map(({ plan, cost }) => (
+        {options.map(({ plan, cost, tier, period }) => (
           <label
             key={plan}
-            className="flex cursor-pointer items-center gap-2 rounded-xl border border-input px-2 py-3.5 transition-colors hover:border-foreground/50 has-checked:border-brand has-checked:bg-brand-wash has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-foreground @xs:px-3 @sm:gap-3 @sm:px-4"
+            className="flex cursor-pointer flex-wrap items-center gap-2 rounded-xl border border-input px-2 py-3.5 transition-colors hover:border-foreground/50 has-checked:border-brand has-checked:bg-brand-wash has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-foreground @xs:px-3 @sm:gap-3 @sm:px-4"
           >
             <input
               className="size-4 shrink-0 cursor-pointer accent-brand"
@@ -254,7 +272,8 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
               }}
             />
             <span className="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-medium">
-              {settings.intervals[plan]}
+              <span className="font-semibold">{settings.plans[tier]}</span>
+              <span className="text-sm text-muted-foreground">{settings.intervals[period]}</span>
               {plan === 'monthly' && monthly < 4 * weekly && (
                 <span className="hidden rounded-md bg-success-soft px-2 py-0.5 text-xs font-semibold text-success @xs:inline">
                   {t.value}
@@ -262,9 +281,15 @@ function Pricing({ weekly, monthly, linked: customer, subscribed, ready, interva
               )}
             </span>
             <span className="shrink-0 text-xl font-semibold tracking-tight @xs:text-2xl">{price(locale, cost)}</span>
+            {tier === 'ultra' && (
+              <span className="w-full pl-6 text-sm leading-5 text-muted-foreground @sm:pl-7">
+                {t.ultraBody(monthlyAutoApplies)}
+              </span>
+            )}
           </label>
         ))}
       </fieldset>
+      {choice === 'ultra' && <p role="status" className="mt-4 text-sm leading-5">{t.setupNote}</p>}
       {!ready ? (
         <p role="status" className="mt-5 text-center text-sm text-muted-foreground">
           {settings.noPayments}
@@ -499,7 +524,7 @@ function PricingLink() {
   )
 }
 
-function Comparison({ freeHours, freeLimits, proLimits }: Props) {
+function Comparison({ freeHours, freeLimits, proLimits, monthlyAutoApplies }: Props) {
   const { support: t, settings, mcp } = useT()
   const { locale } = useLocale()
   const included = <CheckIcon className="mx-auto size-5" aria-label={settings.included} />
@@ -514,6 +539,7 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
     [mcp.searches, freeLimits.mcpReads.searchesPerDay, proLimits.mcpReads.searchesPerDay],
     [mcp.views, freeLimits.mcpReads.jobViewsPerDay, proLimits.mcpReads.jobViewsPerDay],
     [t.autofill, included, included, t.soon],
+    [t.autoApply, excluded, excluded, undefined, monthlyAutoApplies],
   ] as const
 
   return (
@@ -530,17 +556,18 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
       >
         <thead>
           <tr>
-            <td className="w-[42%] @sm:w-1/2" />
+            <td className="w-[35%] @sm:w-[40%]" />
             <th scope="col" className="py-4 font-semibold text-muted-foreground">
               {settings.plans.free}
             </th>
             <th scope="col" className="rounded-t-xl bg-brand-soft py-4 font-semibold text-brand-strong">
               {settings.plans.pro}
             </th>
+            <th scope="col" className="py-4 font-semibold">{settings.plans.ultra}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(([feature, free, pro, note]) => (
+          {rows.map(([feature, free, pro, note, ultra]) => (
             <tr key={feature} className="group odd:bg-muted/70">
               <th scope="row" className="rounded-l-xl py-4 pr-3 pl-2 text-left font-medium @sm:pl-4">
                 {feature}
@@ -550,6 +577,7 @@ function Comparison({ freeHours, freeLimits, proLimits }: Props) {
               <td className="bg-brand-soft/60 px-1 py-4 font-semibold text-brand-strong group-odd:bg-brand-soft group-last:rounded-b-xl">
                 {pro}
               </td>
+              <td className="rounded-r-xl px-1 py-4 font-semibold">{ultra ?? pro}</td>
             </tr>
           ))}
         </tbody>
@@ -678,12 +706,13 @@ function OpenSource() {
   )
 }
 
-function Questions({ freeHours, weekly, monthly }: Props) {
+function Questions({ freeHours, weekly, monthly, monthlyAutoApplies }: Props) {
   const { support: t } = useT()
   const { locale } = useLocale()
   const questions = [
     [t.access, t.accessBody(jobAge(locale, freeHours))],
     [t.free, t.freeBody],
+    [t.ultraQuestion, t.ultraBody(monthlyAutoApplies) + ' ' + t.setupNote],
     [t.mcpQuestion, t.mcpAnswer],
     [t.billing, t.billingBody(price(locale, 4 * weekly), price(locale, monthly))],
     [t.change, t.changeBody],

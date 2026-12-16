@@ -4,6 +4,8 @@ export const settings = {
   planTitle: "Tarif und Abrechnung",
   free: "Kostenlos",
   pro: "Pro",
+  ultra: "Ultra",
+  autoApply: "Auto Apply pro Monat",
   upgrade: "Pro holen",
   cvs: "Angepasste Lebensläufe pro Tag",
   letters: "KI-Anschreiben pro Tag",

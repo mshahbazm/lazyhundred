@@ -87,6 +87,7 @@ export type Application = {
 }
 
 export type PlanLimits = {
+  monthlyAutoApplies: number
   jobDelayHours: number
   dailyCvs: number
   dailyLetters: number

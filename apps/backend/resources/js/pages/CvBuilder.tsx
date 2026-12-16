@@ -19,7 +19,7 @@ import {
   type Format,
 } from '@/components/cvs/template-picker'
 import { useT } from '@/i18n'
-import { pageHref, useMaybeMe } from '@/lib/me'
+import { hasProAccess, pageHref, useMaybeMe } from '@/lib/me'
 import type { Resume, SavedProfile, UploadedResume } from '@/types/account'
 
 type Props = {
@@ -52,7 +52,7 @@ export default function CvBuilder({
   const profile = useMemo(() => saved && normalizeProfile(saved.data), [saved])
   const ready = !!profile && (!!resume || !!profile.identity.firstName.trim())
   const preview = useMemo(() => previewsFor(ready ? { profile, content } : null), [profile, content, ready])
-  const job = me?.plan === 'pro' ? (tailorJob ?? null) : null
+  const job = hasProAccess(me) ? (tailorJob ?? null) : null
   const current = resume ? getTemplate(resume.templateId ?? undefined) : undefined
   const filter = query.get('format')
   const format =

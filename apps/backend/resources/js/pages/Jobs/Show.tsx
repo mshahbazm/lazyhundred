@@ -18,7 +18,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { backToList } from '@/lib/job-navigation'
-import { pageHref, useMaybeMe } from '@/lib/me'
+import { hasProAccess, pageHref, useMaybeMe } from '@/lib/me'
 import type { CompanyProfile, JobDetail, JobFit } from '@/types/jobs'
 
 /**
@@ -142,7 +142,7 @@ function Job({ job, fit, fitRun }: { job: JobDetail; fit?: JobFit | null; fitRun
                 </a>
               </>
             )}{' '}
-            {me?.plan === 'pro' && (
+            {hasProAccess(me) && (
               <Link
                 href={pageHref(`/cvs/new?tailor=${job.id}`)}
                 className="font-medium text-brand-strong underline-offset-4 hover:underline"

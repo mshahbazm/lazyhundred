@@ -4,6 +4,8 @@ export const settings = {
   planTitle: "Plan i płatności",
   free: "Darmowy",
   pro: "Pro",
+  ultra: "Ultra",
+  autoApply: "Auto Apply miesięcznie",
   upgrade: "Przejdź na Pro",
   cvs: "Dopasowane CV dziennie",
   letters: "Listy motywacyjne z AI dziennie",

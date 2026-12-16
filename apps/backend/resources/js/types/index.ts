@@ -2,7 +2,7 @@
 import '@inertiajs/core'
 import type { LocaleCode } from '@/i18n'
 
-export type Plan = 'free' | 'pro'
+export type Plan = 'free' | 'pro' | 'ultra'
 
 /** The signed-in account: the same shape as GET /v1/me (handlers/me). */
 export type Me = {

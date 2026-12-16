@@ -251,7 +251,7 @@ function PlanEditor({ user, plans }: { user: User; plans: Plan[] }) {
   const [plan, setPlanChoice] = useState<Plan>(user.planStatus.plan)
   const [days, setDays] = useState('')
   const s = user.planStatus
-  const dayCount = plan === 'pro' && days.trim() ? Number(days) : null
+  const dayCount = plan !== 'free' && days.trim() ? Number(days) : null
   const valid = dayCount === null || (Number.isInteger(dayCount) && dayCount >= 1 && dayCount <= 3650)
 
   return (
@@ -261,7 +261,7 @@ function PlanEditor({ user, plans }: { user: User; plans: Plan[] }) {
         <p className="text-sm">
           {c.inForce(t.settings.plans[s.plan])}
           {s.interval && <> · {t.settings.intervals[s.interval]}</>}
-          {s.plan === 'pro' && !user.subscribed && (
+          {s.plan !== 'free' && !user.subscribed && (
             <span className="text-muted-foreground"> · {s.expiresAt ? c.until(f.date(s.expiresAt)) : c.openEnded}</span>
           )}
         </p>
@@ -302,7 +302,7 @@ function PlanEditor({ user, plans }: { user: User; plans: Plan[] }) {
                 ))}
               </NativeSelect>
             </label>
-            {plan === 'pro' && (
+            {plan !== 'free' && (
               <label className="grid gap-1 text-xs text-muted-foreground">
                 {c.days}
                 <Input
@@ -327,7 +327,7 @@ function PlanEditor({ user, plans }: { user: User; plans: Plan[] }) {
               {c.savePlan}
             </Button>
           </div>
-          {plan === 'pro' && <p className="text-xs text-muted-foreground">{c.daysHint}</p>}
+          {plan !== 'free' && <p className="text-xs text-muted-foreground">{c.daysHint}</p>}
           <InlineError code={error} />
           {saved && (
             <p role="status" className="text-xs text-success">

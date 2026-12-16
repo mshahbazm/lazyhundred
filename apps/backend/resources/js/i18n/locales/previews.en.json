@@ -1,7 +1,7 @@
 {
   "home": { "art": "find", "title": "Find jobs that fit your experience", "heading": "Find jobs that fit.", "accent": "Apply faster.", "description": "Upload your résumé to see your best matches first. Explore jobs, build your CV and fill out applications with LazyHundred." },
   "about": { "art": "job", "title": "How LazyHundred works", "heading": "From job search", "accent": "to application.", "description": "See how LazyHundred matches you with jobs and helps you prepare applications you review and submit yourself." },
-  "pro": { "art": "pro", "title": "LazyHundred Pro", "heading": "See new jobs", "accent": "sooner with Pro.", "description": "Get early access to jobs, check your fit and tailor a CV for each role with LazyHundred Pro." },
+  "pro": { "art": "pro", "title": "LazyHundred Pro and Ultra pricing", "heading": "See new jobs", "accent": "sooner.", "description": "Compare Free, Pro and Ultra. Get Early Access to new jobs with Pro or add Auto Apply with Ultra." },
   "mcp": { "art": "connect", "title": "LazyHundred MCP", "heading": "Find jobs in", "accent": "your AI app.", "description": "Connect your AI app to LazyHundred with MCP to search jobs and review listings in your conversation." },
   "profile": { "art": "cv", "title": "Your job profile", "heading": "One profile.", "accent": "Better matches.", "description": "Bring your experience, skills and work history together to get personal job recommendations." },
   "applications": { "art": "job", "title": "Job applications", "heading": "Keep track of", "accent": "every application.", "description": "Keep your job applications and their progress together in LazyHundred." },

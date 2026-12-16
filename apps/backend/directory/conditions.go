@@ -39,8 +39,7 @@ func ReaderOf(user *models.User, now time.Time) Reader {
 	if user == nil {
 		panic("directory: ReaderOf needs a signed-in person; a guest reads with GuestReader")
 	}
-	plan := user.PlanDates().At(now).Plan
-	return Reader{ID: user.ID, Fresh: plan == plans.Pro, Now: now}
+	return Reader{ID: user.ID, Fresh: user.PlanDates().Paid(now), Now: now}
 }
 
 // GuestReader is someone not signed in, reading the public board at now.

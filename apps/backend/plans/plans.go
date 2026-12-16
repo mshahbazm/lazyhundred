@@ -1,4 +1,4 @@
-// Package plans defines account access independently of how Pro is billed.
+// Package plans defines account access independently of how subscriptions are billed.
 package plans
 
 import "time"
@@ -8,6 +8,7 @@ type Plan string
 const (
 	Free            Plan = "free"
 	Pro             Plan = "pro"
+	Ultra           Plan = "ultra"
 	EarlyAccessDays      = 7
 	FreeJobDelay         = EarlyAccessDays * 24 * time.Hour
 	GuestJobDelay        = FreeJobDelay
@@ -15,11 +16,10 @@ const (
 	MCPPageSize          = 20
 )
 
-var IDs = []Plan{Free, Pro}
+var IDs = []Plan{Free, Pro, Ultra}
 
-func IsPlan(s string) bool { return Plan(s) == Free || Plan(s) == Pro }
+func IsPlan(s string) bool { return Plan(s) == Free || Plan(s) == Pro || Plan(s) == Ultra }
 
-// Interval distinguishes recurring prices. Both buy exactly the same access.
 type Interval string
 
 const (
@@ -27,25 +27,49 @@ const (
 	Monthly Interval = "monthly"
 )
 
-var Prices = map[Interval]int{Weekly: 900, Monthly: 1900}
+// The stored code distinguishes a billed subscription from a manual grant.
+// Checkout accepts only the current offers. Old codes retain their actual price.
+type Offer struct {
+	Plan     Plan
+	Interval Interval
+	Code     Plan
+	Cents    int
+}
 
-// Stored identifiers predate Pro. Keep them for Stripe renewals and distinguish
-// them from manually granted access when a subscription ends.
-var SubscriptionCodes = map[Interval]Plan{Weekly: "pass", Monthly: "starter"}
+var Offers = map[string]Offer{
+	"weekly":  {Pro, Weekly, "pro_weekly", 499},
+	"monthly": {Pro, Monthly, "pro_monthly", 1499},
+	"ultra":   {Ultra, Monthly, "ultra_monthly", 3990},
+}
+
+var Subscriptions = map[Plan]Offer{
+	"pass":    {Pro, Weekly, "pass", 900},
+	"starter": {Pro, Monthly, "starter", 1900},
+}
+
+func init() {
+	for _, offer := range Offers {
+		Subscriptions[offer.Code] = offer
+	}
+	ultra := All[Pro]
+	ultra.MonthlyAutoApplies = 250
+	All[Ultra] = ultra
+}
 
 // Limits are daily allowances shared by the API, workers and both UIs.
 // Queueing and preparing answers are separate operations.
 type Limits struct {
-	JobDelayHours     int      `json:"jobDelayHours"`
-	DailyCVs          int      `json:"dailyCvs"`
-	DailyLetters      int      `json:"dailyLetters"`
-	DailyFits         int      `json:"dailyFits"`
-	DailyPageAnswers  int      `json:"dailyPageAnswers"`
-	DailyPreparations int      `json:"dailyPreparations"`
-	DailyPolishes     int      `json:"dailyPolishes"`
-	DailyQueue        int      `json:"dailyQueue"`
-	MCP               bool     `json:"mcp"`
-	MCPReads          MCPReads `json:"mcpReads"`
+	MonthlyAutoApplies int      `json:"monthlyAutoApplies"`
+	JobDelayHours      int      `json:"jobDelayHours"`
+	DailyCVs           int      `json:"dailyCvs"`
+	DailyLetters       int      `json:"dailyLetters"`
+	DailyFits          int      `json:"dailyFits"`
+	DailyPageAnswers   int      `json:"dailyPageAnswers"`
+	DailyPreparations  int      `json:"dailyPreparations"`
+	DailyPolishes      int      `json:"dailyPolishes"`
+	DailyQueue         int      `json:"dailyQueue"`
+	MCP                bool     `json:"mcp"`
+	MCPReads           MCPReads `json:"mcpReads"`
 }
 
 // MCPReads applies per account, across all connected apps.
@@ -83,15 +107,16 @@ func (d Dates) At(now time.Time) InForce {
 	if d.ExpiresAt != nil && !d.ExpiresAt.After(now) {
 		return InForce{Plan: Free}
 	}
-	for interval, code := range SubscriptionCodes {
-		if d.Plan == code {
-			return InForce{Plan: Pro, Interval: interval, ExpiresAt: d.ExpiresAt}
-		}
+	if offer, ok := Subscriptions[d.Plan]; ok {
+		return InForce{Plan: offer.Plan, Interval: offer.Interval, ExpiresAt: d.ExpiresAt}
 	}
-	if d.Plan == Pro || d.Plan == "max" {
-		return InForce{Plan: Pro, ExpiresAt: d.ExpiresAt}
+	if d.Plan == "max" {
+		d.Plan = Pro
+	}
+	if d.Plan == Pro || d.Plan == Ultra {
+		return InForce{Plan: d.Plan, ExpiresAt: d.ExpiresAt}
 	}
 	return InForce{Plan: Free}
 }
 
-func (d Dates) Paid(now time.Time) bool { return d.At(now).Plan == Pro }
+func (d Dates) Paid(now time.Time) bool { return d.At(now).Plan != Free }

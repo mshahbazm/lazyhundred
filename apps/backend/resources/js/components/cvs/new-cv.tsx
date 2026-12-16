@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n'
 import { useAction } from '@/lib/actions'
-import { pageHref, useMe } from '@/lib/me'
+import { hasProAccess, pageHref, useMe } from '@/lib/me'
 import type { Resume } from '@/types/account'
 import { drawAndStore, type CvContent } from './draw'
 import { templateName } from './template-picker'
@@ -18,7 +18,7 @@ export type TailorJob = { id: string; title: string; company: string }
 
 export function NewCv({ profile, templateId, job }: { profile: Profile; templateId: string; job: TailorJob | null }) {
   const t = useT()
-  const pro = useMe().plan === 'pro'
+  const pro = hasProAccess(useMe())
   const [tailoring, setTailoring] = useState(!!job && pro)
   const [jobText, setJobText] = useState('')
   const [note, setNote] = useState('')

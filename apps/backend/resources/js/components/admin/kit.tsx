@@ -396,7 +396,7 @@ export function PlanLabel({ user }: { user: UserRow }) {
       {plan === 'free' && planExpiresAt && Date.parse(planExpiresAt) <= Date.now() && (
         <>
           {' '}
-          ({t.settings.plans.pro} {t.admin.users.lapsed})
+          ({t.admin.users.lapsed})
         </>
       )}
     </span>

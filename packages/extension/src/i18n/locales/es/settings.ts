@@ -4,6 +4,8 @@ export const settings = {
   planTitle: "Plan y facturación",
   free: "Gratis",
   pro: "Pro",
+  ultra: "Ultra",
+  autoApply: "Auto Apply al mes",
   upgrade: "Pasar a Pro",
   cvs: "CV adaptados al día",
   letters: "Cartas con IA al día",

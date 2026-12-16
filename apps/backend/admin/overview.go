@@ -262,7 +262,7 @@ func countUsers(ctx context.Context) (UserCounts, error) {
 		select count(*) as total,
 		  count(*) filter (where created_at > now() - interval '7 days') as new_7d,
 		  count(*) filter (where last_seen_at > now() - interval '1 day') as active_today,
-		  count(*) filter (where `+activePro+`) as paid,
+		  count(*) filter (where `+activePlan+` <> 'free') as paid,
 		  count(*) filter (where role = 'admin') as admins
 		from app.users`)
 }

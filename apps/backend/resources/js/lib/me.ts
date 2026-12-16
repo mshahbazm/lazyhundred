@@ -13,6 +13,10 @@ export function useMaybeMe(): Me | null {
   return usePage().props.auth?.user ?? null
 }
 
+export function hasProAccess(user: Me | null) {
+  return user?.plan === 'pro' || user?.plan === 'ultra'
+}
+
 /** The dashboard path the page is on, without the /app base or the query: "/profile"; the board's list is "/jobs". */
 export function usePath(): string {
   const address = usePage().url.split(/[?#]/)[0]

@@ -33,15 +33,18 @@ type UserRow struct {
 	LastSeenAt    *time.Time     `db:"last_seen_at" json:"lastSeenAt"`
 }
 
-// A stored subscription code is a billing interval. Every surface shows
-// the effective tier, including Free after access has expired.
+// Resolve stored subscription codes before showing a plan and billing interval.
 func (u *UserRow) resolvePlan(now time.Time) {
 	active := plans.Dates{Plan: u.Plan, ExpiresAt: u.PlanExpiresAt}.At(now)
 	u.Plan, u.Interval = active.Plan, active.Interval
 }
 
 // Match the totals on the overview, including open-ended grants.
-const activePro = "(plan in ('pro','pass','starter','max') and (plan_expires_at is null or plan_expires_at > now()))"
+const activePlan = `(case
+ when plan_expires_at <= now() then 'free'
+ when plan in ('ultra','ultra_monthly') then 'ultra'
+ when plan in ('pro','pass','starter','max','pro_weekly','pro_monthly') then 'pro'
+ else 'free' end)`
 
 // Each count is a lookup on the person's own index.
 const userRowColumns = `u.id, u.email, u.name, u.role, u.plan, u.plan_expires_at,
@@ -69,7 +72,7 @@ func Users(ctx context.Context, f UserFilters) (Page[UserRow], error) {
 		w.Add("u.email ilike ? or u.name ilike ?", contains(f.Q), contains(f.Q))
 	}
 	if plans.IsPlan(f.Plan) {
-		w.Add(activePro+" = ?", f.Plan == string(plans.Pro))
+		w.Add(activePlan+" = ?", f.Plan)
 	}
 	if f.Role != "" {
 		w.Add("u.role = ?", f.Role)

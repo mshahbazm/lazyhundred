@@ -19,7 +19,11 @@ type Status struct {
 
 func (d Dates) Status(now time.Time) Status {
 	active := d.At(now)
-	return Status{InForce: active, Limits: All[active.Plan], PriceCents: Prices[active.Interval]}
+	status := Status{InForce: active, Limits: All[active.Plan]}
+	if active.Interval != "" {
+		status.PriceCents = Subscriptions[d.Plan].Cents
+	}
+	return status
 }
 
 func StatusOf(ctx context.Context, userID uuid.UUID) (Status, error) {

@@ -3,6 +3,16 @@ import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { useAction } from '@/lib/actions'
 
+export function AutoApplySetup() {
+  const t = useT().support
+  return (
+    <a className="inline-flex rounded text-sm font-semibold text-brand-strong underline-offset-4 hover:underline focus-ring"
+      href="mailto:hello@lazyhundred.com?subject=LazyHundred%20Ultra%20Auto%20Apply">
+      {t.setup}
+    </a>
+  )
+}
+
 export function ManageBilling({ ready, history = false }: { ready: boolean; history?: boolean }) {
   const t = useT().support
   const portal = useAction<void>(() => ({ method: 'post', url: '/support/portal' }))

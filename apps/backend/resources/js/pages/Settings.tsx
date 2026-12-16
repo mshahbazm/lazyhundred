@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Confirm } from '@/components/app/confirm'
-import { ManageBilling } from '@/components/app/manage-billing'
+import { AutoApplySetup, ManageBilling } from '@/components/app/manage-billing'
 import { Notice, useNotice } from '@/components/app/notice'
 import { InlineError, PageHeader, Spinner } from '@/components/app/page'
 import { Button } from '@/components/ui/button'
@@ -209,6 +209,7 @@ function PlanDetails({ plan: status, linked: subscribed, customer, ready }: Prop
     },
     { Icon: ClipboardListIcon, label: t.features.forms, value: limits.dailyPageAnswers },
     { Icon: ListChecksIcon, label: t.features.queue, value: limits.dailyQueue },
+    { Icon: ArrowRightIcon, label: support.autoApply, value: limits.monthlyAutoApplies },
     {
       Icon: PlugIcon,
       label: t.features.mcp,
@@ -236,6 +237,7 @@ function PlanDetails({ plan: status, linked: subscribed, customer, ready }: Prop
                 {interval && <> · {t.intervals[interval]}</>}
               </p>
             </div>
+            {plan === 'ultra' && <AutoApplySetup />}
             {subscribed && (
               <p className="max-w-md text-sm text-muted-foreground">
                 {free ? support.paymentCheck : support.portalHint}
