@@ -124,8 +124,6 @@ export const pl: Messages = {
     cancelBody: 'W ustawieniach wybierz „Zarządzaj subskrypcją” i anuluj w Stripe. Zachowasz plan do końca opłaconego okresu, a potem wrócisz do planu darmowego.',
     earlyAccess: 'Wcześniejszy dostęp',
     unlock: 'Odblokuj z Pro',
-    hiddenJobs: 'Odblokuj ukryte oferty z Pro.',
-    earlyCount: (count: string, _one: boolean) => `Wcześniejszy dostęp · ${count}`,
     earlyBody: (days: number) => `Zobacz, kto rekrutuje, i aplikuj nawet ${days} dni wcześniej niż osoby z darmowym kontem.`,
     opportunity: 'Nowa oferta',
     seePlans: 'Zobacz ceny',

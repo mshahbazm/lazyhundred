@@ -127,8 +127,6 @@ export const en = {
     cancelBody: 'Choose Manage subscription in Settings and cancel in Stripe. You keep your paid plan until the end of the billing period, then return to Free.',
     earlyAccess: 'Early Access',
     unlock: 'Unlock with Pro',
-    hiddenJobs: 'Access hidden jobs with Pro.',
-    earlyCount: (count: string, one: boolean) => `${count} ${one ? 'job' : 'jobs'} in Early Access`,
     earlyBody: (days: number) => `See who’s hiring and apply up to ${days} days before Free members.`,
     opportunity: 'New opportunity',
     seePlans: 'See pricing',

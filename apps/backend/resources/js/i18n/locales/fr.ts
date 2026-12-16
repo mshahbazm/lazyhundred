@@ -124,8 +124,6 @@ export const fr: Messages = {
     cancelBody: 'Dans Paramètres, choisissez « Gérer l’abonnement » et résiliez dans Stripe. Votre offre reste active jusqu’à la fin de la période payée. Vous repassez ensuite à l’offre gratuite.',
     earlyAccess: 'Accès anticipé',
     unlock: 'Débloquer avec Pro',
-    hiddenJobs: 'Accédez aux offres masquées avec Pro.',
-    earlyCount: (count: string, one: boolean) => `${count} ${one ? 'offre' : 'offres'} en accès anticipé`,
     earlyBody: (days: number) => `Découvrez qui recrute et postulez jusqu’à ${days} jours avant les membres de l’offre gratuite.`,
     opportunity: 'Nouvelle offre',
     seePlans: 'Voir les tarifs',

@@ -124,8 +124,6 @@ export const nl: Messages = {
     cancelBody: 'Kies ‘Abonnement beheren’ in Instellingen en zeg op in Stripe. Je houdt je abonnement tot het einde van de betaalde periode. Daarna ga je terug naar Gratis.',
     earlyAccess: 'Vroege toegang',
     unlock: 'Ontgrendel met Pro',
-    hiddenJobs: 'Bekijk verborgen vacatures met Pro.',
-    earlyCount: (count: string, one: boolean) => `Vroege toegang tot ${count} ${one ? 'vacature' : 'vacatures'}`,
     earlyBody: (days: number) => `Bekijk wie er mensen zoekt en solliciteer tot ${days} dagen eerder dan met een gratis account.`,
     opportunity: 'Nieuwe vacature',
     seePlans: 'Bekijk prijzen',

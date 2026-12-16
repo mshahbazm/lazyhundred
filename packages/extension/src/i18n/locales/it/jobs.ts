@@ -3,8 +3,6 @@ import type { tLocale } from '../en'
 export const jobs: tLocale['jobs'] = {
   earlyAccess: 'Accesso anticipato',
   unlock: 'Sblocca con Pro',
-  hiddenJobs: 'Accedi alle offerte nascoste con Pro.',
-  earlyCount: (count: string, one: boolean) => `${count} ${one ? 'offerta' : 'offerte'} in accesso anticipato`,
   earlyBody: (days: number) => `Queste offerte sono riservate agli utenti Pro per i primi ${days} giorni.`,
   opportunity: 'Nuova offerta',
   title: 'Offerte',

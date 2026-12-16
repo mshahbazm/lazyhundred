@@ -4,8 +4,6 @@ import { plural } from './plural'
 export const jobs: tLocale['jobs'] = {
   earlyAccess: 'Wcześniejszy dostęp',
   unlock: 'Odblokuj z Pro',
-  hiddenJobs: 'Odblokuj ukryte oferty z Pro.',
-  earlyCount: (count: string, _one: boolean) => `Wcześniejszy dostęp · ${count}`,
   earlyBody: (days: number) => `Przez pierwsze ${days} dni te oferty są dostępne tylko w Pro.`,
   opportunity: 'Nowa oferta',
   title: 'Oferty',

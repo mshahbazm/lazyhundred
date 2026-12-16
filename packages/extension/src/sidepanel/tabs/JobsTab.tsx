@@ -122,7 +122,6 @@ function JobList({
   const [draft, setDraft] = useState(role)
   useEffect(() => setDraft(role), [role])
   const chips = activeChips(search, prefs, t, fmt)
-  const access = jobs.feed?.earlyAccess
   const rows = jobs.feed?.items ?? []
   const isDefault = JSON.stringify(normalizeJobFilters(prefs)) === JSON.stringify(defaultJobFilters())
 
@@ -213,12 +212,6 @@ function JobList({
             {jobs.state === 'ready' && jobs.feed && (
               <>
                 {!search?.country && <p className="m-0 text-[13px] text-muted">{t.noCountry}</p>}
-                {!!access?.count && (
-                  <p className="m-0 text-[13px] text-muted">
-                    <button type="button" className="block cursor-pointer font-semibold text-accent-dark hover:underline" onClick={openPro}>{t.earlyCount(fmt.number(access.count) + (access.more ? '+' : ''), access.count === 1)}</button>
-                    {t.hiddenJobs}
-                  </p>
-                )}
                 {rows.length ? (
                   <div className="shrink-0 divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
                     {rows.map((job, index) => (

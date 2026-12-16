@@ -9,7 +9,7 @@
  * jobs, with a card asking them to sign in for the rest.
  */
 import { InfiniteScroll, Link, router, usePage } from '@inertiajs/react'
-import { LockKeyholeIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingRows, Spinner } from '@/components/app/page'
 import type { SignInProvider } from '@/components/app/sign-in-form'
@@ -145,7 +145,7 @@ export default function JobsPage({
   matchSetup,
   providers,
 }: Props) {
-  const { jobs: t, support } = useT()
+  const { jobs: t } = useT()
   const f = useJobFormat()
   const url = usePage().url
   const path = url.split('?')[0]
@@ -223,7 +223,6 @@ export default function JobsPage({
   const chips = activeChips(search, t, f, employer?.name)
   // Saved jobs need an account: a guest gets the list alone.
   const me = useMaybeMe()
-  const locked = jobs.earlyAccess
 
   const personalized = !!me && matchSetup === ''
 
@@ -334,29 +333,14 @@ export default function JobsPage({
             {waiting ? (
               <LoadingRows rows={8} />
             ) : (
-              <>
-                {locked && (
-                  <p className="flex flex-col items-start gap-1 text-sm text-muted-foreground">
-                    <Link
-                      href={pageHref('/pro')}
-                      title={support.earlyBody(locked.days)}
-                      className="inline-flex items-center gap-1.5 font-medium text-brand-strong hover:underline"
-                    >
-                      <LockKeyholeIcon aria-hidden className="size-3.5" />
-                      {support.earlyCount(f.number(locked.count) + (locked.more ? '+' : ''), locked.count === 1)}
-                    </Link>
-                    <span>{support.hiddenJobs}</span>
-                  </p>
-                )}
-                <JobList
-                  jobs={jobs}
-                  browsePath={!me ? page?.path : undefined}
-                  onRetry={() => go(address, 0)}
-                  paused={!!pending || box.typing || composing}
-                  homeCountry={search.from ?? homeCountry}
-                  onReset={chips.length ? reset : undefined}
-                />
-              </>
+              <JobList
+                jobs={jobs}
+                browsePath={!me ? page?.path : undefined}
+                onRetry={() => go(address, 0)}
+                paused={!!pending || box.typing || composing}
+                homeCountry={search.from ?? homeCountry}
+                onReset={chips.length ? reset : undefined}
+              />
             )}
           </div>
         </div>
