@@ -385,8 +385,6 @@ export const nl: Messages = {
     describeSearch: 'Beschrijf de baan die je zoekt…',
     searchPlaceholder: 'Zoek in titels en beschrijvingen',
     sortLabel: 'Sorteren op',
-    recommended: 'Aanbevolen voor jou',
-    basedOnProfile: 'Op basis van je vaardigheden en ervaring.',
     moreJobs: 'Meer vacatures',
     skillOverlap: (skills: string): string => `Overeenkomende vaardigheden · ${skills}`,
     sorts: { default: 'Standaard', relevance: 'Beste match', forYou: 'Voor jou', newest: 'Laatst gevonden', posted: 'Laatst geplaatst' },

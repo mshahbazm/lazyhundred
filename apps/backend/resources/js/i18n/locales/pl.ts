@@ -388,8 +388,6 @@ export const pl: Messages = {
     describeSearch: 'Opisz pracę, której szukasz…',
     searchPlaceholder: 'Szukaj w tytułach i opisach',
     sortLabel: 'Sortuj według',
-    recommended: 'Polecane dla Ciebie',
-    basedOnProfile: 'Na podstawie Twoich umiejętności i doświadczenia.',
     moreJobs: 'Więcej ofert',
     skillOverlap: (skills: string): string => `Wspólne umiejętności · ${skills}`,
     sorts: { default: 'Domyślnie', relevance: 'Najlepiej pasujące', forYou: 'Dla ciebie', newest: 'Ostatnio znalezione', posted: 'Ostatnio opublikowane' },

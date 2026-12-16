@@ -452,7 +452,7 @@ function JobList({
   useEffect(() => {
     if (paused) cancelPage.current?.()
   }, [paused])
-  const { jobs: t, common, browse, profile } = useT()
+  const { jobs: t, common, browse } = useT()
   const recommended = !!useMaybeMe() && !!jobs.data[0] && 'id' in jobs.data[0] && !!jobs.data[0].recommended
   if (!jobs.data.length)
     return (
@@ -519,20 +519,6 @@ function JobList({
     >
       {({ loading }) => (
         <>
-          {recommended && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg tracking-tight">{t.recommended}</h2>
-                <p className="text-sm text-muted-foreground">{t.basedOnProfile}</p>
-              </div>
-              <Link
-                href={pageHref('/profile')}
-                className="rounded text-sm font-medium text-brand-strong hover:underline focus-ring"
-              >
-                {profile.editProfile}
-              </Link>
-            </div>
-          )}
           <ul
             id="job-rows"
             className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card"

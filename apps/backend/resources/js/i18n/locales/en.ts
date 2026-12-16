@@ -383,8 +383,6 @@ export const en = {
     describeSearch: 'Describe the job you want…',
     searchPlaceholder: 'Search titles and descriptions',
     sortLabel: 'Sort by',
-    recommended: 'Recommended for you',
-    basedOnProfile: 'Based on your skills and experience.',
     moreJobs: 'More jobs',
     skillOverlap: (skills: string): string => `Skills in common · ${skills}`,
     sorts: { default: 'Default', relevance: 'Best match', forYou: 'For you', newest: 'Newest found', posted: 'Newest posted' },
