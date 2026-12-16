@@ -28,13 +28,8 @@ import (
 )
 
 const (
-	// One API host shared by every company. SmartRecruiters publishes 10
-	// requests a second and 8 at once for its APIs (developers.smartrecruiters.com,
-	// "Rate limiting"), nothing apart for this public Posting API, and sends no
-	// rate-limit headers on it. A third of that: 2,484 requests over 12 minutes
-	// at this pace (2026-12-09) all answered 200 in 0.23 s (p95 0.32 s). A 429
-	// (or a 503 with Retry-After) pauses the host (fetch).
-	srGap = 300 * time.Millisecond
+	// Every company shares one API host, including list pages and job details.
+	srGap = time.Second
 	// Checks at once, per crawler process: the gap paces them all, and with
 	// ~0.25 s answers at most two requests are ever open, well under 8; four
 	// keep the gap filled while one check saves, and leave slots for other sites.

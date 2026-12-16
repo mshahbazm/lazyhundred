@@ -24,7 +24,7 @@ import (
 )
 
 // boards-api.greenhouse.io is shared by every Greenhouse customer, but it is a cached public API.
-const greenhouseGap = 500 * time.Millisecond
+const greenhouseGap = time.Second
 
 var _ = register(&Source{
 	ID:           job.Greenhouse,

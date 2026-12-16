@@ -78,7 +78,7 @@ func readGreenhouse(ctx context.Context, slug, jobID string) ([]apply.Question, 
 	}
 	var form ghForm
 	address := "https://boards-api.greenhouse.io/v1/boards/" + url.PathEscape(slug) + "/jobs/" + jobID + "?questions=true"
-	if err := client.JSON(ctx, address, &form, fetch.Gap(500*time.Millisecond)); err != nil {
+	if err := client.JSON(ctx, address, &form, fetch.Gap(time.Second)); err != nil {
 		return nil, err
 	}
 	out := []apply.Question{}

@@ -22,7 +22,7 @@ import (
 )
 
 // api.ashbyhq.com is shared by every Ashby customer.
-const ashbyGap = 500 * time.Millisecond
+const ashbyGap = time.Second
 
 var (
 	ashbyEmployment = map[string]job.EmploymentType{

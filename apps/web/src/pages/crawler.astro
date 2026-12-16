@@ -15,7 +15,7 @@ import Legal from '../layouts/Legal.astro'
   <ul>
     <li>Our crawler identifies itself as <code>LazyHundredJobCrawler</code> with a link to this page.</li>
     <li>When looking for careers pages on company websites, it checks <code>robots.txt</code>. Some hiring platform feeds and APIs are accessed directly, even where their paths are disallowed in <code>robots.txt</code>.</li>
-    <li>Request rates vary by source. Some APIs receive more than one request per second. The crawler backs off when a site responds with “too many requests”.</li>
+    <li>We space requests to the same host at least one second apart. Some sources have longer gaps. When a site asks us to wait using <code>Retry-After</code>, we wait at least that long before requesting the affected resource again.</li>
     <li>It does not log in, fill in forms, solve CAPTCHAs, or look for security problems.</li>
   </ul>
 

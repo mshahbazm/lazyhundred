@@ -38,7 +38,7 @@ import (
 )
 
 // *.jobs.personio.com is shared by every Personio customer.
-const personioGap = 750 * time.Millisecond
+const personioGap = time.Second
 
 // Job pages read for one office's address at most (a job closed since the list was read is skipped).
 const personioOfficePageTries = 3

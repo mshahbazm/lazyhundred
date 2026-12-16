@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -18,7 +19,10 @@ import (
 	"sync"
 	"time"
 
+	"go.laravel.com/cache"
+
 	"app/crawl/fail"
+	"app/crawl/logline"
 )
 
 const (
@@ -39,7 +43,7 @@ type Config struct {
 	// MaxBytes is the largest body accepted (64 MiB).
 	MaxBytes int64
 	// MaxQueueWait: a request whose turn is further off fails at once with
-	// fail.HostBusy. Zero: wait as long as it takes (the crawler).
+	// fail.HostBusy. Long server pauses are always deferred by the crawler.
 	MaxQueueWait time.Duration
 	// Transport replaces the guarded default (tests only: it skips the public-address check).
 	Transport http.RoundTripper
@@ -64,7 +68,7 @@ type shared struct {
 
 // New makes a client.
 func New(cfg Config) *Client {
-	if cfg.Gap == 0 {
+	if cfg.Gap < time.Second {
 		cfg.Gap = time.Second
 	}
 	if cfg.Timeout == 0 {
@@ -79,15 +83,19 @@ func New(cfg Config) *Client {
 		cfg.MaxBytes = 64 << 20
 	}
 	tr := cfg.Transport
+	store := cache.Use("database")
 	if tr == nil {
 		tr = guardedTransport()
+	} else {
+		// A custom test transport runs outside the application and its database.
+		store = cache.New(cache.NewMemoryStore(), "")
 	}
 	hc := &http.Client{
 		Transport: tr,
 		// Redirects are followed by hand, so every hop meets the same guard as the first URL.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	return &Client{s: &shared{cfg: cfg, http: hc, pace: newPacer(cfg.MaxQueueWait)}}
+	return &Client{s: &shared{cfg: cfg, http: hc, pace: newPacer(cfg.MaxQueueWait, store)}}
 }
 
 // ByDomain is the same client with every request paced per registrable
@@ -118,6 +126,8 @@ type request struct {
 	gap      time.Duration
 	byDomain bool
 	retries  int // -1: the client's
+	endpoint string
+	rest     time.Duration
 }
 
 // Gap sets the minimum time between two requests to this URL's site.
@@ -126,9 +136,13 @@ func Gap(d time.Duration) Option { return func(r *request) { r.gap = d } }
 // PaceByDomain paces this request per registrable domain instead of per host.
 func PaceByDomain() Option { return func(r *request) { r.byDomain = true } }
 
-// Retries sets this request's retries. 0 for an endpoint with its own quota
-// apart from its host's (Workable's v2/v3): its 429 is the caller's to
-// handle, and never pauses the whole host.
+// OptionalEndpoint skips a separately metered endpoint while it is paused.
+// Requests still share their host's normal minimum gap.
+func OptionalEndpoint(name string, rest time.Duration) Option {
+	return func(r *request) { r.endpoint, r.rest, r.retries = name, rest, 0 }
+}
+
+// Retries sets this request's retries. Even the last response can pause a site.
 func Retries(n int) Option { return func(r *request) { r.retries = n } }
 
 // Header adds a request header.
@@ -170,6 +184,7 @@ type response struct {
 	*http.Response
 	url    string // where it was served from, after redirects
 	cancel context.CancelFunc
+	wait   time.Duration
 }
 
 func (r *response) close() {
@@ -185,30 +200,18 @@ func (c *Client) do(ctx context.Context, rawURL string, r *request) (*response, 
 			return nil, err
 		}
 	}
-	host, err := AssertPublicHTTPS(rawURL)
-	if err != nil {
-		return nil, err
-	}
-	site := host
-	if r.byDomain {
-		site = PaceKey(host)
-	}
 	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if err := c.s.pace.wait(ctx, site, r.gap); err != nil {
-			return nil, err
-		}
-		rctx, cancel := context.WithTimeout(ctx, c.s.cfg.Timeout)
-		res, landed, err := c.follow(rctx, rawURL, r)
+		res, err := c.follow(ctx, rawURL, r, attempt)
 		if err != nil {
-			cancel()
 			if ctx.Err() != nil {
 				return nil, ctx.Err() // the caller gave up: no retries
 			}
 			var nh *fail.NotHTTPS
-			if errors.As(err, &nh) || errors.Is(err, errRefused) || errors.Is(err, errTooManyRedirects) {
+			var busy *fail.HostBusy
+			if errors.As(err, &busy) || errors.As(err, &nh) || errors.Is(err, errRefused) || errors.Is(err, errTooManyRedirects) {
 				return nil, err // retrying won't change it
 			}
 			if errors.Is(err, context.DeadlineExceeded) || isTimeout(err) {
@@ -223,12 +226,11 @@ func (c *Client) do(ctx context.Context, rawURL string, r *request) (*response, 
 			continue
 		}
 		if res.StatusCode >= 200 && res.StatusCode < 300 || res.StatusCode == http.StatusNotModified {
-			return &response{Response: res, url: landed, cancel: cancel}, nil
+			return res, nil
 		}
 		status := res.StatusCode
 		if status == http.StatusNotFound || status == http.StatusGone {
-			res.Body.Close()
-			cancel()
+			res.close()
 			return nil, &fail.NotFound{URL: rawURL}
 		}
 		retryable := status == http.StatusTooManyRequests || status >= 500
@@ -238,21 +240,15 @@ func (c *Client) do(ctx context.Context, rawURL string, r *request) (*response, 
 				b, _ := io.ReadAll(io.LimitReader(res.Body, refusalBytes))
 				body = string(b)
 			}
-			res.Body.Close()
-			cancel()
+			res.close()
 			return nil, &fail.HTTPError{Status: status, URL: rawURL, Body: body}
 		}
-		asked := retryAfter(res.Header.Get("Retry-After"))
-		res.Body.Close()
-		cancel()
-		wait := asked
+		res.close()
+		// Wait before restarting the whole chain, even if it was the
+		// redirect target that asked us to stop.
+		wait := res.wait
 		if wait == 0 {
 			wait = backoff(attempt)
-		}
-		// "Too many requests", or "unavailable, come back in N": the site asks every request to
-		// wait, not this one only. Any other 5xx may be one tenant's trouble: only this request backs off.
-		if status == http.StatusTooManyRequests || (status == http.StatusServiceUnavailable && asked > 0) {
-			c.s.pace.pause(site, wait)
 		}
 		if err := sleep(ctx, wait); err != nil {
 			return nil, err
@@ -266,42 +262,68 @@ var (
 )
 
 // follow sends the request and follows redirects by hand: every hop must be public https.
-func (c *Client) follow(ctx context.Context, rawURL string, r *request) (*http.Response, string, error) {
+func (c *Client) follow(ctx context.Context, rawURL string, r *request, attempt int) (*response, error) {
 	current := rawURL
 	method, body := r.method, r.body
 	for hop := 0; ; hop++ {
-		if _, err := AssertPublicHTTPS(current); err != nil {
-			return nil, "", err
+		host, err := AssertPublicHTTPS(current)
+		if err != nil {
+			return nil, err
+		}
+		site := strings.TrimSuffix(strings.TrimSuffix(host, ":443"), ".")
+		if r.byDomain {
+			site = PaceKey(site)
+		}
+		if err := c.s.pace.wait(ctx, site, r.gap, r.endpoint); err != nil {
+			return nil, err
 		}
 		var rd io.Reader
 		if body != nil {
 			rd = bytes.NewReader(body)
 		}
-		req, err := http.NewRequestWithContext(ctx, method, current, rd)
+		rctx, cancel := context.WithTimeout(ctx, c.s.cfg.Timeout)
+		req, err := http.NewRequestWithContext(rctx, method, current, rd)
 		if err != nil {
-			return nil, "", fmt.Errorf("%w: %v", errRefused, err)
+			cancel()
+			return nil, fmt.Errorf("%w: %v", errRefused, err)
 		}
 		req.Header = r.header.Clone()
 		if body == nil {
 			req.Header.Del("Content-Type")
 		}
-		res, err := c.s.http.Do(req)
+		raw, err := c.s.http.Do(req)
 		if err != nil {
-			return nil, "", err
+			cancel()
+			return nil, err
+		}
+		res := &response{Response: raw, url: current, cancel: cancel}
+		// Record the header before deciding whether this call gets a retry.
+		// A refusal after a redirect belongs to the server that sent it.
+		if err := c.observe(ctx, res, site, r, attempt); err != nil {
+			res.close()
+			return nil, err
 		}
 		loc := res.Header.Get("Location")
-		if res.StatusCode < 300 || res.StatusCode >= 400 || loc == "" {
-			return res, current, nil
+		redirect := res.StatusCode >= 300 && res.StatusCode < 400 && loc != "" && res.StatusCode != http.StatusNotModified
+		if res.wait > inlineWait && (redirect || res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500) {
+			res.close()
+			return nil, &fail.HostBusy{Host: site, Until: time.Now().Add(res.wait)}
+		}
+		if !redirect {
+			return res, nil
 		}
 		io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
-		res.Body.Close()
+		res.close()
 		if hop >= maxRedirects {
-			return nil, "", fmt.Errorf("%w: %s", errTooManyRedirects, rawURL)
+			return nil, fmt.Errorf("%w: %s", errTooManyRedirects, rawURL)
 		}
 		base, _ := url.Parse(current)
 		next, err := base.Parse(loc)
 		if err != nil {
-			return nil, "", fmt.Errorf("%w: bad redirect %q", errRefused, loc)
+			return nil, fmt.Errorf("%w: bad redirect %q", errRefused, loc)
+		}
+		if err := sleep(ctx, res.wait); err != nil {
+			return nil, err
 		}
 		current = next.String()
 		// As browsers do: 307/308 repeat the request; 303, and 301/302 after a POST, become a plain GET.
@@ -480,14 +502,52 @@ func (rv *revalidation) first(ctx context.Context, c *Client, url string, opts [
 
 func backoff(attempt int) time.Duration { return 2 * time.Second << attempt }
 
-// retryAfter reads Retry-After in seconds, capped at 2 minutes. "Retry-After: 0"
-// (Workable's 429s) asks for no wait at all: no hint, so our own back-off applies.
-func retryAfter(h string) time.Duration {
-	s, err := strconv.ParseFloat(strings.TrimSpace(h), 64)
-	if err != nil || s <= 0 {
+// observe records a site's pause even on a final attempt or an optional read.
+func (c *Client) observe(ctx context.Context, res *response, site string, r *request, attempt int) error {
+	header := res.Header.Get("Retry-After")
+	if header == "" && res.StatusCode != http.StatusTooManyRequests {
+		return nil
+	}
+	now := time.Now()
+	asked := retryAfter(header, now)
+	wait := asked
+	endpoint := ""
+	if res.StatusCode == http.StatusTooManyRequests {
+		if wait == 0 {
+			wait = backoff(attempt)
+		}
+		endpoint = r.endpoint
+		wait = max(wait, r.rest)
+	}
+	res.wait = wait
+	until := now.Add(wait)
+	logline.Write("crawl-pause", map[string]any{
+		"site": site, "endpoint": endpoint, "status": res.StatusCode,
+		"retryAfterPresent": header != "", "requestedSeconds": asked.Seconds(),
+		"until": until.UTC().Format(time.RFC3339Nano),
+	})
+	if wait > 0 {
+		return c.s.pace.pause(ctx, site, endpoint, until)
+	}
+	return nil
+}
+
+// Retry-After can be a delay in seconds or an absolute HTTP date. Keep
+// fractional seconds too. A zero, expired or invalid hint uses normal backoff.
+func retryAfter(h string, now time.Time) time.Duration {
+	h = strings.TrimSpace(h)
+	if at, err := http.ParseTime(h); err == nil {
+		return max(0, at.Sub(now))
+	}
+	s, err := strconv.ParseFloat(h, 64)
+	if err != nil || s <= 0 || math.IsNaN(s) || math.IsInf(s, 0) {
 		return 0
 	}
-	return time.Duration(min(s, 120) * float64(time.Second))
+	// Saturate rather than overflowing a duration into a negative wait.
+	if s >= float64(math.MaxInt64)/float64(time.Second) {
+		return math.MaxInt64
+	}
+	return time.Duration(math.Ceil(s * float64(time.Second)))
 }
 
 func isTimeout(err error) bool {

@@ -23,7 +23,7 @@ import (
 )
 
 // api.lever.co is shared by every Lever customer.
-const leverGap = 500 * time.Millisecond
+const leverGap = time.Second
 
 var leverWorkplace = map[string]job.WorkplaceType{"remote": job.Remote, "hybrid": job.Hybrid, "onsite": job.Onsite}
 

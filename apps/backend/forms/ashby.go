@@ -83,7 +83,7 @@ func readAshby(ctx context.Context, slug, posting string) ([]apply.Question, err
 	}
 	var res ashbyResponse
 	err := client.JSON(ctx, "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting", &res,
-		fetch.PostJSON(body), fetch.Gap(500*time.Millisecond))
+		fetch.PostJSON(body), fetch.Gap(time.Second))
 	if err != nil {
 		return nil, err
 	}

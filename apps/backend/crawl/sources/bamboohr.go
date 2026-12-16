@@ -26,7 +26,7 @@ import (
 
 const (
 	// Every company is a subdomain of the same BambooHR service, one request per job.
-	bamboohrGap = 500 * time.Millisecond
+	bamboohrGap = time.Second
 	// One detail request per new job: a check fetches at most this many and
 	// leaves the rest (new, never stored) for the next turn (More).
 	bamboohrMaxDetails = 200

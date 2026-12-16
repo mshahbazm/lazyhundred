@@ -176,6 +176,13 @@ func Due(ctx context.Context, now time.Time, limit int, accept func(schedule.Com
 	return out, nil
 }
 
+// DeferFeed postpones a due board without treating a server pause as a failed check.
+func DeferFeed(ctx context.Context, c schedule.Company, until time.Time) error {
+	where, args := feedWhere(c)
+	_, err := db.Exec(ctx, "update crawl.feeds set next_check_at = greatest(next_check_at, ?), updated_at = now() where "+where, append([]any{until}, args...)...)
+	return err
+}
+
 // SaveFeed writes back what the schedule changed after a check. A feed that
 // has gone away (moved or dead) lists nothing any more: its open jobs are
 // closed. closed: how many this save closed.

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 )
 
 // NotFound is a real sign the board (or job) is gone: a 404 or 410, or a
@@ -32,7 +33,10 @@ type NotHTTPS struct{ URL string }
 func (e *NotHTTPS) Error() string { return "refusing non-https URL: " + e.URL }
 
 // HostBusy says a host's next turn is further off than the client's longest queue wait.
-type HostBusy struct{ Host string }
+type HostBusy struct {
+	Host  string
+	Until time.Time
+}
 
 func (e *HostBusy) Error() string { return "busy: " + e.Host }
 

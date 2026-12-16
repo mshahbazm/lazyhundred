@@ -37,7 +37,7 @@ const (
 	// Each tenant has its own host, but they share Workday's data centres (wd1,
 	// wd3, wd5, wd12, wd103…, the label in the host), each its own servers that
 	// answer 429 to bursts: the gap is kept per data centre (fetch.PaceKey).
-	workdayGap = 700 * time.Millisecond
+	workdayGap = time.Second
 	// Sites checked at once, per crawler process. They spread over the data
 	// centres (most are on wd1, wd3 and wd5), so a few run on each; more only
 	// queue on a centre's gap.

@@ -39,7 +39,7 @@ import (
 const (
 	// Each pod is its own host, but pods share Oracle's regional data centres; a
 	// list page of 200 takes 2–4 s to answer, so the gap rarely binds.
-	oracleGap = 700 * time.Millisecond
+	oracleGap = time.Second
 	// Sites checked at once, per crawler process: a big new site spends minutes on
 	// details, and more would hold crawl slots every other ATS needs.
 	oracleMaxInFlight = 2

@@ -24,7 +24,7 @@ import (
 )
 
 // app.jazz.co and every *.applytojob.com board are one shared JazzHR backend.
-const jazzhrGap = 750 * time.Millisecond
+const jazzhrGap = time.Second
 
 var (
 	jazzhrRoot     = regexp.MustCompile(`<jobs[\s/>]`)

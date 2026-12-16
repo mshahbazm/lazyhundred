@@ -6,35 +6,37 @@ import (
 	"sync"
 	"time"
 
+	"go.laravel.com/cache"
 	"golang.org/x/net/publicsuffix"
 
 	"app/crawl/fail"
 )
 
-// pacer keeps one gap per site (a host, or a registrable domain) and the
-// pauses sites ask for. A caller books the next slot, pushing it on by the
-// gap, so a site never sees more than one request per gap; each request also
-// checks the real time since the last start right before it goes out, and
-// waits out a pause that began after it booked.
+// Book locally for fairness between checks. Claim the real start in the
+// shared cache so separate workers, audits and restarts see the same limits.
 type pacer struct {
-	mu        sync.Mutex
-	maxWait   time.Duration
-	freeAt    map[string]time.Time // when the site's next request may start
-	lastStart map[string]time.Time // when its last request really started
-	paused    map[string]time.Time // until when it asked us to stop (a 429, a 503 with Retry-After)
+	mu      sync.Mutex
+	freeAt  map[string]time.Time
+	maxWait time.Duration
+	store   *cache.Cache
 }
 
-func newPacer(maxWait time.Duration) *pacer {
-	return &pacer{
-		maxWait:   maxWait,
-		freeAt:    map[string]time.Time{},
-		lastStart: map[string]time.Time{},
-		paused:    map[string]time.Time{},
+func newPacer(maxWait time.Duration, store *cache.Cache) *pacer {
+	return &pacer{freeAt: make(map[string]time.Time), maxWait: maxWait, store: store}
+}
+
+// Long pauses belong on the board's schedule, not in a sleeping worker.
+const inlineWait = 2 * time.Minute
+
+func (p *pacer) wait(ctx context.Context, site string, gap time.Duration, endpoint string) error {
+	gap = max(gap, time.Second)
+	started := time.Now()
+	key := "crawl:next:" + site
+	// Don't take a slot from the job list for optional details that are
+	// already known to be paused.
+	if err := p.checkEndpoint(ctx, key, site, endpoint); err != nil {
+		return err
 	}
-}
-
-// wait blocks until site may get its next request, and records that it started.
-func (p *pacer) wait(ctx context.Context, site string, gap time.Duration) error {
 	delay, release, err := p.book(site, gap)
 	if err != nil {
 		return err
@@ -43,28 +45,92 @@ func (p *pacer) wait(ctx context.Context, site string, gap time.Duration) error 
 		release()
 		return err
 	}
+	// The cache's TTL starts before the database answers. Reserve a small
+	// window to start the request, followed by the full gap. If we miss
+	// that window, take a fresh turn with room for the measured latency.
+	window := 25 * time.Millisecond
 	for {
-		// Never closer than the gap to the last real start, however late the timer fired, nor inside a pause.
-		p.mu.Lock()
-		now := time.Now()
-		next := p.lastStart[site].Add(gap)
-		if until := p.paused[site]; until.After(next) {
-			next = until
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		if !next.After(now) {
-			p.lastStart[site] = now
-			if free := now.Add(gap); free.After(p.freeAt[site]) {
-				p.freeAt[site] = free
+		// A 429 may have arrived while this request waited its turn.
+		if delay > 0 {
+			if err := p.checkEndpoint(ctx, key, site, endpoint); err != nil {
+				return err
 			}
-			p.mu.Unlock()
-			return nil
 		}
-		p.mu.Unlock()
-		if err := sleep(ctx, next.Sub(now)); err != nil {
-			release()
+		before := time.Now()
+		claimed, err := p.store.Add(ctx, key, before.Add(gap+window).UTC(), gap+window)
+		if err != nil {
+			return err
+		}
+		if claimed {
+			elapsed := time.Since(before)
+			if elapsed <= window {
+				return ctx.Err()
+			}
+			window = 2 * elapsed
+		}
+		until, ok, err := p.store.Get[time.Time](ctx, key)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			continue
+		}
+		wait := time.Until(until)
+		if wait > inlineWait || (p.maxWait > 0 && until.Sub(started) > p.maxWait) {
+			return &fail.HostBusy{Host: site, Until: until}
+		}
+		delay = max(wait, time.Millisecond)
+		if err := sleep(ctx, delay); err != nil {
 			return err
 		}
 	}
+}
+
+func (p *pacer) checkEndpoint(ctx context.Context, key, site, endpoint string) error {
+	if endpoint == "" {
+		return nil
+	}
+	until, ok, err := p.store.Get[time.Time](ctx, key+":"+endpoint)
+	if err != nil {
+		return err
+	}
+	if ok {
+		return &fail.HostBusy{Host: site, Until: until}
+	}
+	return nil
+}
+
+// Extend an existing reservation atomically. A later, shorter response
+// must never shorten a previous Retry-After, even on a different server.
+func (p *pacer) pause(ctx context.Context, site, endpoint string, until time.Time) error {
+	key := "crawl:next:" + site
+	if endpoint != "" {
+		key += ":" + endpoint
+	}
+	// Record a received response even if the calling check was canceled.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	for time.Now().Before(until) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		prev, ok, err := p.store.Get[time.Time](ctx, key)
+		if err != nil || !prev.Before(until) {
+			return err
+		}
+		var old any
+		if ok {
+			old = prev
+		}
+		swapped, err := p.store.CompareAndSwap(ctx, key, old, until.UTC(), time.Until(until))
+		if err != nil || swapped {
+			return err
+		}
+	}
+	return nil
 }
 
 // book takes the site's next slot. release hands it back if nobody queued behind it.
@@ -76,9 +142,6 @@ func (p *pacer) book(site string, gap time.Duration) (time.Duration, func(), err
 	if t := p.freeAt[site]; t.After(slot) {
 		slot = t
 	}
-	if t := p.paused[site]; t.After(slot) {
-		slot = t // a paused site's next turn is after its pause
-	}
 	if p.maxWait > 0 && slot.Sub(now) > p.maxWait {
 		return 0, nil, &fail.HostBusy{Host: site}
 	}
@@ -88,12 +151,6 @@ func (p *pacer) book(site string, gap time.Duration) (time.Duration, func(), err
 		for s, t := range p.freeAt {
 			if t.Before(now) {
 				delete(p.freeAt, s)
-				delete(p.lastStart, s)
-			}
-		}
-		for s, t := range p.paused {
-			if t.Before(now) {
-				delete(p.paused, s)
 			}
 		}
 	}
@@ -105,15 +162,6 @@ func (p *pacer) book(site string, gap time.Duration) (time.Duration, func(), err
 			p.freeAt[site] = slot
 		}
 	}, nil
-}
-
-// pause stops every request to site for d, including those that already booked a turn.
-func (p *pacer) pause(site string, d time.Duration) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if until := time.Now().Add(d); until.After(p.paused[site]) {
-		p.paused[site] = until
-	}
 }
 
 // perDataCentre are backends that put each tenant on one of several data

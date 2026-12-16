@@ -19,18 +19,17 @@ package sources
 // v2 and v3 have quotas far tighter than the widget's (2026-12-09, one
 // address: v2 a few hundred requests at one a second, then about one a
 // minute; v3 some hundreds of pages, then Retry-After of ~23 hours; the
-// widget answered all along): they are asked without retries (so the client
-// never pauses the host for them), and a refusal rests that endpoint for
-// workableRest, in this process.
+// widget answered all along). Skip a rate-limited endpoint for at least
+// workableRest, longer when asked, while continuing to read the widget.
 //
 // The company id is the slug in apply.workable.com/{slug}.
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"app/crawl/fail"
@@ -55,33 +54,6 @@ const (
 )
 
 var workableWorkplace = map[string]job.WorkplaceType{"remote": job.Remote, "hybrid": job.Hybrid, "on_site": job.Onsite}
-
-// workableRefused is when each quota-tight endpoint may be asked again, for every check in this process.
-var workableRefused struct {
-	sync.Mutex
-	v2, v3 time.Time
-}
-
-func workableResting(v3 bool) bool {
-	workableRefused.Lock()
-	defer workableRefused.Unlock()
-	until := workableRefused.v2
-	if v3 {
-		until = workableRefused.v3
-	}
-	return time.Now().Before(until)
-}
-
-func workableRestEndpoint(v3 bool) {
-	workableRefused.Lock()
-	defer workableRefused.Unlock()
-	until := time.Now().Add(workableRest)
-	if v3 {
-		workableRefused.v3 = until
-	} else {
-		workableRefused.v2 = until
-	}
-}
 
 var _ = register(&Source{
 	ID:           job.Workable,
@@ -250,7 +222,7 @@ func workableWorkplaces(ctx context.Context, h *fetch.Client, company string, wa
 	left := len(wanted)
 	token := ""
 	u := "https://apply.workable.com/api/v3/accounts/" + url.PathEscape(company) + "/jobs"
-	for page := 0; left > 0 && page < workableMaxV3Pages && !workableResting(true); page++ {
+	for page := 0; left > 0 && page < workableMaxV3Pages; page++ {
 		body := map[string]string{}
 		if token != "" {
 			body["token"] = token
@@ -259,7 +231,7 @@ func workableWorkplaces(ctx context.Context, h *fetch.Client, company string, wa
 			Results  json.RawMessage `json:"results"`
 			NextPage any             `json:"nextPage"`
 		}
-		err := h.JSON(ctx, u, &d, fetch.PostJSON(body), fetch.Gap(workableGap), fetch.Retries(0))
+		err := h.JSON(ctx, u, &d, fetch.PostJSON(body), fetch.Gap(workableGap), fetch.OptionalEndpoint("v3", workableRest))
 		var results []workableV3Job
 		if err == nil {
 			results, err = text.List[workableV3Job](d.Results, "Workable v3 jobs")
@@ -267,9 +239,6 @@ func workableWorkplaces(ctx context.Context, h *fetch.Client, company string, wa
 		if err != nil {
 			if fail.Stopped(err) {
 				return nil, err
-			}
-			if fail.Status(err) == 429 {
-				workableRestEndpoint(true)
 			}
 			break
 		}
@@ -296,12 +265,9 @@ func workableWorkplaces(ctx context.Context, h *fetch.Client, company string, wa
 func workableRecords(ctx context.Context, h *fetch.Client, company string, take []workableJob) (map[string]workableRecord, error) {
 	got := map[string]workableRecord{}
 	for _, j := range take {
-		if workableResting(false) {
-			break
-		}
 		var r workableRecord
 		u := "https://apply.workable.com/api/v2/accounts/" + url.PathEscape(company) + "/jobs/" + url.PathEscape(j.Shortcode)
-		err := h.JSON(ctx, u, &r, fetch.Gap(workableGap), fetch.Retries(0))
+		err := h.JSON(ctx, u, &r, fetch.Gap(workableGap), fetch.OptionalEndpoint("v2", workableRest))
 		if err == nil {
 			got[j.Shortcode] = r
 			continue
@@ -309,8 +275,8 @@ func workableRecords(ctx context.Context, h *fetch.Client, company string, take 
 		if fail.Stopped(err) {
 			return nil, err
 		}
-		if fail.Status(err) == 429 {
-			workableRestEndpoint(false)
+		var busy *fail.HostBusy
+		if fail.Status(err) == 429 || errors.As(err, &busy) {
 			break
 		}
 		// 404 (closed since the list) or any other failure: not read, so the job keeps its stored pay.

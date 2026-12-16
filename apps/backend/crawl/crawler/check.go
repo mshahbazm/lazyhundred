@@ -291,6 +291,12 @@ func Check(ctx context.Context, cfg config.Crawl, h *fetch.Client, c schedule.Co
 	if errors.As(err, &sf) || ctx.Err() != nil {
 		return err
 	}
+	// A long server pause says nothing about the board's health. Leave
+	// failures, job state and last-check timestamps untouched.
+	var busy *fail.HostBusy
+	if errors.As(err, &busy) && !busy.Until.IsZero() {
+		return store.DeferFeed(ctx, c, busy.Until)
+	}
 	var dup *DuplicateBoard
 	switch {
 	case err == nil:
