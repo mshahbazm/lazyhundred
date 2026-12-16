@@ -135,13 +135,11 @@ export function TemplatePicker({
   href: (format: Format, id?: string) => string
 }) {
   const t = useT().cvs
-  const featured = format === 'home'
-  const shown = featured
-    ? FORMATS.map((f) => TEMPLATES.find((tpl) => templateFormat(tpl) === f.id)!)
-    : TEMPLATES.filter((tpl) => format === 'all' || formatOf(tpl) === format)
+  const showAll = format === 'home' || format === 'all'
+  const shown = showAll ? TEMPLATES : TEMPLATES.filter((tpl) => formatOf(tpl) === format)
   return (
     <section className="@container space-y-5">
-      {!featured && (
+      {format !== 'home' && (
         <nav
           aria-label={t.designTitle}
           className="grid grid-cols-2 gap-1 border-b pb-3 text-center @min-[30rem]:flex @min-[30rem]:flex-wrap"
@@ -169,12 +167,12 @@ export function TemplatePicker({
           >
             <Thumbnail id={tpl.id} preview={preview} />
             <Link
-              href={featured ? href(formatOf(tpl)) : href(format, tpl.id)}
+              href={href(format, tpl.id)}
               className="mt-3 flex items-center justify-between gap-2 px-1 pb-1 text-sm font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-strong"
             >
               <span>
-                {featured ? t.pages[formatOf(tpl)].title : templateName(t, tpl.id)}
-                {format === 'all' && (
+                {templateName(t, tpl.id)}
+                {showAll && (
                   <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
                     {t[FORMATS.find((f) => f.id === templateFormat(tpl))!.labelKey]}
                   </span>

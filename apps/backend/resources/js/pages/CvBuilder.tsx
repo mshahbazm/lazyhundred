@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react'
 import { FORMATS, TEMPLATES, getTemplate, templateFormat } from '@lazyhundred/cv/catalogue'
 import { normalizeProfile } from '@lazyhundred/shared/profile'
-import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react'
+import { ArrowLeftIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@/components/app/page'
 import { ShellCrumbs } from '@/components/app/shell-slots'
@@ -18,7 +18,6 @@ import {
   templateName,
   type Format,
 } from '@/components/cvs/template-picker'
-import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { pageHref, useMaybeMe } from '@/lib/me'
 import type { Resume, SavedProfile, UploadedResume } from '@/types/account'
@@ -157,15 +156,7 @@ export default function CvBuilder({
           />
           <div className="mb-7">{start}</div>
           {warning && <p className="mb-4 rounded-lg bg-warning-soft p-3 text-sm text-warning">{t.formatWarn}</p>}
-          {!file && home && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">{t.designTitle}</h2>
-              <Link href={href('all')} className={buttonVariants({ variant: 'link' })}>
-                {t.allDesigns}
-                <ArrowRightIcon />
-              </Link>
-            </div>
-          )}
+          {!file && home && <h2 className="mb-3 text-lg font-semibold">{t.designTitle}</h2>}
           {!file && <TemplatePicker format={format} current={current?.id} preview={preview} href={href} />}
           {!me && !file && (
             <div className="mt-10 divide-y border-y">
