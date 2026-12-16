@@ -34,7 +34,7 @@ export const nl: Messages = {
     language: 'Taal',
     signOut: 'Uitloggen',
     signIn: 'Inloggen',
-    support: 'Abonnementen en prijzen',
+    support: 'Neem Pro',
     howItWorks: 'Hoe het werkt',
     matchHelp: 'Ik vind banen die bij je cv passen.',
     applyHelp: 'Met de extensie kan ik sollicitatieformulieren invullen.',

@@ -37,7 +37,7 @@ export const en = {
     language: 'Language',
     signOut: 'Sign out',
     signIn: 'Sign in',
-    support: 'Plans & pricing',
+    support: 'Get Pro',
     howItWorks: 'How it works',
     matchHelp: 'I can find jobs that fit your résumé.',
     applyHelp: 'I can fill out applications with the extension.',

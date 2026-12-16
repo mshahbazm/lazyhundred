@@ -34,7 +34,7 @@ export const es: Messages = {
     language: 'Idioma',
     signOut: 'Cerrar sesión',
     signIn: 'Iniciar sesión',
-    support: 'Planes y precios',
+    support: 'Pasar a Pro',
     howItWorks: 'Cómo funciona',
     matchHelp: 'Puedo buscar empleos que encajen con tu CV.',
     applyHelp: 'Con la extensión puedo rellenar tus solicitudes.',

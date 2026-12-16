@@ -34,7 +34,7 @@ export const pl: Messages = {
     language: 'Język',
     signOut: 'Wyloguj się',
     signIn: 'Zaloguj się',
-    support: 'Plany i ceny',
+    support: 'Przejdź na Pro',
     howItWorks: 'Jak to działa',
     matchHelp: 'Znajdę oferty pasujące do Twojego CV.',
     applyHelp: 'Dzięki rozszerzeniu mogę wypełniać formularze aplikacyjne.',

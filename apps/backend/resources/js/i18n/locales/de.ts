@@ -34,7 +34,7 @@ export const de: Messages = {
     language: 'Sprache',
     signOut: 'Abmelden',
     signIn: 'Anmelden',
-    support: 'Tarife und Preise',
+    support: 'Pro holen',
     howItWorks: 'So funktioniert es',
     matchHelp: 'Ich finde Jobs, die zu deinem Lebenslauf passen.',
     applyHelp: 'Mit der Erweiterung fülle ich Bewerbungen für dich aus.',

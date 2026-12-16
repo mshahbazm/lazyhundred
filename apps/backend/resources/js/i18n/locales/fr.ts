@@ -34,7 +34,7 @@ export const fr: Messages = {
     language: 'Langue',
     signOut: 'Se déconnecter',
     signIn: 'Se connecter',
-    support: 'Offres et tarifs',
+    support: 'Passer à Pro',
     howItWorks: 'Comment ça marche',
     matchHelp: 'Je peux trouver des offres adaptées à votre CV.',
     applyHelp: 'Avec l’extension, je peux remplir vos candidatures.',

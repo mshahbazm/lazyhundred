@@ -35,7 +35,7 @@ export const pt: Messages = {
     language: 'Idioma',
     signOut: 'Terminar sessão',
     signIn: 'Iniciar sessão',
-    support: 'Planos e preços',
+    support: 'Aderir ao Pro',
     howItWorks: 'Como funciona',
     matchHelp: 'Posso encontrar ofertas que se ajustam ao teu CV.',
     applyHelp: 'Com a extensão, posso preencher as tuas candidaturas.',
