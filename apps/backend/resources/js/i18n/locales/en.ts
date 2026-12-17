@@ -513,10 +513,10 @@ export const en = {
 
     back: 'Back to jobs',
     openJobPage: 'Open job page',
-    openApplyPage: 'Open the application form',
+    tailorBody: 'Get a CV tailored to this job. Every line comes from your profile, nothing is made up.',
+    tailorNeedsProfile: 'To tailor a CV, add your name and at least one job (or three skills) to your profile first.',
+    completeProfile: 'Complete your profile',
     tailorCv: 'Tailor a CV for this job',
-    applyNote:
-      'To apply, open the job page with the LazyHundred extension: it fills the form, and you check it and press submit.',
     closedNote: 'This job has closed. It stays here so you can still read it.',
     guestMoreTitle: 'Sign in to see every job',
     guestMoreBody: 'You’ve reached the end of the preview. Sign in to keep browsing.',
@@ -912,7 +912,7 @@ export const en = {
     forJob: 'For a job',
     forJobBody: 'Our AI puts first what the job asks for. Every line comes from your profile.',
     needsName: 'Add your name to your profile first.',
-    needsWork: 'Add a job to your profile first: a tailored CV is built from your real experience.',
+    needsProfile: 'Add your name and at least one job or three skills to your profile first: a CV is built from your real experience.',
     forThisJob: (job: string) => `For ${job}`,
     jobTextLabel: 'The job posting',
     jobTextPlaceholder: 'Paste the whole posting: the role, what they ask for, the company.',

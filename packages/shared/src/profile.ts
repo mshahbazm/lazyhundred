@@ -268,6 +268,19 @@ export function hasProfileContent(p: Profile): boolean {
   return Boolean(p.identity.firstName || p.headline || p.work.length || p.skills.length)
 }
 
+/** The least a profile needs before we can build a CV from it: a name, and either one experience or a few skills. */
+export const CV_MIN_SKILLS = 3
+export function cvMissing(p: Profile): { name: boolean; substance: boolean } {
+  return {
+    name: !p.identity.firstName.trim(),
+    substance: !p.work.length && p.skills.length < CV_MIN_SKILLS,
+  }
+}
+export function cvReady(p: Profile): boolean {
+  const m = cvMissing(p)
+  return !m.name && !m.substance
+}
+
 /** Should we offer this account the profile wizard? A durable flag (see
  *  Profile.onboarding), cleared once the wizard finishes. Drives the extension's
  *  Profile-tab redirect. Default false → the profile is shown as-is. */

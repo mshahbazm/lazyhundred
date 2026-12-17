@@ -513,10 +513,10 @@ export const es: Messages = {
 
     back: 'Volver a empleos',
     openJobPage: 'Abrir la página del empleo',
-    openApplyPage: 'Abrir el formulario de solicitud',
+    tailorBody: 'Consigue un CV adaptado a este empleo. Cada línea sale de tu perfil, nada se inventa.',
+    tailorNeedsProfile: 'Para adaptar un CV, primero añade tu nombre y al menos un empleo (o tres habilidades) a tu perfil.',
+    completeProfile: 'Completa tu perfil',
     tailorCv: 'Adaptar un CV a este empleo',
-    applyNote:
-      'Para postular, abre la página del empleo con la extensión LazyHundred: rellena el formulario, y tú lo revisas y lo envías.',
     closedNote: 'Este empleo está cerrado. Sigue aquí para que puedas leerlo.',
     guestMoreTitle: 'Inicia sesión para ver todos los empleos',
     guestMoreBody: 'Hay más empleos para esta búsqueda. Inicia sesión para verlos todos.',
@@ -938,7 +938,7 @@ export const es: Messages = {
     forJob: 'Para un empleo',
     forJobBody: 'Nuestra IA pone primero lo que pide el empleo. Cada línea sale de tu perfil.',
     needsName: 'Primero añade tu nombre a tu perfil.',
-    needsWork: 'Primero añade un empleo a tu perfil: un CV adaptado se hace con tu experiencia real.',
+    needsProfile: 'Primero añade tu nombre y al menos un empleo o tres habilidades a tu perfil: un CV se hace con tu experiencia real.',
     forThisJob: (job: string) => `Para ${job}`,
     jobTextLabel: 'La oferta de empleo',
     jobTextPlaceholder: 'Pega la oferta entera: el puesto, lo que piden, la empresa.',

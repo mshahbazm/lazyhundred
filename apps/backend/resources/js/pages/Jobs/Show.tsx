@@ -6,7 +6,8 @@
  * fit?" (FitCard) compares an open job with the person's profile; the report requires Pro.
  */
 import { Link } from '@inertiajs/react'
-import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, GlobeIcon, PuzzleIcon, SendIcon } from 'lucide-react'
+import { cvReady, normalizeProfile } from '@lazyhundred/shared/profile'
+import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, GlobeIcon, FileTextIcon, SendIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ShellCrumbs } from '@/components/app/shell-slots'
 import { useJobFormat } from '@/components/jobs/format'
@@ -19,18 +20,29 @@ import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { backToList } from '@/lib/job-navigation'
 import { hasProAccess, pageHref, useMaybeMe } from '@/lib/me'
+import type { SavedProfile } from '@/types/account'
 import type { CompanyProfile, JobDetail, JobFit } from '@/types/jobs'
 
 /**
  * `fit` is the signed-in person's current fit for the job (null: not checked yet) and `fitRun` a rating under way
  * or failed since; a guest has neither.
  */
-export default function JobPage({ job, fit, fitRun }: { job: JobDetail; fit?: JobFit | null; fitRun?: JobFit | null }) {
+export default function JobPage({
+  job,
+  fit,
+  fitRun,
+  profile,
+}: {
+  job: JobDetail
+  fit?: JobFit | null
+  fitRun?: JobFit | null
+  profile?: SavedProfile | null
+}) {
   return (
     <>
       <ShellCrumbs crumbs={[{ label: job.title }]} />
       <BackLink />
-      <Job job={job} fit={fit} fitRun={fitRun} />
+      <Job job={job} fit={fit} fitRun={fitRun} profile={profile} />
     </>
   )
 }
@@ -47,8 +59,19 @@ function BackLink() {
   )
 }
 
-function Job({ job, fit, fitRun }: { job: JobDetail; fit?: JobFit | null; fitRun?: JobFit | null }) {
+function Job({
+  job,
+  fit,
+  fitRun,
+  profile,
+}: {
+  job: JobDetail
+  fit?: JobFit | null
+  fitRun?: JobFit | null
+  profile?: SavedProfile | null
+}) {
   const t = useT().jobs
+  const proLabel = useT().settings.plans.pro
   const f = useJobFormat()
   const closed = job.status === 'closed'
   const pay = f.salary(job.salary)
@@ -68,9 +91,10 @@ function Job({ job, fit, fitRun }: { job: JobDetail; fit?: JobFit | null; fitRun
     job.seniority && t.seniorities[job.seniority],
     job.category && t.categories[job.category],
   ].filter((x): x is string => !!x)
-  const applyElsewhere = job.applyUrl && job.applyUrl !== job.url
   const me = useMaybeMe()
   const guest = !me
+  const pro = hasProAccess(me)
+  const ready = !!profile && cvReady(normalizeProfile(profile.data))
   // A guest has the banner below instead: they apply by signing in first.
   const actions = guest ? null : (
     <>
@@ -127,29 +151,19 @@ function Job({ job, fit, fitRun }: { job: JobDetail; fit?: JobFit | null; fitRun
             {t.guestApplyBody}
           </JobBanner>
         ) : (
-          <JobBanner icon={PuzzleIcon}>
-            {t.applyNote}
-            {applyElsewhere && (
-              <>
-                {' '}
-                <a
-                  href={job.applyUrl!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-brand-strong underline-offset-4 hover:underline"
-                >
-                  {t.openApplyPage}
-                </a>
-              </>
-            )}{' '}
-            {hasProAccess(me) && (
+          <JobBanner
+            icon={FileTextIcon}
+            button={
               <Link
-                href={pageHref(`/cvs/new?tailor=${job.id}`)}
-                className="font-medium text-brand-strong underline-offset-4 hover:underline"
+                href={pageHref(pro && !ready ? '/profile' : pro ? `/cvs/new?tailor=${job.id}` : '/pro')}
+                className={buttonVariants({ variant: pro && !ready ? 'outline' : 'default' })}
               >
-                {t.tailorCv}
+                {pro && !ready ? t.completeProfile : t.tailorCv}
+                {!pro && ` · ${proLabel}`}
               </Link>
-            )}
+            }
+          >
+            {pro && !ready ? t.tailorNeedsProfile : t.tailorBody}
           </JobBanner>
         )}
 

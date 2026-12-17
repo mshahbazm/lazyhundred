@@ -515,10 +515,10 @@ export const nl: Messages = {
 
     back: 'Terug naar vacatures',
     openJobPage: 'Vacaturepagina openen',
-    openApplyPage: 'Sollicitatieformulier openen',
+    tailorBody: 'Krijg een cv op maat voor deze baan. Elke regel komt uit je profiel, er wordt niets verzonnen.',
+    tailorNeedsProfile: 'Om een cv op maat te maken, voeg je eerst je naam en minstens één baan (of drie vaardigheden) toe aan je profiel.',
+    completeProfile: 'Vul je profiel aan',
     tailorCv: 'Cv aanpassen voor deze baan',
-    applyNote:
-      'Om te solliciteren open je de vacaturepagina met de LazyHundred-extensie: die vult het formulier in, jij controleert het en verstuurt het.',
     closedNote: 'Deze vacature is gesloten. Hij blijft hier staan zodat je hem nog kunt lezen.',
     guestMoreTitle: 'Log in om alle vacatures te zien',
     guestMoreBody: 'Er zijn meer vacatures voor deze zoekopdracht. Log in om ze allemaal te zien.',
@@ -939,7 +939,7 @@ export const nl: Messages = {
     forJob: 'Voor een vacature',
     forJobBody: 'Onze AI zet voorop wat de vacature vraagt. Elke regel komt uit je profiel.',
     needsName: 'Zet eerst je naam in je profiel.',
-    needsWork: 'Voeg eerst een baan toe aan je profiel: een cv op maat komt uit je echte ervaring.',
+    needsProfile: 'Voeg eerst je naam en minstens één baan of drie vaardigheden toe aan je profiel: een cv wordt gemaakt van je echte ervaring.',
     forThisJob: (job: string) => `Voor ${job}`,
     jobTextLabel: 'De vacature',
     jobTextPlaceholder: 'Plak de hele vacature: de functie, wat ze vragen, het bedrijf.',

@@ -514,10 +514,10 @@ export const de: Messages = {
 
     back: 'Zurück zu den Jobs',
     openJobPage: 'Jobseite öffnen',
-    openApplyPage: 'Bewerbungsformular öffnen',
+    tailorBody: 'Lass dir einen Lebenslauf für diesen Job anpassen. Jede Zeile stammt aus deinem Profil, nichts wird erfunden.',
+    tailorNeedsProfile: 'Um einen Lebenslauf anzupassen, füg zuerst deinen Namen und mindestens eine Stelle (oder drei Fähigkeiten) zu deinem Profil hinzu.',
+    completeProfile: 'Profil vervollständigen',
     tailorCv: 'Lebenslauf für diesen Job anpassen',
-    applyNote:
-      'Zum Bewerben öffne die Jobseite mit der LazyHundred-Erweiterung: Sie füllt das Formular aus, du prüfst es und schickst es ab.',
     closedNote: 'Diese Stelle ist nicht mehr offen. Sie bleibt hier, damit du sie noch lesen kannst.',
     guestMoreTitle: 'Melde dich an, um alle Jobs zu sehen',
     guestMoreBody: 'Für diese Suche gibt es noch mehr Jobs. Melde dich an, um alle zu sehen.',
@@ -939,7 +939,7 @@ export const de: Messages = {
     forJob: 'Für einen Job',
     forJobBody: 'Unsere KI stellt nach vorn, was der Job verlangt. Jede Zeile stammt aus deinem Profil.',
     needsName: 'Trag zuerst deinen Namen im Profil ein.',
-    needsWork: 'Füg zuerst eine Stelle zu deinem Profil hinzu: Ein angepasster Lebenslauf entsteht aus deiner echten Erfahrung.',
+    needsProfile: 'Füg zuerst deinen Namen und mindestens eine Stelle oder drei Fähigkeiten zu deinem Profil hinzu: Ein Lebenslauf entsteht aus deiner echten Erfahrung.',
     forThisJob: (job: string) => `Für ${job}`,
     jobTextLabel: 'Die Stellenanzeige',
     jobTextPlaceholder: 'Füg die ganze Anzeige ein: die Stelle, was verlangt wird, die Firma.',

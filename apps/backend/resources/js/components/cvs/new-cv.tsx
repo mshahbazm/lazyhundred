@@ -1,6 +1,6 @@
 /** Only a chosen design can create a CV. The list draws the PDF after the server has saved its content. */
 import { Link } from '@inertiajs/react'
-import type { Profile } from '@lazyhundred/shared/profile'
+import { cvReady, type Profile } from '@lazyhundred/shared/profile'
 import { useState } from 'react'
 import { flash } from '@/components/app/flash'
 import { InlineError, Spinner } from '@/components/app/page'
@@ -19,6 +19,7 @@ export type TailorJob = { id: string; title: string; company: string }
 export function NewCv({ profile, templateId, job }: { profile: Profile; templateId: string; job: TailorJob | null }) {
   const t = useT()
   const pro = hasProAccess(useMe())
+  const ready = cvReady(profile)
   const [tailoring, setTailoring] = useState(!!job && pro)
   const [jobText, setJobText] = useState('')
   const [note, setNote] = useState('')
@@ -36,20 +37,29 @@ export function NewCv({ profile, templateId, job }: { profile: Profile; template
     return (
       <div className="grid gap-3">
         <p className="text-sm text-muted-foreground">{t.cvs.fromProfileBody}</p>
-        <Button size="lg" disabled={build.isPending} onClick={() => build.mutate()}>
-          {build.isPending && <Spinner />}
-          {t.cvs.create}
-        </Button>
+        {ready ? (
+          <Button size="lg" disabled={build.isPending} onClick={() => build.mutate()}>
+            {build.isPending && <Spinner />}
+            {t.cvs.create}
+          </Button>
+        ) : (
+          <>
+            <p className="text-sm text-warning">{t.cvs.needsProfile}</p>
+            <Link href={pageHref('/profile')} className={buttonVariants({ size: 'lg' })}>
+              {t.jobs.completeProfile}
+            </Link>
+          </>
+        )}
         <InlineError error={build.error} />
-        {pro ? (
+        {pro && ready ? (
           <Button variant="outline" disabled={build.isPending} onClick={() => setTailoring(true)}>
             {t.cvs.forJob}
           </Button>
-        ) : (
+        ) : !pro ? (
           <Link href={pageHref('/pro')} className={buttonVariants({ variant: 'outline' })}>
             {t.cvs.forJob} · {t.settings.plans.pro}
           </Link>
-        )}
+        ) : null}
       </div>
     )
   return (
@@ -84,10 +94,10 @@ export function NewCv({ profile, templateId, job }: { profile: Profile; template
         />
         <p className="text-sm text-muted-foreground">{t.cvs.noteHint}</p>
       </div>
-      {!profile.work.length && <p className="text-sm text-warning">{t.cvs.needsWork}</p>}
+      {!ready && <p className="text-sm text-warning">{t.cvs.needsProfile}</p>}
       <InlineError error={tailor.error} />
       <Button
-        disabled={tailor.isPending || !profile.work.length || (!job && jobText.trim().length < 80)}
+        disabled={tailor.isPending || !ready || (!job && jobText.trim().length < 80)}
         onClick={() => tailor.mutate(undefined, { onSuccess: () => flash(t.cvs.tailoringStarted) })}
       >
         {tailor.isPending && <Spinner />}

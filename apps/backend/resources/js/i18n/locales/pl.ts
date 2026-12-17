@@ -518,10 +518,10 @@ export const pl: Messages = {
 
     back: 'Wróć do ofert',
     openJobPage: 'Otwórz stronę oferty',
-    openApplyPage: 'Otwórz formularz zgłoszenia',
+    tailorBody: 'Zdobądź CV dopasowane do tej oferty. Każda linijka pochodzi z Twojego profilu, nic nie jest zmyślone.',
+    tailorNeedsProfile: 'Aby dopasować CV, najpierw dodaj do profilu imię i nazwisko oraz co najmniej jedną pracę (lub trzy umiejętności).',
+    completeProfile: 'Uzupełnij profil',
     tailorCv: 'Dopasuj CV do tej oferty',
-    applyNote:
-      'Aby zaaplikować, otwórz stronę oferty z rozszerzeniem LazyHundred: wypełni formularz, a ty go sprawdzisz i wyślesz.',
     closedNote: 'Ta oferta jest zamknięta. Zostaje tutaj, żebyś mógł ją jeszcze przeczytać.',
     guestMoreTitle: 'Zaloguj się, aby zobaczyć wszystkie oferty',
     guestMoreBody: 'Dla tego wyszukiwania jest więcej ofert. Zaloguj się, aby zobaczyć wszystkie.',
@@ -942,7 +942,7 @@ export const pl: Messages = {
     forJob: 'Pod ofertę',
     forJobBody: 'Nasza AI stawia na początku to, czego oczekuje oferta. Każda linijka pochodzi z twojego profilu.',
     needsName: 'Najpierw dodaj swoje imię do profilu.',
-    needsWork: 'Najpierw dodaj pracę do profilu: dopasowane CV powstaje z twojego prawdziwego doświadczenia.',
+    needsProfile: 'Najpierw dodaj do profilu imię i nazwisko oraz co najmniej jedną pracę lub trzy umiejętności: CV powstaje z Twojego prawdziwego doświadczenia.',
     forThisJob: (job: string) => `Pod ${job}`,
     jobTextLabel: 'Ogłoszenie o pracę',
     jobTextPlaceholder: 'Wklej całe ogłoszenie: stanowisko, wymagania, firmę.',

@@ -247,7 +247,12 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Jobs/Show", inertia.Props{"job": job, "fit": done, "fitRun": working})
+	// The profile tells the page whether a CV can be built from it yet.
+	saved, err := profile.Find(r, models.CurrentUser(r).ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Jobs/Show", inertia.Props{"job": job, "fit": done, "fitRun": working, "profile": saved})
 }
 
 // tooSlow is the code a guest's read cut off at its time limit reaches the

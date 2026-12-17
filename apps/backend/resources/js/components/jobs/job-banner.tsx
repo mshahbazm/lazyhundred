@@ -8,11 +8,14 @@ export function JobBanner({
   title,
   children,
   action,
+  button,
   icon: Icon = LayersIcon,
 }: {
   title?: string
   children: ReactNode
   action?: string
+  /** Any other call to action, drawn like the sign-in one. */
+  button?: ReactNode
   icon?: LucideIcon
 }) {
   return (
@@ -27,6 +30,7 @@ export function JobBanner({
             {children}
           </p>
         </div>
+        {button && <div className="col-span-2 mt-1 @2xl:col-auto @2xl:mt-0">{button}</div>}
         {action && (
           <div className="col-span-2 mt-1 @2xl:col-auto @2xl:mt-0">
             <SignInAction>{action}</SignInAction>
