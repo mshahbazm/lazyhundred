@@ -195,6 +195,8 @@ export function useApplicationTools(onGoProfile: () => void) {
             // we list is scored from our copy of it, as everywhere else).
             run={(text) => api.scorePageFit({ url: page && /^https?:/.test(page.url) ? page.url : undefined, text, depth: 'full' })}
             onUpdateProfile={onGoProfile}
+            work={profile.work.map((w) => ({ id: w.id, title: w.title, company: w.company }))}
+            addEvidence={async (gap, said, where) => void (await account.addEvidence({ gap, said, where }))}
             onSaveJob={saveCurrentJob}
           />
         </Body>

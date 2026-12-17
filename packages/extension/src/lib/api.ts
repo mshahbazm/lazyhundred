@@ -27,6 +27,8 @@ import type {
   Application,
   ErrorCode,
   FitDepth,
+  FitEvidence,
+  FitEvidenceInput,
   JobDetail,
   JobFit,
   EarlyAccess,
@@ -280,6 +282,8 @@ async function rated(fit: JobFit): Promise<RatedFit> {
 /** How well a directory job fits the person, by our AI: stored on the account, so asking again is free. */
 export const scoreJobFit = async (id: string, depth: FitDepth) =>
   rated(await data<JobFit>('POST', `/v1/jobs/${id}/fit`, { body: { depth } }))
+/** Fills a gap in a fit from the person's own words (Pro): our AI saves one bullet on their profile. */
+export const addFitEvidence = (input: FitEvidenceInput) => data<FitEvidence>('POST', '/v1/fit-evidence', { body: input })
 /** How well the job on a page (or pasted text, without `url`) fits the person. */
 export const scorePageFit = async (input: PageFitInput) => rated(await data<JobFit>('POST', '/v1/page-fit', { body: input }))
 

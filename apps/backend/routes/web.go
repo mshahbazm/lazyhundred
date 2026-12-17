@@ -33,6 +33,7 @@ import (
 	"app/handlers/editprofile"
 	"app/handlers/home"
 	"app/handlers/jobbookmarks"
+	"app/handlers/fitevidence"
 	"app/handlers/jobfitchecks"
 	"app/handlers/jobpages"
 	"app/handlers/providers"
@@ -180,6 +181,7 @@ func jobsWeb(route *routing.Router, root string) {
 		signed.Post("/jobs/{job}/save", jobbookmarks.Store)
 		signed.Delete("/jobs/{job}/save", jobbookmarks.Destroy)
 		signed.Post("/jobs/{job}/fit", jobfitchecks.Store)
+		signed.Post("/jobs/{job}/fit/evidence", fitevidence.Store)
 	})
 	route.Get("/jobs", jobpages.Moved)
 	route.Get("/app/jobs", jobpages.Moved)

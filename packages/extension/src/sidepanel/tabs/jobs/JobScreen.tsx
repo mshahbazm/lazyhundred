@@ -8,6 +8,7 @@ import type { JobListItem } from '../../../lib/types'
 import { useAccount } from '../../hooks'
 import { useContent } from '../../../i18n'
 import { failureText } from '../../../i18n/failure'
+import * as account from '../../../lib/account'
 import * as api from '../../../lib/api'
 import { sendMsg, type TailorAttachReply } from '../../../lib/messaging'
 import { Body, Button, Pill, ScreenHead, Sheet } from '../../ui'
@@ -135,6 +136,8 @@ export function JobScreen({
             disabled={profile.work.length === 0}
             run={() => api.scoreJobFit(job.id, 'full')}
             onUpdateProfile={() => onGoProfile?.()}
+            work={profile.work.map((w) => ({ id: w.id, title: w.title, company: w.company }))}
+            addEvidence={async (gap, said, where) => void (await account.addEvidence({ gap, said, where }))}
             onSaveJob={() => {
               if (!job.saved) void toggleSave()
               setFit(null)

@@ -75,3 +75,24 @@ export type JobFit =
 
 /** A fit our AI has rated. */
 export type RatedFit = Extract<JobFit, { status: 'done' }>
+
+/**
+ * POST /v1/fit-evidence `FitEvidenceInput` → FitEvidence (Pro only): a gap the fit found, filled from the
+ * person's own words. Our AI turns `said` into one CV bullet using only what they wrote, and it is saved on
+ * the profile: on the experience `where` names, or the one it picks for 'auto', or the highlights for 'general'.
+ * The fit is stale afterwards: ask for it again.
+ */
+export type FitEvidenceInput = {
+  /** What the job asked for that the profile didn't show (a gap or a requirement). */
+  gap: string
+  /** The person's account of it, up to 1,200 characters. */
+  said: string
+  /** 'auto' (default), 'general', or the id of one of the profile's experiences. */
+  where?: string
+}
+
+export type FitEvidence = {
+  /** The experience it was added to; empty when added to the profile's highlights. */
+  workId: string
+  bullet: string
+}

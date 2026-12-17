@@ -15,7 +15,7 @@
 // draft in the session copy and sent up by flushDraft() once signed in.
 
 import type { SubmitSnapshot } from '../messaging'
-import type { ApplyOutcomeInput, Resume, ResumeDetail, ResumeStatus } from '@lazyhundred/shared'
+import type { ApplyOutcomeInput, FitEvidence, FitEvidenceInput, Resume, ResumeDetail, ResumeStatus } from '@lazyhundred/shared'
 import * as store from '../store'
 import { type AccountData, type ResumeVariant, accountDefaults, normalizeProfile } from '../types'
 import * as api from '../api'
@@ -50,6 +50,13 @@ export async function load<K extends Key>(key: K): Promise<AccountData[K]> {
   await session().set({ [key]: value })
   if (key === 'profile') await writeMeta({ profileVersion: version })
   return value
+}
+
+/** Adds what the person said about a gap in a fit to their profile (the backend writes it), then reloads the profile copy. */
+export async function addEvidence(input: FitEvidenceInput): Promise<FitEvidence> {
+  const added = await api.addFitEvidence(input)
+  await load('profile')
+  return added
 }
 
 export async function get<K extends Key>(key: K): Promise<AccountData[K]> {

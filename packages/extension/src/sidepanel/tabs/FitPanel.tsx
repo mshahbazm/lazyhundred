@@ -7,6 +7,44 @@ import { cn } from '../../lib/cn'
 import { fitLabel } from '../../lib/fitBands'
 import { Button, Textarea } from '../ui'
 
+export type WorkChoice = { id: string; title: string; company: string }
+
+/** "I have this": the person says what they did about a gap, and the backend adds it to their profile. */
+function AddGap({ t, gap, work, add }: { t: tMerged<'home'>; gap: string; work: WorkChoice[]; add: (gap: string, said: string, where: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  const [done, setDone] = useState(false)
+  const [said, setSaid] = useState('')
+  const [where, setWhere] = useState('auto')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  if (done) return <p className="text-[13px] font-medium text-accent">{t.evidenceAdded}</p>
+  if (!open) return <Button variant="link" className="text-left" onClick={() => setOpen(true)}>{t.haveThis}</Button>
+  return (
+    <div className="mt-2 space-y-2 rounded-xl border border-line p-3 text-ink">
+      <p className="text-[13px] font-medium">{t.sayLabel}</p>
+      <Textarea rows={3} maxLength={1200} value={said} disabled={busy} placeholder={t.sayPlaceholder} onChange={(e) => setSaid(e.target.value)} />
+      <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        {t.addTo}
+        <select className="max-w-full rounded-lg border border-line bg-bg px-2 py-1 text-[13px] text-ink" value={where} disabled={busy} onChange={(e) => setWhere(e.target.value)}>
+          <option value="auto">{t.chooseForMe}</option>
+          {work.map((w) => <option key={w.id} value={w.id}>{[w.title, w.company].filter(Boolean).join(' · ')}</option>)}
+          <option value="general">{t.noJob}</option>
+        </select>
+      </label>
+      <p className="text-xs text-muted">{t.truthNote}</p>
+      {err && <p className="text-[13px] text-bad">{err}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <Button disabled={busy || !said.trim()} onClick={() => {
+          setErr('')
+          setBusy(true)
+          add(gap, said, where).then(() => setDone(true)).catch((e) => setErr(failureText(t, e))).finally(() => setBusy(false))
+        }}>{busy ? t.adding : t.addToProfile}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>{t.cancel}</Button>
+      </div>
+    </div>
+  )
+}
+
 /** Shared by the current application and the selected directory job. */
 export function FitPanel({
   t,
@@ -17,6 +55,8 @@ export function FitPanel({
   run,
   onUpdateProfile,
   onSaveJob,
+  work = [],
+  addEvidence,
 }: {
   t: tMerged<'home'>
   result: RatedFit | null
@@ -27,7 +67,12 @@ export function FitPanel({
   run: (jobText: string) => Promise<RatedFit>
   onUpdateProfile: () => void
   onSaveJob: () => void
+  /** The person's experiences, to choose where an added bullet goes. */
+  work?: WorkChoice[]
+  /** Adds what the person said about a gap to their profile (Pro, by our API). */
+  addEvidence?: (gap: string, said: string, where: string) => Promise<void>
 }) {
+  const [changed, setChanged] = useState(false)
   const [jobText, setJobText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -62,9 +107,14 @@ export function FitPanel({
             <section key={title} className="space-y-2 py-4 last:pb-0">
               <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
               <ul className="list-disc space-y-2 pl-4 text-[13px] leading-relaxed text-fit-body marker:text-faint/60">
-                {items.map((item, i) => <li key={i}>{item}</li>)}
+                {items.map((item, i) => (
+                  <li key={i}>
+                    {item}
+                    {update && addEvidence && <AddGap t={t} gap={item} work={work} add={(g, s, w) => addEvidence(g, s, w).then(() => setChanged(true))} />}
+                  </li>
+                ))}
               </ul>
-              {update && (
+              {update && !addEvidence && (
                 <Button variant="link" className="text-left" onClick={onUpdateProfile}>{t.gapsAddPrompt} &rarr;</Button>
               )}
             </section>
@@ -92,8 +142,9 @@ export function FitPanel({
             </section>
           )}
         </div>
+        {changed && <p className="text-[13px] text-muted">{t.profileChanged}</p>}
         <div className="grid gap-2 min-[360px]:grid-cols-2">
-          <Button variant="ghost" onClick={() => onResult(null)}>{t.scoreMyFit}</Button>
+          <Button variant="ghost" onClick={() => onResult(null)}>{changed ? t.checkAgain : t.scoreMyFit}</Button>
           <Button onClick={onSaveJob}>{t.saveTheJob}</Button>
         </div>
       </>

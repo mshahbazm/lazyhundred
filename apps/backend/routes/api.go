@@ -28,6 +28,7 @@ import (
 	"app/handlers/datacompanyjobs"
 	"app/handlers/datacompanymonths"
 	"app/handlers/datajobs"
+	"app/handlers/fitevidence"
 	"app/handlers/jobfits"
 	"app/handlers/jobreports"
 	"app/handlers/jobs"
@@ -119,6 +120,8 @@ func API(route *routing.Router, cfg *config.Config) {
 			// rating runs on the queue: clients follow it at /fits/{id}.
 			jobsAPI.Post("/jobs/{id}/fit", jobfits.Store)
 			jobsAPI.Post("/page-fit", pagefits.Store)
+			// A gap in a fit filled from the person's own words (Pro): saved on their profile.
+			jobsAPI.Post("/fit-evidence", fitevidence.Create)
 			jobsAPI.Get("/fits/{id}", jobfits.Show)
 			jobsAPI.Get("/saved-jobs", savedjobs.Index)
 			jobsAPI.Put("/saved-jobs", savedjobs.Update)

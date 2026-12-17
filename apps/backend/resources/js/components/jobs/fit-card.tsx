@@ -8,8 +8,10 @@
  */
 import { Link, router } from '@inertiajs/react'
 import { fitBand, fitSteps } from '../../../../../../packages/shared/src/fit'
+import { normalizeProfile } from '@lazyhundred/shared/profile'
 import { useState } from 'react'
 import { Mascot } from '@/components/app/logo'
+import { AddGap, type WorkChoice } from '@/components/jobs/add-gap'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n'
 import { errorText } from '@/lib/errors'
@@ -18,14 +20,29 @@ import { useReloadWhile } from '@/lib/reload'
 import fitAnimation from './art/profile-fit.gif'
 import fitStill from './art/profile-fit.png'
 import type { FitDepth, FitRequirement, JobFit } from '@/types/jobs'
+import type { SavedProfile } from '@/types/account'
 
 /** `fit` is the current done fit, `run` a rating under way or failed since; both null when there is none. */
-export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | null; run?: JobFit | null }) {
+export function FitCard({
+  jobId,
+  fit,
+  run,
+  profile,
+}: {
+  jobId: string
+  fit?: JobFit | null
+  run?: JobFit | null
+  profile?: SavedProfile | null
+}) {
   const t = useT()
   const f = t.jobs.fit
   const pro = hasProAccess(useMaybeMe())
   const [posting, setPosting] = useState<FitDepth | null>(null)
   const [error, setError] = useState<string>()
+  const [changed, setChanged] = useState(false)
+  const work: WorkChoice[] = profile
+    ? normalizeProfile(profile.data).work.map((w) => ({ id: w.id, title: w.title, company: w.company }))
+    : []
   const rating = run?.status === 'rating' ? run.depth : null
   const { slow } = useReloadWhile(rating !== null, ['fit', 'fitRun'])
 
@@ -131,11 +148,11 @@ export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | nul
       {(fit.strengths.length > 0 || fit.gaps.length > 0) && (
         <div className="grid gap-5 border-t pt-5 @2xl:grid-flow-col @2xl:auto-cols-fr @2xl:gap-8">
           <Points title={f.strengths} items={fit.strengths} />
-          <Points title={f.gaps} items={fit.gaps} />
+          <Points title={f.gaps} items={fit.gaps} add={{ jobId, work, onAdded: () => setChanged(true) }} />
         </div>
       )}
       {fit.depth === 'full' ? (
-        <Requirements items={fit.requirements} />
+        <Requirements items={fit.requirements} add={{ jobId, work, onAdded: () => setChanged(true) }} />
       ) : (
         progress || (
           <Button
@@ -147,27 +164,41 @@ export function FitCard({ jobId, fit, run }: { jobId: string; fit?: JobFit | nul
           </Button>
         )
       )}
+      {changed &&
+        (progress || (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-wash p-3 text-sm">
+            <p className="flex-1">{f.profileChanged}</p>
+            <Button variant="brand" size="sm" onClick={() => check(fit.depth)}>
+              {f.checkAgain}
+            </Button>
+          </div>
+        ))}
       {failure}
       <p className="text-xs text-muted-foreground">{f.note}</p>
     </section>
   )
 }
 
-function Points({ title, items }: { title: string; items: string[] }) {
+type AddProps = { jobId: string; work: WorkChoice[]; onAdded: () => void }
+
+function Points({ title, items, add }: { title: string; items: string[]; add?: AddProps }) {
   if (!items.length) return null
   return (
     <div className="space-y-2">
       <h3 className="text-base font-semibold tracking-tight">{title}</h3>
       <ul className="list-disc space-y-2 pl-4 text-sm leading-relaxed text-fit-body marker:text-muted-foreground/60">
         {items.map((item, i) => (
-          <li key={i}>{item}</li>
+          <li key={i}>
+            {item}
+            {add && <AddGap {...add} gap={item} />}
+          </li>
         ))}
       </ul>
     </div>
   )
 }
 
-function Requirements({ items }: { items: FitRequirement[] }) {
+function Requirements({ items, add }: { items: FitRequirement[]; add: AddProps }) {
   const f = useT().jobs.fit
   if (!items.length) return null
   return (
@@ -195,6 +226,7 @@ function Requirements({ items }: { items: FitRequirement[] }) {
                 </span>
               </div>
               {!r.notShown && r.commentary && <p className="text-sm leading-relaxed text-fit-body">{r.commentary}</p>}
+              {(r.notShown || r.score <= 2) && <AddGap {...add} gap={r.requirement} />}
             </div>
           </li>
         ))}

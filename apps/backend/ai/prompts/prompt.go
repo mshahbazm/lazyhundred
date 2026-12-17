@@ -20,6 +20,7 @@ const (
 	PurposeClassifyCompany           Purpose = "classify_company"
 	PurposeReadResume                Purpose = "read_resume"
 	PurposePolishAnswer              Purpose = "polish_answer"
+	PurposeAddExperience             Purpose = "add_experience"
 )
 
 // Prompt is one prompt. Bump Version on any change to the words, so cost and
@@ -34,5 +35,5 @@ type Prompt struct {
 var All = []Prompt{
 	ReadJob, RateRelevance, RateRequirements, MatchProfile, TailorCV,
 	WriteCoverLetter, AdaptCoverLetter, AnswerQuestions, AnswerQuestionsWithLetter, ClassifyCompany,
-	ReadResume, PolishAnswer,
+	ReadResume, PolishAnswer, AddExperience,
 }

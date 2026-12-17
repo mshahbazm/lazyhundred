@@ -167,7 +167,7 @@ function Job({
           </JobBanner>
         )}
 
-        {!closed && <FitCard jobId={job.id} fit={fit} run={fitRun} />}
+        {!closed && <FitCard jobId={job.id} fit={fit} run={fitRun} profile={profile} />}
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
