@@ -107,7 +107,7 @@ export function FilterPanel({
         </Group>
       )}
 
-      <Group icon={MonitorIcon} title={t.workplaceTitle}>
+      <Group icon={MonitorIcon} title={t.workplaceTitle} quiet>
         <div className="grid grid-cols-3 gap-1.5">
           {WORKPLACES.map((value) => {
             const Icon = workplaceIcons[value]
@@ -126,7 +126,7 @@ export function FilterPanel({
         </div>
       </Group>
 
-      <Group icon={CalendarDaysIcon} title={t.postedTitle}>
+      <Group icon={CalendarDaysIcon} title={t.postedTitle} quiet>
         <div className="grid grid-cols-2 gap-1.5">
           {POSTED_WITHIN.map((days) => (
             <Toggle
@@ -290,10 +290,21 @@ export function LocationFilter({
   )
 }
 
-function Group({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
+/** `quiet` groups (the buttons that speak for themselves) show no heading, only roomier spacing. */
+function Group({
+  title,
+  icon: Icon,
+  quiet,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  quiet?: boolean
+  children: ReactNode
+}) {
   return (
-    <fieldset className="min-w-0 pb-4">
-      <legend className="flex min-h-12 items-center gap-2.5 text-sm font-medium">
+    <fieldset className={cn('min-w-0 pb-4', quiet && 'pt-4')}>
+      <legend className={quiet ? 'sr-only' : 'flex min-h-12 items-center gap-2.5 text-sm font-medium'}>
         <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         {title}
       </legend>

@@ -170,7 +170,7 @@ const SearchCookie = "jobs_search"
 // arrival may open with (not a cursor, and not one employer, which only a
 // job page's link opens).
 // phrase and auto restore the input and its editable filters on the board only.
-var searchKeys = []string{"q", "phrase", "auto", "sort", "category", "workplaceType", "seniority", "employmentType", "from",
+var searchKeys = []string{"q", "phrase", "auto", "sort", "forMe", "category", "workplaceType", "seniority", "employmentType", "from",
 	"location", "hasPay", "minPay", "payUnit", "payCurrency", "postedWithinDays", "visa",
 	"maxExperienceYears", "language", "speaks", "hideAgencies", "marketplaces", "hideDuplicates"}
 
@@ -460,16 +460,17 @@ func addressQuery(in url.Values, home string) directory.Query {
 	if in.Get("hideDuplicates") == "true" {
 		out.Set("hideDuplicates", "true")
 	}
-	// No order in the address: the best match for search words, else "for you".
-	sort := in.Get("sort")
-	if sort == "posted" {
-		sort = "newest" // the old name of the one newest order
-	}
-	if sort != "newest" {
+	// Two choices in the address: "sort=newest" (else the best match for search words, when
+	// there are any) and "forMe=off" (else the person's own matches come first). Together:
+	// words with newest and "for me" on is newest with matches first; words with the best
+	// match ranks by the words alone.
+	sort := "newest"
+	forMe := in.Get("forMe") != "off"
+	switch {
+	case out.Get("q") != "" && in.Get("sort") != "newest" && in.Get("sort") != "posted":
+		sort = "relevance"
+	case forMe:
 		sort = "forYou"
-		if out.Get("q") != "" {
-			sort = "relevance"
-		}
 	}
 	out.Set("sort", sort)
 	if sort == "forYou" && home != "" {

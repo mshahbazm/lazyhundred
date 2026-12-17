@@ -78,8 +78,10 @@ export type JobsSearch = {
   phrase?: string
   /** Inferred filters still controlled by edits to the phrase. */
   auto?: string
-  /** Unset = the best match for the words (q), by meaning too; with no words, best for me (profile matches first, then the saved search). Newest = plain newest first. */
+  /** Unset = the best match for the words (q), by meaning too; newest = newest first. With no words it is newest too. */
   sort?: 'newest'
+  /** 'off' = no profile matches first. */
+  forMe?: 'off'
   category?: string
   workplaceType?: string
   seniority?: string
@@ -166,6 +168,7 @@ export function readJobsSearch(raw: Record<string, unknown>): JobsSearch {
     auto: phrase ? csv(raw.auto, fromList(INFERRED_FILTERS), INFERRED_FILTERS.length) : undefined,
     q: text(raw.q, 200),
     sort: raw.sort === 'newest' || raw.sort === 'posted' ? 'newest' : undefined,
+    forMe: raw.forMe === 'off' ? 'off' : undefined,
     category: csv(raw.category, fromList(CATEGORIES), CATEGORIES.length),
     workplaceType: csv(raw.workplaceType, fromList(WORKPLACES), WORKPLACES.length),
     seniority: csv(raw.seniority, fromList(SENIORITIES), SENIORITIES.length),

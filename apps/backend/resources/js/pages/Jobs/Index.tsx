@@ -3,7 +3,7 @@
  * address, so a search can be shared and survives a reload; each change is a visit that keeps the
  * page and starts the list over. The list grows a page at a time as you scroll (<InfiniteScroll>
  * over the server's cursor).
- * The page fills the panel: search and job location in the top bar, then the order and the filters
+ * The page fills the panel: search, job location and order in the top bar, then the filters
  * and the list side by side, each scrolling on its own (on wide screens; the filters are a sheet on
  * small ones). Find jobs / Saved sit at the right of the top bar. A guest's search stops after its first
  * jobs, with a card asking them to sign in for the rest.
@@ -169,7 +169,7 @@ export default function JobsPage({
   const search = pending?.search ?? current
   useEffect(() => {
     const firstVisit = keepGuessedCountry()
-    if (!start && firstVisit && search.sort !== 'newest' && !search.q && !/^[A-Z]{2}$/.test(savedSearch.country)) {
+    if (!start && firstVisit && !search.sort && !search.forMe && !search.q && !/^[A-Z]{2}$/.test(savedSearch.country)) {
       // Keep this visit interruptible so it can't overwrite a filter picked while it loads.
       setPending({ search: address, delay: 0 })
     }
@@ -198,8 +198,8 @@ export default function JobsPage({
   }
   const set: SetSearch = (patch) => go(editSearch(search, words, patch))
   const reset = () => {
-    const { q, phrase, sort } = editSearch(search, words, {})
-    go(readJobsSearch({ q, phrase, sort }))
+    const { q, phrase, sort, forMe } = editSearch(search, words, {})
+    go(readJobsSearch({ q, phrase, sort, forMe }))
   }
   // An earlier response can change the filters while typing. Use the latest ones without
   // restarting the pause, which is measured from the last keystroke.
@@ -275,6 +275,7 @@ export default function JobsPage({
               />
             </div>
             <div className="hidden h-8 w-px bg-input lg:block" />
+            <SortSelect sort={search.sort} words={!!search.q} set={set} inBar />
             <Button
               type="submit"
               form="job-search"
@@ -305,8 +306,8 @@ export default function JobsPage({
           aria-label={t.filters}
           className="hidden w-72 shrink-0 overflow-y-auto overscroll-contain border-r bg-background px-5 pt-2 pb-6 [scrollbar-gutter:stable] [scrollbar-width:thin] lg:block"
         >
-          <div className="border-b py-3">
-            <OrderControl sort={search.sort} words={!!search.q} set={set} />
+          <div className="pt-3 pb-1">
+            <ForMeToggle search={search} set={set} />
           </div>
           <FilterPanel search={search} set={set} homeCountry={homeCountry} hideLocation />
           <BrowseLinks />
@@ -325,7 +326,7 @@ export default function JobsPage({
               earlyDays={delayHours / 24}
               providers={providers ?? []}
               onReady={() => go(current, 0)}
-              forYou={!waiting && !pending && !box.typing && search.sort !== 'newest' && !search.q}
+              forYou={!waiting && !pending && !box.typing && search.forMe !== 'off' && (!search.q || search.sort === 'newest')}
             />
             <ActiveFilters chips={chips} set={set} onReset={reset} />
 
@@ -351,8 +352,9 @@ export default function JobsPage({
             <SheetTitle>{t.filters}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <div className="border-b pb-4">
-              <OrderControl sort={search.sort} words={!!search.q} set={set} />
+            <div className="space-y-3 pb-1">
+              <SortSelect sort={search.sort} words={!!search.q} set={set} />
+              <ForMeToggle search={search} set={set} />
             </div>
             <FilterPanel search={search} set={set} homeCountry={homeCountry} />
             <BrowseLinks />
@@ -376,27 +378,36 @@ export default function JobsPage({
 // The list lays out and scrolls its own parts inside the frame.
 JobsPage.layout = { fill: true }
 
-/**
- * The order. With search words: "best match" (the default) or "newest". Without words the list is
- * "best for me" (profile matches first, then newest) until the person turns it off for plain newest.
- * Everything else they pick (filters, search) narrows the same list.
- */
-function OrderControl({ sort, words, set }: { sort: JobsSearch['sort']; words: boolean; set: SetSearch }) {
+/** Profile matches first, on by default; the filters and the order still apply on top. */
+function ForMeToggle({ search, set }: { search: JobsSearch; set: SetSearch }) {
   const t = useT().jobs
-  if (!words) {
-    const on = sort !== 'newest'
-    return (
-      <Toggle
-        active={on}
-        onClick={() => set({ sort: on ? 'newest' : undefined })}
-        className="h-10 w-full justify-start gap-2 px-3 text-sm"
-      >
-        <SparklesIcon aria-hidden="true" className="size-4" />
-        <span className="flex-1 text-left">{t.sorts.forMe}</span>
-        <span className="text-xs font-normal">{on ? t.sorts.on : t.sorts.off}</span>
-      </Toggle>
-    )
-  }
+  const on = search.forMe !== 'off'
+  return (
+    <Toggle
+      active={on}
+      onClick={() => set({ forMe: on ? 'off' : undefined })}
+      className="h-10 w-full justify-start gap-2 px-3 text-sm"
+    >
+      <SparklesIcon aria-hidden="true" className="size-4" />
+      <span className="flex-1 text-left">{t.sorts.forMe}</span>
+      <span className="text-xs font-normal">{on ? t.sorts.on : t.sorts.off}</span>
+    </Toggle>
+  )
+}
+
+/** The order: the best match for the search words, or newest first. Best match needs words. */
+function SortSelect({
+  sort,
+  words,
+  set,
+  inBar,
+}: {
+  sort: JobsSearch['sort']
+  words: boolean
+  set: SetSearch
+  inBar?: boolean
+}) {
+  const t = useT().jobs
   const items = [
     { value: 'relevance', label: t.sorts.relevance },
     { value: 'newest', label: t.sorts.newest },
@@ -404,15 +415,25 @@ function OrderControl({ sort, words, set }: { sort: JobsSearch['sort']; words: b
   return (
     <Select
       items={items}
-      value={sort === 'newest' ? 'newest' : 'relevance'}
+      value={words && sort !== 'newest' ? 'relevance' : 'newest'}
       onValueChange={(v) => set({ sort: v === 'newest' ? 'newest' : undefined })}
     >
-      <SelectTrigger aria-label={t.sortLabel} className="w-full">
-        <SelectValue />
+      <SelectTrigger
+        aria-label={t.sortLabel}
+        className={
+          inBar
+            ? 'hidden w-[23%] min-w-36 max-w-44 gap-2 rounded-full border-0 px-5 hover:bg-muted/60 focus-visible:bg-brand-wash data-[size=default]:h-15 data-popup-open:bg-brand-wash lg:flex'
+            : 'w-full'
+        }
+      >
+        <span className="min-w-0 text-left">
+          {inBar && <span className="block truncate text-xs font-semibold">{t.sortLabel}</span>}
+          <SelectValue className="block truncate" />
+        </span>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger className="min-w-44">
+      <SelectContent alignItemWithTrigger={!inBar} className="min-w-44">
         {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
+          <SelectItem key={item.value} value={item.value} disabled={item.value === 'relevance' && !words}>
             {item.label}
           </SelectItem>
         ))}
