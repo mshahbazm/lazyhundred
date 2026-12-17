@@ -388,7 +388,7 @@ export const en = {
     sortLabel: 'Sort by',
     moreJobs: 'More jobs',
     skillOverlap: (skills: string): string => `Skills in common · ${skills}`,
-    sorts: { default: 'Default', relevance: 'Best match', forYou: 'For you', newest: 'Newest found', posted: 'Newest posted' },
+    sorts: { relevance: 'Best match', newest: 'Newest', forMe: 'Best for me', on: 'On', off: 'Off' },
     filters: 'Filters',
     reset: 'Clear filters',
     removeFilter: (name: string): string => `Remove ${name}`,

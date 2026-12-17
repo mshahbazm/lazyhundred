@@ -75,10 +75,8 @@ type Filters struct {
 type Sort string
 
 const (
-	// Newest is first found by us.
+	// Newest is the employer's posting date (our first sighting without one).
 	Newest Sort = "newest"
-	// Posted is the employer's posting date (our first sighting without one).
-	Posted Sort = "posted"
 	// ForYou promotes the closest profile matches, then uses saved-search order.
 	ForYou Sort = "forYou"
 	// Relevance is the jobs that best fit the search words (q), by meaning as
@@ -107,7 +105,7 @@ var (
 	visas           = []posting.VisaSponsorship{posting.SponsorsVisa, posting.DoesntSponsorVisa}
 	// educations is lowest first: a job asking for a bachelor's takes a master's too.
 	educations = []posting.EducationLevel{posting.HighSchool, posting.Bachelor, posting.Master, posting.Doctorate}
-	sorts      = []Sort{Newest, Posted, ForYou, Relevance}
+	sorts      = []Sort{Newest, ForYou, Relevance}
 )
 
 // ParseFilters reads the filters from a query string, strictly: a value that
@@ -129,8 +127,11 @@ func ParseQuery(values url.Values) (Query, error) {
 		q.Sort = Relevance
 	}
 	if sort, ok := p.one("sort"); ok {
+		if sort == "posted" {
+			sort = string(Newest) // the name this order had before it was the only newest
+		}
 		if !slices.Contains(sorts, Sort(sort)) {
-			p.fail("sort", "Use newest, posted, forYou or relevance")
+			p.fail("sort", "Use newest, forYou or relevance")
 		}
 		q.Sort = Sort(sort)
 	}

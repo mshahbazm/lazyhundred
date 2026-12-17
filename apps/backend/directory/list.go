@@ -57,14 +57,14 @@ func listOpen(ctx context.Context, r Reader, q Query) (_ Page[Summary], err erro
 	return listInOrder(ctx, r, q, f)
 }
 
-// listInOrder is List in an order by time (for you, posted, newest).
+// listInOrder is List in an order by time (for you, newest).
 func listInOrder(ctx context.Context, r Reader, q Query, f Filters) (Page[Summary], error) {
 	base := append(matching(r, f, true), mainT.visible(r)...)
 	switch q.Sort {
 	case ForYou:
 		q.Filters = f
 		return listForYou(ctx, r, q, base)
-	case Posted:
+	default:
 		after, err := decodeCursor(q.Cursor, postedPrefix)
 		if err != nil {
 			return Page[Summary]{}, err
@@ -74,16 +74,6 @@ func listInOrder(ctx context.Context, r Reader, q Query, f Filters) (Page[Summar
 			return Page[Summary]{}, err
 		}
 		return pageOf(rows, q.Limit, r.Now, postedPrefix, summaryRow.postedAt), nil
-	default:
-		after, err := decodeCursor(q.Cursor, "")
-		if err != nil {
-			return Page[Summary]{}, err
-		}
-		rows, err := orderedRows(ctx, r, q, base, after, q.Limit+1)
-		if err != nil {
-			return Page[Summary]{}, err
-		}
-		return pageOf(rows, q.Limit, r.Now, "", firstSeen), nil
 	}
 }
 
@@ -96,10 +86,7 @@ func firstSeen(row summaryRow) time.Time { return row.FirstSeenAt }
 // small window lets Postgres intersect the date and text indexes instead.
 // The second range is disjoint and unbounded below: no matches are lost.
 func orderedRows(ctx context.Context, r Reader, q Query, cs []clause, after *cursorKey, count int) ([]summaryRow, error) {
-	stamp, end := "j.first_seen_at", r.Now
-	if q.Sort == Posted {
-		stamp, end = mainT.postedAt(), r.cutoff()
-	}
+	stamp, end := mainT.postedAt(), r.cutoff()
 	if after != nil {
 		end = after.at
 	}
@@ -223,11 +210,7 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 func savedOrder(ctx context.Context, r Reader, q Query, base, parts []clause) (Page[Summary], error) {
 	// On the public board show the most recently unlocked postings first
 	// within each eligibility group. The cursor must use the same timestamp.
-	stamp := firstSeen
-	if r.Guest {
-		q.Sort = Posted
-		stamp = summaryRow.postedAt
-	}
+	stamp := summaryRow.postedAt
 	part := 0
 	var after *cursorKey
 	var err error

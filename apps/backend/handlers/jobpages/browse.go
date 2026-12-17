@@ -32,7 +32,7 @@ func Browse(page resources.BrowsePage) web.Handler {
 				return web.Redirect("/?" + in.Encode())
 			}
 		}
-		filters := url.Values{page.Filter: {page.Value}, "sort": {"posted"}}
+		filters := url.Values{page.Filter: {page.Value}, "sort": {"newest"}}
 		if cursor := in.Get("cursor"); cursor != "" {
 			filters.Set("cursor", cursor)
 			meta.Canonical, meta.Robots = nil, "noindex"

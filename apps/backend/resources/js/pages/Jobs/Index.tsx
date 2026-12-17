@@ -3,19 +3,19 @@
  * address, so a search can be shared and survives a reload; each change is a visit that keeps the
  * page and starts the list over. The list grows a page at a time as you scroll (<InfiniteScroll>
  * over the server's cursor).
- * The page fills the panel: search, job location and order in the top bar, then the filters
+ * The page fills the panel: search and job location in the top bar, then the order and the filters
  * and the list side by side, each scrolling on its own (on wide screens; the filters are a sheet on
  * small ones). Find jobs / Saved sit at the right of the top bar. A guest's search stops after its first
  * jobs, with a card asking them to sign in for the rest.
  */
 import { InfiniteScroll, Link, router, usePage } from '@inertiajs/react'
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { SearchIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingRows, Spinner } from '@/components/app/page'
 import type { SignInProvider } from '@/components/app/sign-in-form'
 import { ShellBarActions, ShellBarSearch } from '@/components/app/shell-slots'
 import { BrowseHeading, BrowseLinks, browsePages } from '@/components/jobs/browse'
-import { ActiveFilters, activeChips, FilterPanel, LocationFilter, type SetSearch } from '@/components/jobs/filters'
+import { ActiveFilters, activeChips, FilterPanel, LocationFilter, Toggle, type SetSearch } from '@/components/jobs/filters'
 import { useJobFormat } from '@/components/jobs/format'
 import { JobBanner } from '@/components/jobs/job-banner'
 import { JobRow } from '@/components/jobs/job-parts'
@@ -51,7 +51,7 @@ type Props = {
 
 /** The address's filters (what the server read too; anything it couldn't read is dropped here as well). */
 function searchOf(url: string, page?: (typeof browsePages)[number]): JobsSearch {
-  if (page?.filter) return readJobsSearch({ [page.filter]: page.value, sort: 'posted' })
+  if (page?.filter) return readJobsSearch({ [page.filter]: page.value, sort: 'newest' })
   const query = new URLSearchParams(url.split('?')[1] ?? '')
   query.delete('cursor')
   return readJobsSearch(Object.fromEntries(query))
@@ -169,7 +169,7 @@ export default function JobsPage({
   const search = pending?.search ?? current
   useEffect(() => {
     const firstVisit = keepGuessedCountry()
-    if (!start && firstVisit && !search.sort && !search.q && !/^[A-Z]{2}$/.test(savedSearch.country)) {
+    if (!start && firstVisit && search.sort !== 'newest' && !search.q && !/^[A-Z]{2}$/.test(savedSearch.country)) {
       // Keep this visit interruptible so it can't overwrite a filter picked while it loads.
       setPending({ search: address, delay: 0 })
     }
@@ -222,7 +222,6 @@ export default function JobsPage({
     scrollToResults()
   }
   const chips = activeChips(search, t, f, employer?.name)
-  const personalized = !!me && matchSetup === ''
 
   return (
     <>
@@ -276,7 +275,6 @@ export default function JobsPage({
               />
             </div>
             <div className="hidden h-8 w-px bg-input lg:block" />
-            <SortSelect personalized={personalized} value={search.sort} words={!!search.q} set={set} inBar />
             <Button
               type="submit"
               form="job-search"
@@ -307,6 +305,9 @@ export default function JobsPage({
           aria-label={t.filters}
           className="hidden w-72 shrink-0 overflow-y-auto overscroll-contain border-r bg-background px-5 pt-2 pb-6 [scrollbar-gutter:stable] [scrollbar-width:thin] lg:block"
         >
+          <div className="border-b py-3">
+            <OrderControl sort={search.sort} words={!!search.q} set={set} />
+          </div>
           <FilterPanel search={search} set={set} homeCountry={homeCountry} hideLocation />
           <BrowseLinks />
         </aside>
@@ -324,7 +325,7 @@ export default function JobsPage({
               earlyDays={delayHours / 24}
               providers={providers ?? []}
               onReady={() => go(current, 0)}
-              forYou={!waiting && !pending && !box.typing && (search.sort ? search.sort === 'forYou' : !search.q)}
+              forYou={!waiting && !pending && !box.typing && search.sort !== 'newest' && !search.q}
             />
             <ActiveFilters chips={chips} set={set} onReset={reset} />
 
@@ -351,7 +352,7 @@ export default function JobsPage({
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="border-b pb-4">
-              <SortSelect personalized={personalized} value={search.sort} words={!!search.q} set={set} />
+              <OrderControl sort={search.sort} words={!!search.q} set={set} />
             </div>
             <FilterPanel search={search} set={set} homeCountry={homeCountry} />
             <BrowseLinks />
@@ -375,50 +376,41 @@ export default function JobsPage({
 // The list lays out and scrolls its own parts inside the frame.
 JobsPage.layout = { fill: true }
 
-/** The order. With search words, "best match" is offered and is the default (no sort in the address). */
-function SortSelect({
-  value,
-  words,
-  set,
-  inBar,
-  personalized,
-}: {
-  value: JobsSearch['sort']
-  words: boolean
-  set: SetSearch
-  inBar?: boolean
-  personalized: boolean
-}) {
+/**
+ * The order. With search words: "best match" (the default) or "newest". Without words the list is
+ * "best for me" (profile matches first, then newest) until the person turns it off for plain newest.
+ * Everything else they pick (filters, search) narrows the same list.
+ */
+function OrderControl({ sort, words, set }: { sort: JobsSearch['sort']; words: boolean; set: SetSearch }) {
   const t = useT().jobs
+  if (!words) {
+    const on = sort !== 'newest'
+    return (
+      <Toggle
+        active={on}
+        onClick={() => set({ sort: on ? 'newest' : undefined })}
+        className="h-10 w-full justify-start gap-2 px-3 text-sm"
+      >
+        <SparklesIcon aria-hidden="true" className="size-4" />
+        <span className="flex-1 text-left">{t.sorts.forMe}</span>
+        <span className="text-xs font-normal">{on ? t.sorts.on : t.sorts.off}</span>
+      </Toggle>
+    )
+  }
   const items = [
-    ...(words ? [{ value: 'relevance', label: t.sorts.relevance }] : []),
-    { value: 'forYou', label: personalized ? t.sorts.forYou : t.sorts.default },
+    { value: 'relevance', label: t.sorts.relevance },
     { value: 'newest', label: t.sorts.newest },
-    { value: 'posted', label: t.sorts.posted },
   ]
-  const fallback = words ? 'relevance' : 'forYou'
   return (
     <Select
       items={items}
-      value={value ?? fallback}
-      onValueChange={(v) =>
-        set({ sort: v === 'posted' || v === 'newest' || (v === 'forYou' && words) ? v : undefined })
-      }
+      value={sort === 'newest' ? 'newest' : 'relevance'}
+      onValueChange={(v) => set({ sort: v === 'newest' ? 'newest' : undefined })}
     >
-      <SelectTrigger
-        aria-label={t.sortLabel}
-        className={
-          inBar
-            ? 'hidden w-[23%] min-w-36 max-w-44 gap-2 rounded-full border-0 px-5 hover:bg-muted/60 focus-visible:bg-brand-wash data-[size=default]:h-15 data-popup-open:bg-brand-wash lg:flex'
-            : 'w-full'
-        }
-      >
-        <span className="min-w-0 text-left">
-          {inBar && <span className="block truncate text-xs font-semibold">{t.sortLabel}</span>}
-          <SelectValue className="block truncate" />
-        </span>
+      <SelectTrigger aria-label={t.sortLabel} className="w-full">
+        <SelectValue />
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={!inBar} className="min-w-44">
+      <SelectContent alignItemWithTrigger className="min-w-44">
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}

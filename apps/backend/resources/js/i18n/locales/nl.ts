@@ -390,7 +390,7 @@ export const nl: Messages = {
     sortLabel: 'Sorteren op',
     moreJobs: 'Meer vacatures',
     skillOverlap: (skills: string): string => `Overeenkomende vaardigheden · ${skills}`,
-    sorts: { default: 'Standaard', relevance: 'Beste match', forYou: 'Voor jou', newest: 'Laatst gevonden', posted: 'Laatst geplaatst' },
+    sorts: { relevance: 'Beste match', newest: 'Nieuwste', forMe: 'Beste voor mij', on: 'Aan', off: 'Uit' },
     filters: 'Filters',
     reset: 'Filters wissen',
     removeFilter: (name: string): string => `${name} verwijderen`,

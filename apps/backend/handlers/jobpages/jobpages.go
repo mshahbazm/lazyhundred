@@ -462,7 +462,10 @@ func addressQuery(in url.Values, home string) directory.Query {
 	}
 	// No order in the address: the best match for search words, else "for you".
 	sort := in.Get("sort")
-	if sort != "newest" && sort != "posted" && sort != "forYou" {
+	if sort == "posted" {
+		sort = "newest" // the old name of the one newest order
+	}
+	if sort != "newest" {
 		sort = "forYou"
 		if out.Get("q") != "" {
 			sort = "relevance"

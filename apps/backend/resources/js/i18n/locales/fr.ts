@@ -391,7 +391,7 @@ export const fr: Messages = {
     sortLabel: 'Trier par',
     moreJobs: 'Autres offres',
     skillOverlap: (skills: string): string => `Compétences en commun · ${skills}`,
-    sorts: { default: 'Par défaut', relevance: 'Les plus pertinentes', forYou: 'Pour vous', newest: 'Trouvées récemment', posted: 'Publiées récemment' },
+    sorts: { relevance: 'Les plus pertinentes', newest: 'Plus récentes', forMe: 'Le mieux pour moi', on: 'Oui', off: 'Non' },
     filters: 'Filtres',
     reset: 'Effacer les filtres',
     removeFilter: (name: string): string => `Retirer ${name}`,

@@ -432,7 +432,7 @@ function toggle(values: string[], value: string) {
   return join(values.includes(value) ? values.filter((item) => item !== value) : [...values, value])
 }
 
-function Toggle({
+export function Toggle({
   active,
   onClick,
   className,

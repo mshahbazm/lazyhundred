@@ -393,7 +393,7 @@ export const pl: Messages = {
     sortLabel: 'Sortuj według',
     moreJobs: 'Więcej ofert',
     skillOverlap: (skills: string): string => `Wspólne umiejętności · ${skills}`,
-    sorts: { default: 'Domyślnie', relevance: 'Najlepiej pasujące', forYou: 'Dla ciebie', newest: 'Ostatnio znalezione', posted: 'Ostatnio opublikowane' },
+    sorts: { relevance: 'Najlepiej pasujące', newest: 'Najnowsze', forMe: 'Najlepsze dla mnie', on: 'Wł.', off: 'Wył.' },
     filters: 'Filtry',
     reset: 'Wyczyść filtry',
     removeFilter: (name: string): string => `Usuń ${name}`,
