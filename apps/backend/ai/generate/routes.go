@@ -26,6 +26,7 @@ var routes = map[prompts.Purpose]Route{
 	prompts.PurposeAnswerQuestionsWithLetter: luna,
 	prompts.PurposePolishAnswer:              luna,
 	prompts.PurposeClassifyCompany:           luna,
+	prompts.PurposeAddExperience:             luna,
 }
 
 // Every prompt needs a route: a new purpose without one stops every build
