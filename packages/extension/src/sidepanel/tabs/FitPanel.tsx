@@ -18,7 +18,7 @@ function AddGap({ t, gap, work, add }: { t: tMerged<'home'>; gap: string; work: 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   if (done) return <p className="text-[13px] font-medium text-accent">{t.evidenceAdded}</p>
-  if (!open) return <Button variant="link" className="text-left" onClick={() => setOpen(true)}>{t.haveThis}</Button>
+  if (!open) return <Button variant="link" className="text-left text-blue-600 underline underline-offset-2 hover:text-blue-700" onClick={() => setOpen(true)}>{t.haveThis}</Button>
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-line p-3 text-ink">
       <p className="text-[13px] font-medium">{t.sayLabel}</p>

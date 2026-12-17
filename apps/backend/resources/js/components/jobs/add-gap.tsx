@@ -30,7 +30,7 @@ export function AddGap({ jobId, gap, work, onAdded }: { jobId: string; gap: stri
   if (done) return <p className="text-sm font-medium text-brand-strong">{f.added}</p>
   if (!open)
     return (
-      <Button variant="link" className="h-auto p-0 text-sm" onClick={() => setOpen(true)}>
+      <Button variant="link" className="h-auto p-0 text-sm text-blue-600 underline underline-offset-2 hover:text-blue-700" onClick={() => setOpen(true)}>
         {f.haveThis}
       </Button>
     )
