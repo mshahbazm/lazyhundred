@@ -7,6 +7,7 @@ import { positionPanel } from './panelPosition'
 import { brandMark, menuCaret, panelIcon } from './icons'
 import { FormField, flashField, optionsOf } from './fields'
 import { FillResult } from './engine'
+import type { FillGap } from '@lazyhundred/shared/profile'
 import { fitSteps } from '@lazyhundred/shared/fit'
 import { fitLabel } from '../lib/fitBands'
 import type { tMerged } from '../i18n/content'
@@ -25,6 +26,8 @@ export interface OverlayCallbacks {
   onTailor: (templateId: string, note: string) => void
   /** "Update profile" on the fit report → side panel, Profile tab, note box. */
   onUpdateProfile: () => void
+  /** The profile is too thin to fill from → side panel, Profile tab. */
+  onSetUpProfile: () => void
   /** Open the currently attached CV in a new tab. */
   onPreviewCv: () => void
 }
@@ -118,8 +121,16 @@ const CSS = `
   .item select { width:100%; font-size:12.5px; padding:6px 8px; }
   .item select:focus { outline:none; border-color:#0b63e5; }
   .note { color:#5d6982; font-size:11.5px; margin-top:10px; }
+  .coach { display:flex; gap:8px; align-items:flex-end; margin: 10px 0 4px; }
+  .coach picture, .coach img { width:44px; height:44px; flex:none; display:block; }
+  .bubble { position:relative; flex:1; padding:8px 10px; border-radius:12px 12px 12px 4px;
+    background:#eef4ff; border:1px solid #d6e3fb; color:#0a1633; font-size:12.5px; }
+  .bubble ul { margin:6px 0 0; padding-left:18px; }
+  .bubble li { margin:2px 0; }
   .collapsed .body, .collapsed .actions, .collapsed .langnote { display:none; }
   .panel:not(.pro) .scoreBtn { display: none; }
+  .retryBtn { width: 100%; margin-top: 8px; padding: 8px 0; border: 1px solid #e3e9f4; border-radius: 10px;
+    background: #fff; color: #0a1633; font-weight: 600; font-size: 12.5px; cursor: pointer; font-family: inherit; }
   .scoreBtn { width: 100%; margin-top: 8px; padding: 8px 0; border: 1px solid #e3e9f4; border-radius: 10px;
     background: #fff; color: #0a1633; font-weight: 600; font-size: 12.5px; cursor: pointer; }
   .scoreBtn:hover { background: #f5f7fb; }
@@ -536,10 +547,16 @@ export class Overlay {
 
     this.actions.append(this.fillRow(this.t.fillAgain), this.scoreButton())
 
-    const stat = document.createElement('div')
-    stat.className = 'stat'
-    stat.textContent = this.t.filledFields(result.filled.length)
-    this.body.append(stat)
+    // Nothing matched: a bare "Filled 0 fields" reads as broken. Say what
+    // happens next instead: answer here or on the page, and we remember.
+    if (result.filled.length === 0 && (result.unknown.length || !result.resumeFields.length)) {
+      this.body.append(this.coach(result.unknown.length ? this.t.coachNothingFilled : this.t.coachNothingToFill))
+    } else if (result.filled.length) {
+      const stat = document.createElement('div')
+      stat.className = 'stat'
+      stat.textContent = this.t.filledFields(result.filled.length)
+      this.body.append(stat)
+    }
 
     // The form wants a CV but none is saved: ask for it right here, like any
     // other unanswered question. Upload saves it to the bank AND attaches it.
@@ -601,7 +618,7 @@ export class Overlay {
       this.body.append(wrap)
     }
 
-    if (result.unknown.length) {
+    if (result.unknown.length && result.filled.length > 0) {
       const h = document.createElement('div')
       h.className = 'stat'
       h.textContent = this.t.newQuestionsHeader
@@ -618,7 +635,7 @@ export class Overlay {
       this.body.append(note)
     }
 
-    if (!result.unknown.length) {
+    if (!result.unknown.length && result.filled.length > 0) {
       const note = document.createElement('div')
       note.className = 'note'
       note.textContent = this.t.allDone
@@ -781,6 +798,56 @@ export class Overlay {
   showLanguageNotice(message: string) {
     this.langNote.textContent = message
     this.langNote.classList.add('on')
+  }
+
+  /** The mascot with a speech bubble: how the panel talks to the person. */
+  private coach(message: string, list: string[] = []): HTMLElement {
+    const wrap = document.createElement('div')
+    wrap.className = 'coach'
+    const pic = document.createElement('picture')
+    const still = document.createElement('source')
+    still.media = '(prefers-reduced-motion: reduce)'
+    still.srcset = chrome.runtime.getURL('mascot/still.webp')
+    const img = document.createElement('img')
+    img.src = chrome.runtime.getURL('mascot/wink.webp')
+    img.alt = ''
+    // A page's image policy can block it; the words still carry the message.
+    img.onerror = () => pic.remove()
+    pic.append(still, img)
+    const bubble = document.createElement('div')
+    bubble.className = 'bubble'
+    bubble.setAttribute('role', 'status')
+    bubble.append(message)
+    if (list.length) {
+      const ul = document.createElement('ul')
+      for (const line of list) {
+        const li = document.createElement('li')
+        li.textContent = line
+        ul.append(li)
+      }
+      bubble.append(ul)
+    }
+    wrap.append(pic, bubble)
+    return wrap
+  }
+
+  /** The profile is missing what every form asks for: set it up first. */
+  renderNeedsProfile(gaps: FillGap[]) {
+    this.actions.replaceChildren()
+    this.menu = null
+    this.body.replaceChildren()
+    this.unknownRefs.clear()
+    const setUp = document.createElement('button')
+    setUp.className = 'fillBtn'
+    setUp.textContent = this.t.setUpProfile
+    setUp.onclick = () => this.cb.onSetUpProfile()
+    const retry = document.createElement('button')
+    retry.className = 'retryBtn'
+    retry.textContent = this.t.profileDoneFill
+    retry.onclick = () => this.cb.onFill()
+    this.actions.append(setUp, retry)
+    const lines = { name: this.t.needName, email: this.t.needEmail, background: this.t.needBackground }
+    this.body.append(this.coach(this.t.needProfile, gaps.map((g) => lines[g])))
   }
 
   setBusy() {

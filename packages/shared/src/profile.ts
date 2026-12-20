@@ -281,6 +281,18 @@ export function cvReady(p: Profile): boolean {
   return !m.name && !m.substance
 }
 
+/** The least a profile needs before we fill an application from it: a full
+ *  name, an email, and something about the person: one job, one school or a
+ *  few skills (people starting out may have no work history yet). */
+export type FillGap = 'name' | 'email' | 'background'
+export function fillMissing(p: Profile): FillGap[] {
+  const gaps: FillGap[] = []
+  if (!p.identity.firstName.trim() || !p.identity.lastName.trim()) gaps.push('name')
+  if (!p.identity.email.trim()) gaps.push('email')
+  if (!p.work.length && !p.education.length && p.skills.length < CV_MIN_SKILLS) gaps.push('background')
+  return gaps
+}
+
 /** Should we offer this account the profile wizard? A durable flag (see
  *  Profile.onboarding), cleared once the wizard finishes. Drives the extension's
  *  Profile-tab redirect. Default false → the profile is shown as-is. */

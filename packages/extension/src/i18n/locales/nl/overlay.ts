@@ -48,4 +48,12 @@ export const overlay: tLocale['overlay'] = {
   tailoringFailed: 'Op maat maken mislukt — probeer opnieuw.',
   saveAndFill: 'Opslaan & invullen',
   saved: 'Opgeslagen ✓',
+  needProfile: "Hoi! Ik vul formulieren in vanuit je profiel, maar ik ken je nog niet. Voeg eerst toe:",
+  needName: "Je volledige naam",
+  needEmail: "Je e-mail",
+  needBackground: "Een baan die je hebt gehad, je opleiding of een paar vaardigheden",
+  setUpProfile: "Mijn profiel invullen",
+  profileDoneFill: "Klaar — vul dit formulier in",
+  coachNothingFilled: "Niets hier past nog bij je profiel. Beantwoord de vragen hieronder of direct in het formulier, dan onthoud ik ze voor de volgende keer.",
+  coachNothingToFill: "Ik vond niets om in te vullen op deze pagina. Vul hem zelf in en controleer hem voor je verstuurt.",
 }

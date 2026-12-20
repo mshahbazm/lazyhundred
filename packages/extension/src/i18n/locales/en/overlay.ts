@@ -46,4 +46,12 @@ export const overlay = {
   tailoringFailed: 'Tailoring failed — try again.',
   saveAndFill: 'Save & fill',
   saved: 'Saved ✓',
+  needProfile: "Hi! I fill forms from your profile, and I don't know you yet. Add these first:",
+  needName: "Your full name",
+  needEmail: "Your email",
+  needBackground: "A job you've had, your school, or a few skills",
+  setUpProfile: "Set up my profile",
+  profileDoneFill: "Done — fill this form",
+  coachNothingFilled: "Nothing here matches your profile yet. Answer these below or right in the form, and I'll remember them for next time.",
+  coachNothingToFill: "I couldn't find anything to fill on this page. Fill it in yourself, and check before you submit.",
 }

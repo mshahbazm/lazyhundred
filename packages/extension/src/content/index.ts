@@ -19,6 +19,7 @@ import { isDirectQuestion } from './profileMap'
 import { readFieldValue } from './read'
 import { runBatchPage } from './batch'
 import type { PageAnswers, PageField, PageFilledField } from '@lazyhundred/shared'
+import { fillMissing } from '@lazyhundred/shared/profile'
 
 declare global {
   interface Window {
@@ -278,6 +279,9 @@ function boot(adapter: ReturnType<typeof detectAdapter> & {}, t: tOverlayContent
     const current = await sendMsg<FillState>({ type: 'getFillState' })
     if (generation !== owner) return
     state = current
+    // An empty profile fills nothing: ask for the basics first.
+    const gaps = fillMissing(state.profile)
+    if (gaps.length) return overlay.renderNeedsProfile(gaps)
     const result = await fillForm(adapter, state)
     if (generation !== owner) return
     lastResult = result
@@ -418,6 +422,10 @@ function boot(adapter: ReturnType<typeof detectAdapter> & {}, t: tOverlayContent
     },
 
     onUpdateProfile: () => {
+      void sendMsg({ type: 'openProfile' })
+    },
+
+    onSetUpProfile: () => {
       void sendMsg({ type: 'openProfile' })
     },
 

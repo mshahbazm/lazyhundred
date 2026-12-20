@@ -49,4 +49,12 @@ export const overlay: tLocale['overlay'] = {
   tailoringFailed: 'O ajuste falhou — tenta novamente.',
   saveAndFill: 'Guardar e preencher',
   saved: 'Guardado ✓',
+  needProfile: "Olá! Preencho formulários a partir do teu perfil, mas ainda não te conheço. Adiciona primeiro:",
+  needName: "O teu nome completo",
+  needEmail: "O teu email",
+  needBackground: "Um emprego que tiveste, a tua formação ou algumas competências",
+  setUpProfile: "Criar o meu perfil",
+  profileDoneFill: "Feito — preencher este formulário",
+  coachNothingFilled: "Nada aqui corresponde ainda ao teu perfil. Responde abaixo ou diretamente no formulário e lembro-me para a próxima vez.",
+  coachNothingToFill: "Não encontrei nada para preencher nesta página. Preenche-a tu e revê antes de enviar.",
 }

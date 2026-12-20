@@ -47,4 +47,12 @@ export const overlay: tLocale['overlay'] = {
   tailoringFailed: 'Zuschneiden fehlgeschlagen — bitte erneut versuchen.',
   saveAndFill: 'Speichern & ausfüllen',
   saved: 'Gespeichert ✓',
+  needProfile: "Hallo! Ich fülle Formulare aus deinem Profil aus, aber ich kenne dich noch nicht. Ergänze zuerst:",
+  needName: "Deinen vollen Namen",
+  needEmail: "Deine E-Mail",
+  needBackground: "Einen bisherigen Job, deine Schule oder ein paar Fähigkeiten",
+  setUpProfile: "Profil einrichten",
+  profileDoneFill: "Fertig — Formular ausfüllen",
+  coachNothingFilled: "Hier passt noch nichts zu deinem Profil. Beantworte die Fragen unten oder direkt im Formular, dann merke ich sie mir fürs nächste Mal.",
+  coachNothingToFill: "Ich habe auf dieser Seite nichts zum Ausfüllen gefunden. Füll sie selbst aus und prüf sie vor dem Absenden.",
 }

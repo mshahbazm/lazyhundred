@@ -28,6 +28,10 @@ export const extensionManifest = (mode: string) => ({
       all_frames: true,
     },
   ],
+  // The mascot in the on-page panel's speech bubble.
+  web_accessible_resources: [
+    { resources: ['mascot/wink.webp', 'mascot/still.webp'], matches: ['http://*/*', 'https://*/*'] },
+  ],
   permissions: ['storage', 'scripting', 'identity'],
   // Re-inject into already open tabs and contact our API.
   host_permissions: ['http://*/*', 'https://*/*'],
