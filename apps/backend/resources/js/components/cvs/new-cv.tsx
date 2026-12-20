@@ -1,5 +1,5 @@
-/** Only a chosen design can create a CV. The list draws the PDF after the server has saved its content. */
-import { Link } from '@inertiajs/react'
+/** Only a chosen design can create a CV. It opens in the editor, which draws the PDF from the saved content. */
+import { Link, router } from '@inertiajs/react'
 import { cvReady, type Profile } from '@lazyhundred/shared/profile'
 import { useState } from 'react'
 import { flash } from '@/components/app/flash'
@@ -138,6 +138,7 @@ export function Redesign({
           try {
             await drawAndStore(resume.id, profile, resume.label, content, templateId)
             flash(t.designChanged)
+            router.visit(pageHref(`/cvs/${resume.id}/edit`))
           } catch (e) {
             setError(e)
           } finally {

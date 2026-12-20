@@ -154,6 +154,26 @@ export default function CvBuilder({
                     : meta.description
             }
           />
+          {query.get('edit') === 'upload' && ready && (
+            <p className="mb-5 max-w-prose rounded-lg bg-brand-wash px-4 py-3 text-sm">{t.editUploadHint}</p>
+          )}
+          {!me && !file && (
+            <section className="mb-7" aria-labelledby="cv-steps">
+              <h2 id="cv-steps" className="mb-3 text-sm font-semibold text-muted-foreground">
+                {t.stepsTitle}
+              </h2>
+              <ol className="grid gap-3 sm:grid-cols-3">
+                {t.steps.map((step, i) => (
+                  <li key={step} className="flex gap-3 rounded-xl border bg-background p-4 text-sm">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">
+                      {i + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           <div className="mb-7">{start}</div>
           {warning && <p className="mb-4 rounded-lg bg-warning-soft p-3 text-sm text-warning">{t.formatWarn}</p>}
           {!file && home && <h2 className="mb-3 text-lg font-semibold">{t.designTitle}</h2>}
@@ -162,7 +182,9 @@ export default function CvBuilder({
             <div className="mt-10 divide-y border-y">
               {[
                 [t.costQuestion, t.costAnswer],
+                [t.editQuestion, t.editAnswer],
                 [t.importQuestion, t.importAnswer],
+                ...(format === 'europass' ? [[t.europassQuestion, t.europassAnswer]] : []),
               ].map(([question, answer]) => (
                 <details className="py-4" key={question}>
                   <summary className="cursor-pointer font-medium">{question}</summary>

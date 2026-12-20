@@ -5,10 +5,11 @@ import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, lazyPlugins } from 'vite-plus'
 
-// The CV templates are the workspace package packages/cv (@lazyhundred/cv),
-// shared with the extension; this app reaches it, and the profile types it
-// draws from (packages/shared), by path. Their libraries (jsPDF, pdf.js) are
-// this app's own dependencies, resolved from here (dedupe).
+// The CV templates and the CV editor are the workspace packages packages/cv
+// and packages/cv-editor, shared with the extension; this app reaches them,
+// and the profile types they use (packages/shared), by path. Their libraries
+// (jsPDF, pdf.js, React, lucide) are this app's own dependencies, resolved
+// from here (dedupe), so the editor runs on this app's one React.
 const packages = fileURLToPath(new URL('../../packages', import.meta.url))
 
 export default defineConfig({
@@ -35,11 +36,12 @@ export default defineConfig({
   ]),
   resolve: {
     alias: [
+      { find: /^@lazyhundred\/cv-editor$/, replacement: `${packages}/cv-editor/src/index.ts` },
       { find: /^@lazyhundred\/cv$/, replacement: `${packages}/cv/src/index.ts` },
       { find: /^@lazyhundred\/cv\/(catalogue|preview)$/, replacement: `${packages}/cv/src/$1.ts` },
       { find: /^@lazyhundred\/shared\/profile$/, replacement: `${packages}/shared/src/profile.ts` },
     ],
-    dedupe: ['jspdf', 'pdfjs-dist'],
+    dedupe: ['jspdf', 'pdfjs-dist', 'react', 'react-dom', 'lucide-react'],
   },
   server: {
     host: 'localhost',

@@ -12,11 +12,11 @@ import {
   DownloadIcon,
   EyeIcon,
   FileTextIcon,
-  ListChecksIcon,
   MoreHorizontalIcon,
   PaletteIcon,
   PencilIcon,
   PlusIcon,
+  SquarePenIcon,
   StarIcon,
   Trash2Icon,
   UploadIcon,
@@ -258,6 +258,27 @@ function CvRow({
           </div>
         )}
       </div>
+      {drawable ? (
+        <Button variant="outline" size="sm" render={<Link href={pageHref(`/cvs/${r.id}/edit`)} />} nativeButton={false}>
+          <SquarePenIcon />
+          <span className="hidden sm:inline">{t.cvs.editContents}</span>
+        </Button>
+      ) : (
+        r.source === 'uploaded' &&
+        r.status === 'done' && (
+          // What we read is in the profile: built again in one of our designs, every line can change.
+          <Button
+            variant="outline"
+            size="sm"
+            title={t.cvs.editUploadHint}
+            render={<Link href={pageHref('/cvs/new?edit=upload')} />}
+            nativeButton={false}
+          >
+            <SquarePenIcon />
+            <span className="hidden sm:inline">{t.cvs.editUpload}</span>
+          </Button>
+        )
+      )}
       {r.hasFile && (
         // The server sends the browser on to a short-lived link to the file.
         <Button
@@ -286,7 +307,7 @@ function CvRow({
                 {t.cvs.changeDesign}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.visit(pageHref(`/cvs/${r.id}/edit`))}>
-                <ListChecksIcon />
+                <SquarePenIcon />
                 {t.cvs.editContents}
               </DropdownMenuItem>
               <DropdownMenuSeparator />

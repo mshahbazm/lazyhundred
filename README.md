@@ -194,6 +194,7 @@ separately after verifying the migration.
 | [packages/extension](packages/extension/) | Shared extension panel, background worker and form filling |
 | [packages/shared](packages/shared/) | API types, profile helpers and theme |
 | [packages/cv](packages/cv/) | CV templates, previews and PDF generation |
+| [packages/cv-editor](packages/cv-editor/) | The CV editor the dashboard and the extension share |
 | [apps/web](apps/web/) | Static website and legal pages |
 
 | Command | Purpose |

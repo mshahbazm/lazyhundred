@@ -10,6 +10,7 @@
 @import './tokens.css';
 
 @source '../js';
+@source '../../../../packages/cv-editor/src';
 @source not '../js/mcp';
 @source '../views/app.html';
 @source not '../../storage';

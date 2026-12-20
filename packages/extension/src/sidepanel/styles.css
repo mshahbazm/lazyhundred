@@ -6,6 +6,8 @@
 @import '@fontsource-variable/schibsted-grotesk';
 @import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
+/* The shared CV editor's classes (packages/cv-editor). */
+@source '../../../cv-editor/src';
 
 /* ---------- 1. tokens ---------- */
 

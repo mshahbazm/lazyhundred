@@ -13,11 +13,15 @@
         "types": ["vite/client", "node"],
         "paths": {
             "@/*": ["./resources/js/*"],
+            "@lazyhundred/cv-editor": ["../../packages/cv-editor/src/index.ts"],
             "@lazyhundred/cv": ["../../packages/cv/src/index.ts"],
             "@lazyhundred/cv/*": ["../../packages/cv/src/*"],
             "@lazyhundred/shared/profile": ["../../packages/shared/src/profile.ts"],
             "jspdf": ["./node_modules/jspdf"],
-            "pdfjs-dist": ["./node_modules/pdfjs-dist"]
+            "pdfjs-dist": ["./node_modules/pdfjs-dist"],
+            "react": ["./node_modules/@types/react"],
+            "react/*": ["./node_modules/@types/react/*"],
+            "lucide-react": ["./node_modules/lucide-react"]
         }
     },
     "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts", "vite.mcp.config.ts"]

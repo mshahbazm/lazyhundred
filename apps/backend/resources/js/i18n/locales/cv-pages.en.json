@@ -5,15 +5,15 @@
   },
   "all": {
     "title": "CV builder",
-    "description": "Compare all CV templates with the same example, then choose a design for your own CV. You can change the layout later."
+    "description": "Compare every CV template with the same example, then build yours for free. Change any line beside a live preview and download a PDF."
   },
   "standard": {
     "title": "Standard CV templates",
     "description": "Choose a classic single column, a compact layout for a longer work history or a design that puts your skills first."
   },
   "europass": {
-    "title": "Europass CV templates",
-    "description": "Compare classic and modern Europass layouts for work experience, education and language skills. You can add a photo in your profile."
+    "title": "Free Europass CV template",
+    "description": "Build a CV in the Europass format online for free: classic and modern layouts with a language grid and an optional photo. Change any line beside a live preview and download a PDF."
   },
   "continental": {
     "title": "Continental CV template",

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { useAccount } from '../hooks'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { CvEditor, editorText } from '@lazyhundred/cv-editor'
+import { useAccount, useStore } from '../hooks'
 import { usePlan } from '../live'
-import { useContent } from '../../i18n'
+import { resolveLocale, useContent } from '../../i18n'
 import { failureText } from '../../i18n/failure'
 import { cn } from '../../lib/cn'
-import { BigChoice, Body, Button, Checkbox, Chip, ChipInput, FIELD, Icon, Label, Pill, ScreenHead, Sheet, Textarea, TopBar, useStack } from '../ui'
+import { BigChoice, Body, Button, Chip, ChipInput, FIELD, Icon, Label, Pill, ScreenHead, Sheet, Textarea, TopBar, useStack } from '../ui'
 import { Profile, ResumeVariant, base64ToBytes, profileStarted } from '../../lib/types'
 import * as account from '../../lib/account'
 import * as cvs from '../../lib/account/cvs'
@@ -65,8 +67,9 @@ export function ResumesTab({
   /** CV awaiting a delete confirmation. Tailored ones cost an AI call to
    *  remake, and Delete sits in a row of harmless links. */
   const [deleting, setDeleting] = useState<string | null>(null)
-  // Which generation is waiting on a template pick.
-  const [picking, setPicking] = useState<'master' | 'tailor' | null>(null)
+  // Which generation is waiting on a template pick ('edit': an uploaded CV, built again to edit).
+  const [picking, setPicking] = useState<'master' | 'edit' | 'tailor' | null>(null)
+  const [editingCv, setEditingCv] = useState<string | null>(null)
 
   // Every mutation runs against the LIVE list via account.update — the list in
   // this closure may be stale (a reading that just finished, a second add in
@@ -103,13 +106,14 @@ export function ResumesTab({
     }
   }
 
-  // Our backend makes the CV (its content, from the saved profile); it is drawn here.
+  // Our backend makes the CV (its content, from the saved profile); it is drawn here, then opened to edit.
   const generateMaster = async (templateId: string) => {
     setErr('')
     setBusyStep(t.working)
     try {
-      await cvs.buildMaster(templateId, uniqueLabel(styleName(t, templateId), await account.get('resumes')))
+      const made = await cvs.buildMaster(templateId, uniqueLabel(styleName(t, templateId), await account.get('resumes')))
       showToast(t.cvReady)
+      setEditingCv(made.id)
     } catch (e) {
       setErr(failureText(t, e))
     } finally {
@@ -143,7 +147,7 @@ export function ResumesTab({
   const onPickTemplate = (templateId: string) => {
     const action = picking
     setPicking(null)
-    if (action === 'master') void generateMaster(templateId)
+    if (action === 'master' || action === 'edit') void generateMaster(templateId)
     if (action === 'tailor') void runTailor(templateId)
   }
 
@@ -154,7 +158,6 @@ export function ResumesTab({
     a.click()
   }
 
-  const [editingCv, setEditingCv] = useState<string | null>(null)
   const [editingTags, setEditingTags] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ label: string; pages: string[] } | null>(null)
   const openPreview = async (r: ResumeVariant) => {
@@ -299,10 +302,14 @@ export function ResumesTab({
                   </div>
                 ) : null}
                 <div className="flex flex-wrap gap-[13px] pt-0.5">
+                  {r.content && !r.status && <Button variant="link" onClick={() => setEditingCv(r.id)}>{t.editLabel}</Button>}
+                  {/* What we read is in the profile: built again in one of our designs, every line can change. */}
+                  {r.source === 'uploaded' && r.status === 'done' && hasName && (
+                    <Button variant="link" onClick={() => setPicking('edit')}>{t.editUpload}</Button>
+                  )}
                   {r.dataBase64 && <Button variant="link" onClick={() => void openPreview(r)}>{t.previewLabel}</Button>}
                   {r.dataBase64 && <Button variant="link" onClick={() => download(r)}>{t.pdf}</Button>}
                   <Button variant="link" onClick={() => setEditingTags(r.id)}>{t.editTags}</Button>
-                  {r.content && !r.status && <Button variant="link" onClick={() => setEditingCv(r.id)}>{t.contentsLabel}</Button>}
                   {!r.isDefault && r.dataBase64 && <Button variant="link" onClick={() => makeDefault(r.id)}>{t.makeDefault}</Button>}
                   <Button variant="link" className="text-faint" onClick={() => setDeleting(r.id)}>{t.deleteLabel}</Button>
                 </div>
@@ -384,7 +391,7 @@ export function ResumesTab({
 
       {editingCv && (() => {
         const r = resumes.find((x) => x.id === editingCv)
-        return r?.content ? <ContentsEditor r={r} profile={profile} onClose={() => setEditingCv(null)} /> : null
+        return r?.content ? <CvEditScreen r={r} profile={profile} onClose={() => setEditingCv(null)} /> : null
       })()}
 
       {preview && <PreviewSheet preview={preview} onClose={() => setPreview(null)} t={t} />}
@@ -484,75 +491,53 @@ export function TemplatePicker({
 }
 
 /**
- * "What this CV shows": tick work entries and skills in or out. Content only
- * ever comes from the profile; every toggle draws the PDF again here and
- * stores it with the new content — no AI involved.
+ * A generated CV in the shared editor (@lazyhundred/cv-editor, the dashboard's
+ * too), over the whole panel. Saving stores the profile first when a shared
+ * fact changed, then draws the CV and stores the PDF with its content.
  */
-function ContentsEditor({ r, profile, onClose }: { r: ResumeVariant; profile: Profile; onClose: () => void }) {
+function CvEditScreen({ r, profile, onClose }: { r: ResumeVariant; profile: Profile; onClose: () => void }) {
   const t = useContent('resumes')
-  const content = r.content!
-  const skillOn = (name: string) => content.skills.some((s) => s.toLowerCase() === name.toLowerCase())
-  // Profile skills first, plus any content-only skills (e.g. added via note).
-  const allSkills = [
-    ...profile.skills.map((s) => s.name),
-    ...content.skills.filter((s) => !profile.skills.some((p) => p.name.toLowerCase() === s.toLowerCase())),
-  ]
-
-  const apply = (next: NonNullable<ResumeVariant['content']>) => {
-    void cvs.drawCv(r.id, { content: next }).catch((e) => showToast(failureText(t, e)))
+  const [settings] = useStore('settings')
+  const locale = resolveLocale(settings.locale)
+  const dirty = useRef(false)
+  const onDirtyChange = useCallback((value: boolean) => {
+    dirty.current = value
+  }, [])
+  const close = () => {
+    if (!dirty.current || window.confirm(editorText(locale).leave)) onClose()
   }
-
-  const toggleWork = (workId: string) => {
-    const included = content.work.some((w) => w.sourceId === workId)
-    if (included && content.work.length === 1) return // a CV needs at least one job
-    let work
-    if (included) {
-      work = content.work.filter((w) => w.sourceId !== workId)
-    } else {
-      const order = new Map(profile.work.map((w, i) => [w.id, i]))
-      const src = profile.work.find((w) => w.id === workId)
-      if (!src) return
-      work = [...content.work, { sourceId: workId, bullets: src.highlights }].sort(
-        (a, b) => (order.get(a.sourceId) ?? 99) - (order.get(b.sourceId) ?? 99),
-      )
-    }
-    apply({ ...content, work })
-  }
-
-  const toggleSkill = (name: string) => {
-    const skills = skillOn(name)
-      ? content.skills.filter((s) => s.toLowerCase() !== name.toLowerCase())
-      : [...content.skills, name]
-    apply({ ...content, skills })
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-[680px] overflow-y-auto rounded-xl bg-bg p-4 shadow-[0_16px_48px_rgba(10,22,51,0.2)]" onClick={(e) => e.stopPropagation()}>
-        <h3>{r.label}</h3>
-        <p className="mt-0 mb-2.5 text-xs leading-[1.45] text-faint">{t.contentsHint}</p>
-        <div className="mb-1 text-sm font-semibold text-fg">{t.contentsWork}</div>
-        {profile.work.map((w) => {
-          const on = content.work.some((x) => x.sourceId === w.id)
-          return (
-            <Checkbox
-              key={w.id}
-              label={`${w.title}${w.company ? ` · ${w.company}` : ''}`}
-              checked={on}
-              disabled={on && content.work.length === 1}
-              onChange={() => toggleWork(w.id)}
-            />
-          )
-        })}
-        <div className="mt-3 mb-1 text-sm font-semibold text-fg">{t.contentsSkills}</div>
-        <div className="grid grid-cols-2">
-          {allSkills.map((name) => (
-            <Checkbox key={name} label={name} checked={skillOn(name)} onChange={() => toggleSkill(name)} />
-          ))}
-        </div>
-        <div className="h-2.5" />
-        <Button variant="ghost" size="sm" onClick={onClose}>{t.done}</Button>
-      </div>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-bg px-3 pt-2 pb-6">
+      <CvEditor
+        profile={profile}
+        content={r.content!}
+        templateId={r.templateId}
+        locale={locale}
+        onDirtyChange={onDirtyChange}
+        onSave={async (next) => {
+          try {
+            const changed = next.profile
+            if (changed) await account.update('profile', () => changed)
+            await cvs.drawCv(r.id, { content: next.content })
+          } catch (e) {
+            showToast(failureText(t, e))
+            throw e
+          }
+        }}
+        title={
+          <div className="flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t.back}
+              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <span className="truncate text-[15px] font-[650]">{r.label}</span>
+          </div>
+        }
+      />
     </div>
   )
 }

@@ -108,7 +108,7 @@ func Design(r *web.Request) *web.Response {
 }
 
 func EditContents(r *web.Request) *web.Response {
-	return existing(r, "CvContents")
+	return existing(r, "CvEdit")
 }
 
 func existing(r *web.Request, component string) *web.Response {
@@ -137,17 +137,18 @@ func existing(r *web.Request, component string) *web.Response {
 	return inertia.Render(component, inertia.Props{"resume": cv.Resume, "content": cv.Content, "profile": saved})
 }
 
-// Build makes a CV from the saved profile in a template; the page then
-// draws it and uploads the PDF.
+// Build makes a CV from the saved profile in a template and opens it in the
+// editor, which draws it and uploads the PDF.
 func Build(r *web.Request) *web.Response {
 	form, err := r.Validate[mastercvs.Build]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label); err != nil {
+	made, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label)
+	if err != nil {
 		return api.FormFailure(err, "templateId")
 	}
-	return web.RedirectRoute("cvs")
+	return web.Redirect("/app/cvs/" + made.ID.String() + "/edit")
 }
 
 // Tailor starts a CV for one job (our AI, queued); the page asks again
@@ -168,7 +169,8 @@ func Tailor(r *web.Request) *web.Response {
 }
 
 // Render stores the PDF the page drew for a generated CV, with the content
-// and design it drew (a new design, or ticks changed in what it shows).
+// and design it drew (the list drawing a new CV, a new design, an edit), and
+// leaves the person where they were.
 func Render(r *web.Request) *web.Response {
 	id, err := api.ID(r, "resume")
 	if err != nil {
@@ -185,7 +187,7 @@ func Render(r *web.Request) *web.Response {
 	if err != nil {
 		return api.FormFailure(err, "file")
 	}
-	return web.RedirectRoute("cvs")
+	return web.Back()
 }
 
 // Upload is a PDF picked on the page.
