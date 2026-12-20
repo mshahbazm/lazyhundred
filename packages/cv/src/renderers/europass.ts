@@ -239,7 +239,7 @@ export function renderEuropass(profile: Profile, variant: TailoredResume, tpl: R
       entry(euRange(s.startYear, s.startMonth, s.endYear, s.endMonth, s.isCurrent), (r) => {
         p.text(r, s.title, 10.5, { color: accent })
         p.text(r, [s.company, s.location].filter(Boolean).join(', '), 9, { color: SOFT, gap: 1 })
-        const bullets = v.bullets.length ? v.bullets : s.highlights
+        const bullets = v.bullets
         for (const b of bullets) p.bullet(r, b, 9, accent)
       })
     }

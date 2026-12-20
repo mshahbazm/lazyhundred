@@ -229,7 +229,7 @@ export function renderAts(profile: Profile, variant: TailoredResume, tpl: Resume
       doc.setFontSize(9)
       doc.text(dates, main.x + main.w, main.y, { align: 'right' })
       main.y += tpl.density === 'compact' ? 13 : 15
-      const bullets = v.bullets.length ? v.bullets : w.highlights
+      const bullets = v.bullets
       for (const b of bullets) bullet(main, b)
       main.y += tpl.density === 'compact' ? 3 : 5
     }

@@ -120,7 +120,7 @@ export function renderLebenslauf(profile: Profile, variant: TailoredResume, tpl:
         (r) => {
           p.text(r, src.title, 10.5, { bold: true })
           p.text(r, [src.company, src.location].filter(Boolean).join(', '), 9.5, { color: SOFT, gap: 2 })
-          const bullets = v.bullets.length ? v.bullets : src.highlights
+          const bullets = v.bullets
           for (const b of bullets) p.bullet(r, b, 9.5, accent)
         },
       )

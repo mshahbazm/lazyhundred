@@ -395,7 +395,7 @@ function classic(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate)
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience')
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += LH + 6
       col.y = inlineGroups(
         doc,
@@ -409,7 +409,7 @@ function classic(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate)
         GRAY,
         GRAY,
       )
-      for (const b of w.highlights) {
+      for (const b of v.bullets) {
         col.y += LH
         bullet(b)
       }
@@ -635,12 +635,12 @@ function modern(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate):
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience', icons.briefcase)
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += 20
       titleWithDate(w.title, workRange(w))
       paraGray([w.company, w.location].filter(Boolean).join('  |  '))
       col.y += 3
-      for (const b of w.highlights) bullet(b)
+      for (const b of v.bullets) bullet(b)
     })
   }
 
@@ -879,7 +879,7 @@ function timeline(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience')
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += 14
       E(60) // keep the dot, company and title on one page (no orphan dot)
       dot(col.y - 3.5)
@@ -896,7 +896,7 @@ function timeline(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate
         doc.text(dl, gx, col.y)
         col.y += 14
       }
-      for (const b of w.highlights) bullet(b)
+      for (const b of v.bullets) bullet(b)
     })
   }
 
@@ -1165,10 +1165,10 @@ function progress(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience')
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += 18
       entryHead([workRange(w), w.location].filter(Boolean).join('  -  '), w.title, w.company)
-      for (const b of w.highlights) {
+      for (const b of v.bullets) {
         col.y += LH
         bullet(b)
       }
@@ -1350,7 +1350,7 @@ function accent(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate):
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience')
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += 12
       orgLine(w.company, w.location ? `- ${w.location}` : '')
       p.setFont(true, 11, ACCENT)
@@ -1362,7 +1362,7 @@ function accent(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate):
         doc.text(`[ ${workRange(w)} ]`, L, col.y)
         col.y += 15
       }
-      for (const b of w.highlights) {
+      for (const b of v.bullets) {
         col.y += 1
         bullet(b)
       }
@@ -1565,11 +1565,11 @@ function elegant(profile: Profile, variant: TailoredResume, tpl: ResumeTemplate)
   const works = resolveWork(profile, variant)
   if (works.length) {
     section('Work experience')
-    works.forEach(({ w }, i) => {
+    works.forEach(({ v, w }, i) => {
       if (i > 0) col.y += 12
       orgLine(w.company, w.location ? `- ${w.location}` : '')
       dateTitle(workRange(w), w.title)
-      for (const b of w.highlights) {
+      for (const b of v.bullets) {
         col.y += 1
         bullet(b)
       }
