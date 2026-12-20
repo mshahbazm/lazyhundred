@@ -19,6 +19,8 @@ export const start: tLocale['start'] = {
   countryLabel: 'Je woont in',
   countryHint: 'Veel vacatures vermelden uit welke landen je kunt solliciteren. Zo laten we alleen banen zien die jij kunt aannemen.',
   countryPick: 'Kies je land',
+  countrySearch: 'Zoek een land',
+  countryNone: 'Geen land gevonden',
   showJobs: 'Toon vacatures',
 
   signinEyebrow: 'Bijna klaar',
@@ -27,6 +29,14 @@ export const start: tLocale['start'] = {
   google: 'Doorgaan met Google',
   linkedin: 'Doorgaan met LinkedIn',
 
+
+  guest: {
+    jobsBanner: 'Log in om vacatures op te slaan, sneller te solliciteren en passende tips te krijgen.',
+    moreJobs: 'Log in om meer vacatures te zien.',
+    profile: { title: 'Je profiel', lead: 'Log in om je profiel één keer te maken. Het vult elke sollicitatie in en blijft in je account.' },
+    cvs: { title: 'Je cv\'s', lead: 'Log in om cv\'s te maken en er één aan te passen aan elke vacature. Ze blijven in je account.' },
+    account: { title: 'Je bent niet ingelogd', lead: 'Log in om je profiel, cv\'s en sollicitaties in je account te bewaren, op elke computer.' },
+  },
 
   errors: {
     OFFLINE: 'LazyHundred is niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw.',

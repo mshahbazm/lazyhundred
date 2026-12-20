@@ -134,22 +134,23 @@ export function onSessionExpired(handler: () => void) {
 }
 
 /** A signed-in call to one of our /v1 routes. Signs the person out if the session is gone. */
-async function call<T>(method: string, path: string, init: Omit<SendInit, 'token'> = {}): Promise<T> {
+async function call<T>(method: string, path: string, init: Omit<SendInit, 'token'> & { guestOk?: boolean } = {}): Promise<T> {
   const auth = await store.get('auth')
-  if (!auth) throw new ApiFailure('UNAUTHENTICATED', 'Not signed in')
-  const res = await send(method, path, { ...init, token: auth.token })
+  // The job directory (guestOk) answers people who aren't signed in, capped like the public board.
+  if (!auth && !init.guestOk) throw new ApiFailure('UNAUTHENTICATED', 'Not signed in')
+  const res = await send(method, path, { ...init, token: auth?.token })
   const json = (await res.json().catch(() => null)) as (ApiOk<T> & Partial<ApiPage<unknown>>) | ApiError | null
   if (!json) throw new ApiFailure('INTERNAL', `Bad response (${res.status})`)
   // Ignore an old request that completed after an account switch.
-  if ((await store.get('auth'))?.token !== auth.token) throw new ApiFailure('UNAUTHENTICATED')
+  if ((await store.get('auth'))?.token !== auth?.token) throw new ApiFailure('UNAUTHENTICATED')
   if (!json.ok) {
-    if (json.error.code === 'UNAUTHENTICATED') sessionExpired()
+    if (json.error.code === 'UNAUTHENTICATED' && auth) sessionExpired()
     throw new ApiFailure(json.error.code, json.error.message, json.error.fields)
   }
   return json as unknown as T
 }
 
-const data = async <T>(method: string, path: string, init?: Omit<SendInit, 'token'>) =>
+const data = async <T>(method: string, path: string, init?: Omit<SendInit, 'token'> & { guestOk?: boolean }) =>
   (await call<ApiOk<T>>(method, path, init)).data
 
 /** Every page of a growing list, in order (lists people keep small enough to hold). */
@@ -242,7 +243,7 @@ export const getMe = () => data<Me>('GET', '/v1/me')
 export type JobsPage = Omit<JobsCacheEntry, 'at'>
 
 export async function listJobs(query: Partial<ListJobsQuery>, signal?: AbortSignal): Promise<JobsPage> {
-  const res = await call<ApiPage<JobSummary> & { earlyAccess?: EarlyAccess }>('GET', '/v1/jobs', { query: query as Query, signal })
+  const res = await call<ApiPage<JobSummary> & { earlyAccess?: EarlyAccess }>('GET', '/v1/jobs', { query: query as Query, signal, guestOk: true })
   const { data: items, nextCursor, earlyAccess } = res
   if (!earlyAccess) return { items, nextCursor }
   // Merge once per page so saves, dismissals and pagination preserve row order.
@@ -252,7 +253,7 @@ export async function listJobs(query: Partial<ListJobsQuery>, signal?: AbortSign
   return { items: rows, nextCursor, earlyAccess: counts }
 }
 
-export const getJob = (id: string) => data<JobDetail>('GET', `/v1/jobs/${id}`)
+export const getJob = (id: string) => data<JobDetail>('GET', `/v1/jobs/${id}`, { guestOk: true })
 export const reportJob = (id: string, input: ReportJobInput) => data<unknown>('POST', `/v1/jobs/${id}/report`, { body: input })
 
 export async function listSavedJobs(cursor?: string): Promise<{ items: SavedJob[]; nextCursor: string | null }> {

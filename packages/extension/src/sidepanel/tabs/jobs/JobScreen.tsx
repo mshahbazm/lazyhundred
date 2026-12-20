@@ -15,6 +15,7 @@ import { Body, Button, Pill, ScreenHead, Sheet } from '../../ui'
 import { Spinner } from '../../wizard/shell'
 import { refreshQueue, usePlan } from '../../live'
 import { showToast } from '../../toast'
+import { SignInBanner } from '../../SignIn'
 import { FitPanel } from '../FitPanel'
 import { TemplatePicker } from '../ResumesTab'
 import { type JobsT, useFormat } from './format'
@@ -22,12 +23,14 @@ import { type JobsT, useFormat } from './format'
 export function JobScreen({
   id,
   country,
+  guest,
   onBack,
   onGoProfile,
   onChanged,
 }: {
   id: string
   country?: string
+  guest: boolean
   onBack: () => void
   onGoProfile?: () => void
   /** The job was saved, unsaved or hidden: how the list should change. */
@@ -38,6 +41,7 @@ export function JobScreen({
   const th = useContent('home')
   const ta = useContent('apply')
   const f = useFormat()
+  const guestText = useContent('start').guest
   const [profile] = useAccount('profile')
   const [job, setJob] = useState<JobDetail | null>(null)
   const [failed, setFailed] = useState(false)
@@ -176,6 +180,9 @@ export function JobScreen({
         )}
         {job.status === 'closed' && <p className="m-0 rounded-card bg-warn-bg px-3 py-2 text-[12.5px] text-warn">{t.closed}</p>}
 
+        {guest ? (
+          <SignInBanner>{guestText.jobsBanner}</SignInBanner>
+        ) : (
         <div className="flex flex-col gap-2">
           <Button size="lg" disabled={job.status === 'closed'} onClick={() => void chrome.tabs.create({ url: job.applyUrl ?? job.url })}>
             {t.apply}<ArrowUpRight aria-hidden size={17} />
@@ -212,12 +219,13 @@ export function JobScreen({
           </Button>}
 
         </div>
+        )}
 
         <section className="flex flex-col gap-2">
           <h2 className="m-0 text-sm font-semibold text-fg">{t.about}</h2>
           <Description text={job.description} />
         </section>
-        <Button variant="link" className="self-start text-muted" onClick={() => setReporting(true)}>{t.report}</Button>
+        {!guest && <Button variant="link" className="self-start text-muted" onClick={() => setReporting(true)}>{t.report}</Button>}
       </Body>
       {pickingTemplate && !!plan?.limits.dailyCvs && (
         <TemplatePicker profile={profile} onPick={(templateId) => void tailor(templateId)} onCancel={() => setPickingTemplate(false)} />

@@ -23,6 +23,9 @@ import { type JobFilterPrefs, type JobListItem, type JobSearch, defaultJobFilter
 import { Body, Button, RemovableChip, Segments, ScreenHead, TopBar, useStack } from '../ui'
 import { Spinner } from '../wizard/shell'
 import { WorkStep } from '../wizards/start'
+import { JobsBanner } from './jobs/Banner'
+import { ApplyTab } from './ApplyTab'
+import { refreshQueue } from '../live'
 import { useJobFeed, useSavedJobs } from './jobs/feed'
 import { FiltersSheet, activeChips } from './jobs/FiltersSheet'
 import { useFormat } from './jobs/format'
@@ -31,7 +34,7 @@ import type { SetPrefs } from './jobs/PayFilter'
 
 type View = 'forYou' | 'saved'
 
-export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
+export function JobsTab({ guest, onGoProfile }: { guest: boolean; onGoProfile?: () => void }) {
   const t = useContent('jobs')
   const stack = useStack()
   const [profile, , profileLoaded] = useAccount('profile')
@@ -41,8 +44,21 @@ export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
   // Held here, not in the list, so coming back from a job finds the same tab and pages.
   const [view, setView] = useState<View>('forYou')
   const jobs = useJobFeed(search, prefs, profileLoaded && prefsLoaded && view === 'forYou', t.error)
-  const saved = useSavedJobs(view === 'saved')
+  const saved = useSavedJobs(view === 'saved' && !guest)
+  const start = useContent('start')
 
+  // First run, signed out: what work and where you live, then the jobs.
+  const hasSearch = Boolean(search && (search.categories.length || search.role) && search.country)
+  if (guest && profileLoaded && !hasSearch) {
+    return (
+      <>
+        <TopBar title={t.title} />
+        <Body screen="first-run">
+          <WorkStep initial={search} onNext={() => undefined} />
+        </Body>
+      </>
+    )
+  }
   if (stack.screen === 'search') {
     return (
       <>
@@ -65,6 +81,7 @@ export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
       <JobScreen
         id={openId}
         country={search?.country}
+        guest={guest}
         onBack={stack.back}
         onGoProfile={onGoProfile}
         onChanged={(edit) => {
@@ -76,6 +93,8 @@ export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
   }
   return (
     <JobList
+      guest={guest}
+      onGoProfile={onGoProfile}
       search={search}
       prefs={prefs}
       setPrefs={setPrefs}
@@ -96,6 +115,8 @@ export function JobsTab({ onGoProfile }: { onGoProfile?: () => void }) {
 // The list
 
 function JobList({
+  guest,
+  onGoProfile,
   search,
   prefs,
   setPrefs,
@@ -106,6 +127,8 @@ function JobList({
   onOpen,
   onEditSearch,
 }: {
+  guest: boolean
+  onGoProfile?: () => void
   search?: JobSearch
   prefs: JobFilterPrefs
   setPrefs: SetPrefs
@@ -117,6 +140,7 @@ function JobList({
   onEditSearch: () => void
 }) {
   const t = useContent('jobs')
+  const guestText = useContent('start').guest
   const fmt = useFormat()
   const [sheetOpen, setSheetOpen] = useState(false)
   const role = activeRole(search, prefs) ?? ''
@@ -126,24 +150,90 @@ function JobList({
   const rows = jobs.feed?.items ?? []
   const isDefault = JSON.stringify(normalizeJobFilters(prefs)) === JSON.stringify(defaultJobFilters())
 
+  const [queueing, setQueueing] = useState(false)
+  const queueSaved = async () => {
+    const ids = saved.items.flatMap((x) => (x.jobId ? [x.jobId] : []))
+    setQueueing(true)
+    try {
+      const results = await api.queueJobs(ids)
+      refreshQueue()
+      showToast(results.some((r) => r.ok) ? t.queued : t.failed)
+    } catch {
+      showToast(t.failed)
+    } finally {
+      setQueueing(false)
+    }
+  }
+
+  const segments = guest ? undefined : (
+          <Segments<View>
+    value={view}
+    onChange={setView}
+    options={[
+      { value: 'forYou', label: t.find },
+      { value: 'saved', label: t.saved },
+    ]}
+  />
+  )
+
+  const savedContent = (
+          <>
+            {saved.state === 'loading' && (
+              <p className="m-0 text-[13px] text-muted"><Spinner />{t.loading}</p>
+            )}
+            {saved.state === 'error' && (
+              <div className="flex flex-col items-start gap-2">
+                <p className="m-0 text-[13px] text-muted">{t.error}</p>
+                <Button variant="ghost" size="sm" onClick={() => void saved.load()}>{t.retry}</Button>
+              </div>
+            )}
+            {saved.state === 'ready' &&
+              (saved.items.length ? (
+                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
+                  {saved.items.map((s) => (
+                    <button
+                      key={s.id}
+                      className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left hover:bg-wash"
+                      onClick={() => (s.jobId ? onOpen(s.jobId) : void chrome.tabs.create({ url: s.url }))}
+                    >
+                      <CompanyTile name={s.company || s.title || s.url} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{s.title ?? s.url}</span>
+                        {s.company && <span className="block truncate text-[13px] text-muted">{s.company}</span>}
+                      </span>
+                      <Bookmark size={16} className="shrink-0 fill-accent text-accent" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 text-[13px] text-muted">{t.emptySaved}</p>
+              ))}
+            {saved.state === 'ready' && saved.items.some((x) => x.jobId) && (
+              <Button variant="ghost" size="sm" className="self-center" disabled={queueing} onClick={() => void queueSaved()}>
+                {queueing ? <Spinner /> : null}
+                {t.queueSaved(saved.items.filter((x) => x.jobId).length)}
+              </Button>
+            )}
+            {saved.state === 'ready' && saved.cursor && (
+              <Button variant="ghost" size="sm" className="self-center" onClick={() => void saved.load(saved.cursor!)}>{t.loadMore}</Button>
+            )}
+          </>
+  )
+
+  if (view === 'saved' && !guest) {
+    return <ApplyTab segments={segments} onGoProfile={() => onGoProfile?.()}>{savedContent}</ApplyTab>
+  }
+
   return (
     <>
       <TopBar
         title={t.title}
-        right={
-          <Segments<View>
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'forYou', label: t.find },
-              { value: 'saved', label: t.saved },
-            ]}
-          />
-        }
+        right={segments}
       />
       <Body screen={view} className="gap-3 bg-results px-3 pt-3">
         {view === 'forYou' && (
           <>
+            <JobsBanner guest={guest} />
             <div className="flex items-center gap-2">
               <form
                 role="search"
@@ -220,6 +310,7 @@ function JobList({
                         editItems={jobs.editItems}
                         key={'id' in job ? job.id : 'locked-' + index}
                         job={job}
+                        guest={guest}
                         country={search?.country}
                         onClick={'id' in job ? () => onOpen(job.id) : openPro}
                       />
@@ -234,48 +325,14 @@ function JobList({
                     {t.loadMore}
                   </Button>
                 )}
+                {guest && !jobs.feed.nextCursor && rows.length > 0 && (
+                  <p className="m-0 text-center text-[13px] text-muted">{guestText.moreJobs}</p>
+                )}
               </>
             )}
           </>
         )}
 
-        {view === 'saved' && (
-          <>
-            {saved.state === 'loading' && (
-              <p className="m-0 text-[13px] text-muted"><Spinner />{t.loading}</p>
-            )}
-            {saved.state === 'error' && (
-              <div className="flex flex-col items-start gap-2">
-                <p className="m-0 text-[13px] text-muted">{t.error}</p>
-                <Button variant="ghost" size="sm" onClick={() => void saved.load()}>{t.retry}</Button>
-              </div>
-            )}
-            {saved.state === 'ready' &&
-              (saved.items.length ? (
-                <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
-                  {saved.items.map((s) => (
-                    <button
-                      key={s.id}
-                      className="flex w-full cursor-pointer items-start gap-2.5 p-3 text-left hover:bg-wash"
-                      onClick={() => (s.jobId ? onOpen(s.jobId) : void chrome.tabs.create({ url: s.url }))}
-                    >
-                      <CompanyTile name={s.company || s.title || s.url} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{s.title ?? s.url}</span>
-                        {s.company && <span className="block truncate text-[13px] text-muted">{s.company}</span>}
-                      </span>
-                      <Bookmark size={16} className="shrink-0 fill-accent text-accent" aria-hidden />
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="m-0 text-[13px] text-muted">{t.emptySaved}</p>
-              ))}
-            {saved.state === 'ready' && saved.cursor && (
-              <Button variant="ghost" size="sm" className="self-center" onClick={() => void saved.load(saved.cursor!)}>{t.loadMore}</Button>
-            )}
-          </>
-        )}
       </Body>
       {sheetOpen && (
         <FiltersSheet
@@ -305,8 +362,9 @@ function CompanyTile({ name }: { name: string }) {
   </span>
 }
 
-function JobRow({ job, country, onClick, editItems }: {
+function JobRow({ job, guest, country, onClick, editItems }: {
   job: JobListItem
+  guest: boolean
   country?: string
   onClick: () => void
   editItems: ReturnType<typeof useJobFeed>['editItems']
@@ -372,7 +430,7 @@ function JobRow({ job, country, onClick, editItems }: {
           )}
         </span>
       </button>
-      {!locked && (
+      {!locked && !guest && (
         <button
           aria-label={job.saved ? t.unsave : t.save}
           aria-pressed={!!job.saved}

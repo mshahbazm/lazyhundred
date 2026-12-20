@@ -118,6 +118,8 @@ export interface Settings {
    * (the Settings switch) narrows us back to the known job boards.
    */
   detectEverywhere?: boolean
+  /** Notices on the job list the person closed (`match`, `early`). */
+  dismissed?: string[]
 }
 
 // ---------- Failures the person sees ----------

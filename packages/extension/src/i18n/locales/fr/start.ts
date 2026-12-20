@@ -19,6 +19,8 @@ export const start: tLocale['start'] = {
   countryLabel: 'Votre pays de résidence',
   countryHint: 'Beaucoup d’offres précisent depuis quels pays on peut postuler. Nous nous en servons pour n’afficher que les postes accessibles pour vous.',
   countryPick: 'Choisissez votre pays',
+  countrySearch: 'Rechercher un pays',
+  countryNone: 'Aucun pays trouvé',
   showJobs: 'Voir les offres',
 
   signinEyebrow: 'Presque fini',
@@ -27,6 +29,14 @@ export const start: tLocale['start'] = {
   google: 'Continuer avec Google',
   linkedin: 'Continuer avec LinkedIn',
 
+
+  guest: {
+    jobsBanner: 'Connecte-toi pour enregistrer des offres, postuler plus vite et recevoir des offres choisies pour toi.',
+    moreJobs: 'Connecte-toi pour voir plus d\'offres.',
+    profile: { title: 'Ton profil', lead: 'Connecte-toi pour créer ton profil une seule fois. Il remplit chaque candidature et reste sur ton compte.' },
+    cvs: { title: 'Tes CV', lead: 'Connecte-toi pour créer des CV et en adapter un à chaque offre. Ils restent sur ton compte.' },
+    account: { title: 'Tu n\'es pas connecté', lead: 'Connecte-toi pour garder ton profil, tes CV et tes candidatures sur ton compte, sur tous tes ordinateurs.' },
+  },
 
   errors: {
     OFFLINE: 'Impossible de joindre LazyHundred. Vérifiez votre connexion internet et réessayez.',

@@ -92,7 +92,7 @@ export function LocaleSwitcher() {
   const t = useContent('settings')
   return (
     <Select
-      className="mx-auto w-auto border-0 bg-transparent px-1.5 py-1 text-xs text-muted hover:text-fg"
+      className="mx-auto w-auto gap-1 whitespace-nowrap border-0 bg-transparent px-1.5 py-1 text-xs text-muted hover:text-fg"
       value={isLocale(settings.locale) ? settings.locale : 'auto'}
       onChange={(v) => void store.update('settings', (s) => ({ ...s, locale: v === 'auto' ? undefined : v }))}
       options={[

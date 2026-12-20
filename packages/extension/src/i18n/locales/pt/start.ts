@@ -19,6 +19,8 @@ export const start: tLocale['start'] = {
   countryLabel: 'Vives em',
   countryHint: 'Muitas vagas indicam de que países te podes candidatar. Usamos isto para mostrar só vagas que podes aceitar.',
   countryPick: 'Escolhe o teu país',
+  countrySearch: 'Procurar país',
+  countryNone: 'Nenhum país encontrado',
   showJobs: 'Mostrar vagas',
 
   signinEyebrow: 'Quase lá',
@@ -27,6 +29,14 @@ export const start: tLocale['start'] = {
   google: 'Continuar com Google',
   linkedin: 'Continuar com o LinkedIn',
 
+
+  guest: {
+    jobsBanner: 'Inicia sessão para guardar vagas, candidatar-te mais depressa e receber sugestões à tua medida.',
+    moreJobs: 'Inicia sessão para ver mais vagas.',
+    profile: { title: 'O teu perfil', lead: 'Inicia sessão para criar o teu perfil uma só vez. Preenche cada candidatura e fica na tua conta.' },
+    cvs: { title: 'Os teus CV', lead: 'Inicia sessão para criar CV e adaptar um a cada vaga. Ficam na tua conta.' },
+    account: { title: 'Não tens sessão iniciada', lead: 'Inicia sessão para teres o perfil, os CV e as candidaturas na tua conta, em qualquer computador.' },
+  },
 
   errors: {
     OFFLINE: 'Não foi possível ligar ao LazyHundred. Verifica a tua ligação à internet e tenta de novo.',

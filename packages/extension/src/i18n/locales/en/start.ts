@@ -19,6 +19,8 @@ export const start = {
   countryLabel: 'You live in',
   countryHint: 'Many jobs say which countries can apply. We use this to show only jobs you can take.',
   countryPick: 'Choose your country',
+  countrySearch: 'Search countries',
+  countryNone: 'No country matches',
   showJobs: 'Show me jobs',
 
   signinEyebrow: 'Almost there',
@@ -27,6 +29,14 @@ export const start = {
   google: 'Continue with Google',
   linkedin: 'Continue with LinkedIn',
 
+
+  guest: {
+    jobsBanner: 'Sign in to save jobs, apply faster and get matches picked for you.',
+    moreJobs: 'Sign in to see more jobs.',
+    profile: { title: 'Your profile', lead: 'Sign in to build your profile once. It fills every application and is kept on your account.' },
+    cvs: { title: 'Your CVs', lead: 'Sign in to make CVs and tailor one to each job. They stay on your account.' },
+    account: { title: 'You\'re not signed in', lead: 'Sign in to keep your profile, CVs and applications on your account, on every computer.' },
+  },
 
   errors: {
     OFFLINE: "Can't reach LazyHundred. Check your internet connection and try again.",

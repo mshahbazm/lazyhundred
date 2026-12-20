@@ -20,7 +20,6 @@ import (
 	"uuid"
 
 	"go.laravel.com/config"
-	"go.laravel.com/date"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
@@ -139,12 +138,7 @@ type employerRef struct {
 }
 
 // readerOf is who reads the board: the person signed in, else a guest.
-func readerOf(r *web.Request) directory.Reader {
-	if models.CurrentUser(r) == nil {
-		return directory.GuestReader(date.Now(r))
-	}
-	return jobs.Reader(r)
-}
+func readerOf(r *web.Request) directory.Reader { return jobs.Viewer(r) }
 
 // HomeCookie holds the browser's guess at the country the person lives in
 // (from its time zone, written by the page: lib/places.ts), so even a
@@ -357,10 +351,7 @@ func listed(page directory.BoardPage) jobsPage {
 
 // withoutPosting leaves out the employer's own job page and application
 // form: a guest applies by signing in first.
-func withoutPosting(s directory.Summary) directory.Summary {
-	s.URL, s.ApplyURL = "", nil
-	return s
-}
+func withoutPosting(s directory.Summary) directory.Summary { return jobs.WithoutPosting(s) }
 
 // jobsPage is one page of the list for <InfiniteScroll>: the next page is
 // asked for with ?cursor=. SignInForMore, on a guest's last page: more jobs

@@ -15,6 +15,7 @@ import {
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Dialog } from '@base-ui-components/react/dialog'
 import { Select as BaseSelect } from '@base-ui-components/react/select'
+import { Popover } from '@base-ui-components/react/popover'
 import { cn } from '../lib/cn'
 
 /* ---------- icons ---------- */
@@ -665,7 +666,7 @@ export function Select<T extends string>({
           className,
         )}
       >
-        <BaseSelect.Value>{current?.label ?? value}</BaseSelect.Value>
+        <BaseSelect.Value className="block min-w-0 truncate">{current?.label ?? value}</BaseSelect.Value>
         <BaseSelect.Icon>
           <Icon name="chev" className="rotate-90 text-muted" />
         </BaseSelect.Icon>
@@ -696,6 +697,93 @@ export function Select<T extends string>({
         </BaseSelect.Positioner>
       </BaseSelect.Portal>
     </BaseSelect.Root>
+  )
+}
+
+/** A pick-one list with a search box, for long lists (countries): type to
+ *  narrow it, tap to choose. */
+export function SearchSelect<T extends string>({
+  value,
+  onChange,
+  options,
+  placeholder,
+  searchLabel,
+  emptyLabel,
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: { value: T; label: string }[]
+  placeholder: string
+  searchLabel: string
+  emptyLabel: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const current = options.find((o) => o.value === value && o.value !== '')
+  const q = query.trim().toLocaleLowerCase()
+  const shown = options.filter((o) => o.value !== '' && (!q || o.label.toLocaleLowerCase().includes(q)))
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) setQuery('')
+      }}
+    >
+      <Popover.Trigger
+        className={cn(
+          'flex w-full cursor-pointer items-center justify-between gap-2 rounded-field border border-line-strong',
+          'bg-bg px-3 py-2.5 text-left text-[13.5px] text-fg',
+          'focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50 focus-visible:outline-none',
+        )}
+      >
+        <span className={cn('min-w-0 truncate', !current && 'text-muted')}>{current?.label ?? placeholder}</span>
+        <Icon name="chev" className="rotate-90 text-muted" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={4} className="z-50">
+          <Popover.Popup className="flex max-h-[50vh] w-[var(--anchor-width)] flex-col rounded-card border border-line bg-bg p-1 shadow-lift-hover outline-none">
+            <input
+              autoFocus
+              value={query}
+              placeholder={searchLabel}
+              aria-label={searchLabel}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && shown[0]) {
+                  e.preventDefault()
+                  onChange(shown[0].value)
+                  setOpen(false)
+                }
+              }}
+              className="mb-1 w-full flex-none rounded-md border border-line-strong bg-bg px-2.5 py-2 text-[13px] outline-none focus-visible:border-primary"
+            />
+            <div className="min-h-0 overflow-y-auto">
+              {shown.length === 0 && <p className="m-0 px-2.5 py-2 text-[13px] text-muted">{emptyLabel}</p>}
+              {shown.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(o.value)
+                    setOpen(false)
+                  }}
+                  className={cn(
+                    'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-hover',
+                    o.value === value && 'font-semibold',
+                  )}
+                >
+                  <span className="flex size-3.5 shrink-0 items-center justify-center text-accent">
+                    {o.value === value && <Icon name="check" className="size-3.5" />}
+                  </span>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 

@@ -78,6 +78,10 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Handle("/mcp", mcp.Handler()).Limits(web.Limits{Body: mcp.MaxRequestBytes})
 	route.Post("/stripe/webhook", support.Webhook)
 
+	// The job directory is open to guests too: capped like the public board.
+	route.Middleware(limits.GuestsOrSignedIn{Signed: auth.Via(apitokens.User), Read: limits.JobSearch}).Get("/jobs", jobs.Index)
+	route.Middleware(limits.GuestsOrSignedIn{Signed: auth.Via(apitokens.User), Read: limits.JobView}).Get("/jobs/{id}", jobs.Show)
+
 	route.Middleware(auth.Via(apitokens.User)).Group(func(signed *routing.Router) {
 		signed.Middleware(policies.AdminOnly{}).Get("/admin/boards", adminboards.Index)
 		signed.Delete("/auth/token", tokens.Destroy)
@@ -111,9 +115,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 		// The job directory and the person's saved jobs.
 		signed.Group(func(jobsAPI *routing.Router) {
-			jobsAPI.Middleware(limits.JobSearch).Get("/jobs", jobs.Index)
 			jobsAPI.Get("/jobs/newer", newerjobs.Index)
-			jobsAPI.Middleware(limits.JobView).Get("/jobs/{id}", jobs.Show)
 			jobsAPI.Post("/jobs/{id}/report", jobreports.Store)
 			// How well a job fits the person: capped inside (fit.Cap), since
 			// only a rating the AI starts counts; a stored one is free. A

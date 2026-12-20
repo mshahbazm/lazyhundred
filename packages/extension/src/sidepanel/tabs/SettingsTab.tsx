@@ -6,6 +6,7 @@ import { APP_URL } from '../../lib/api'
 import { usePlan } from '../live'
 import { ArrowUpRight } from 'lucide-react'
 import * as store from '../../lib/store'
+import { SignInEmpty } from '../SignIn'
 import { sendMsg } from '../../lib/messaging'
 
 export function SettingsTab() {
@@ -13,6 +14,7 @@ export function SettingsTab() {
   const jobs = useContent('jobs')
   const { plan } = usePlan()
   const tacc = useContent('account')
+  const guest = useContent('start').guest
   const [auth] = useStore('auth')
   const [signingOut, setSigningOut] = useState(false)
   const nav = useStack()
@@ -24,6 +26,14 @@ export function SettingsTab() {
   // elsewhere while this screen is open.
   const set = (patch: Partial<typeof s>) => void store.update('settings', (cur) => ({ ...cur, ...patch }))
 
+
+  if (nav.screen === 'account' && !auth) {
+    return (
+      <Screen title={tacc.title} onBack={nav.back} t={t}>
+        <SignInEmpty title={guest.account.title} lead={guest.account.lead} />
+      </Screen>
+    )
+  }
 
   if (nav.screen === 'account') {
     return (

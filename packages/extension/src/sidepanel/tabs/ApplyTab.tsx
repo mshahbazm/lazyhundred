@@ -1,4 +1,5 @@
-// Apply: applications queued from a job or through MCP, and
+// The apply queue, shown inside the Jobs tab's Saved view (above the saved
+// jobs): applications queued from a job or through MCP, and
 // the batch run that opens them one by one, already filled. The person checks
 // each and presses the site's own submit; the run notices and moves on.
 //
@@ -6,7 +7,7 @@
 // paused), its progress sits on top with Pause / Resume / Stop.
 
 import { useApplicationTools } from './ApplicationTools'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { PreparedSummary } from '@lazyhundred/shared'
 import { useStore } from '../hooks'
 import { useQueue } from '../live'
@@ -16,16 +17,25 @@ import { legalLinks } from '../../lib/legal'
 import { sendMsg } from '../../lib/messaging'
 import { APPLY_BATCH_MAX, type ApplyBatchState } from '../../lib/types'
 import { Bar, Body, Button, Card, GroupTitle, Lede, Pill, RemoveButton, Row, Rows, TopBar } from '../ui'
-import { Mascot } from '../Mascot'
-import { ArrowRight, ClipboardCheck, MousePointerClick } from 'lucide-react'
 import { Spinner } from '../wizard/shell'
 import { showToast } from '../toast'
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
 
-export function ApplyTab({ onBrowseJobs, onGoProfile }: { onBrowseJobs: () => void; onGoProfile: () => void }) {
+export function ApplyTab({
+  segments,
+  onGoProfile,
+  children,
+}: {
+  /** The Jobs tab's view switch (Find / Saved), kept in the top bar. */
+  segments: ReactNode
+  onGoProfile: () => void
+  /** The saved jobs, below the queue. */
+  children: ReactNode
+}) {
   const tools = useApplicationTools(onGoProfile)
   const t = useContent('apply')
+  const jobsTitle = useContent('jobs').title
   const legal = useContent('overlay')
   const [batch] = useStore('applyBatch')
   // Fresh on open, every 15 s while the panel is visible, on focus, and whenever the run moves.
@@ -75,12 +85,11 @@ export function ApplyTab({ onBrowseJobs, onGoProfile }: { onBrowseJobs: () => vo
   }
 
   if (tools.detail) return tools.detail
-  const nothing = state === 'ready' && !batch && !ready.length && !needsYou.length
 
   return (
     <>
-      <TopBar title={t.title} right={tools.history} />
-      <Body>
+      <TopBar title={jobsTitle} right={segments} />
+      <Body screen="saved" className="gap-3 bg-results px-3 pt-3">
         {!batch && tools.current}
         {!batch && (tools.current || startable.length > 0) && (
           <div className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted">
@@ -114,8 +123,6 @@ export function ApplyTab({ onBrowseJobs, onGoProfile }: { onBrowseJobs: () => vo
             </Button>
           </div>
         )}
-
-        {nothing && <EmptyQueue onBrowseJobs={onBrowseJobs} />}
 
         {state === 'ready' && ready.length > 0 && (
           <Section title={t.ready}>
@@ -177,23 +184,11 @@ export function ApplyTab({ onBrowseJobs, onGoProfile }: { onBrowseJobs: () => vo
             ))}
           </Section>
         )}
+
+        {children}
+        {tools.history && <div className="flex justify-center">{tools.history}</div>}
       </Body>
     </>
-  )
-}
-
-function EmptyQueue({ onBrowseJobs }: { onBrowseJobs: () => void }) {
-  const t = useContent('apply')
-  return (
-    <section className="mt-6 shrink-0 rounded-2xl border border-accent/15 bg-linear-to-b from-accent-soft to-bg to-65% px-4 pb-4 min-[400px]:px-6 min-[400px]:pb-6">
-      <Mascot className="mx-auto -mt-10 block size-20" />
-      <h2 className="text-center text-xl font-semibold tracking-tight">{t.intro}</h2>
-      <div className="my-5 space-y-4 text-sm leading-relaxed text-muted">
-        <p className="flex gap-3"><MousePointerClick aria-hidden className="mt-1 size-5 shrink-0 text-accent" />{t.chooseJob}</p>
-        <p className="flex gap-3"><ClipboardCheck aria-hidden className="mt-1 size-5 shrink-0 text-accent" />{t.review}</p>
-      </div>
-      <Button wide onClick={onBrowseJobs}>{t.browseJobs}<ArrowRight aria-hidden size={16} /></Button>
-    </section>
   )
 }
 

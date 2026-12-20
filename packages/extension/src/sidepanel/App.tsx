@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useStore, useAccount } from './hooks'
-import { useQueue } from './live'
 import { useContent } from '../i18n'
-import { StartFlow } from './wizards/start'
+import { SignInEmpty } from './SignIn'
 import { ProfileWizard } from './wizards/profile'
 import { JobsTab } from './tabs/JobsTab'
-import { ApplyTab } from './tabs/ApplyTab'
 import { ProfileTab } from './tabs/ProfileTab'
 import { ResumesTab } from './tabs/ResumesTab'
 import { SettingsTab } from './tabs/SettingsTab'
-import { TabIcon } from './ui'
+import { Body, TabIcon, TopBar } from './ui'
 import { cn } from '../lib/cn'
 import { Toasts } from './toast'
 import * as store from '../lib/store'
@@ -17,7 +15,7 @@ import { sendMsg } from '../lib/messaging'
 import { resumeHelpWanted } from '../lib/types'
 
 // Jobs is the starting point. Apply also handles forms open in this tab.
-const TABS = ['jobs', 'apply', 'profile', 'cvs', 'settings'] as const
+const TABS = ['jobs', 'profile', 'cvs', 'settings'] as const
 type Tab = (typeof TABS)[number]
 
 export function App() {
@@ -35,13 +33,15 @@ export function App() {
   }, [])
   if (!loaded || !checked) return null
   // Remount all account hooks, editors and navigation on an account change.
-  return auth ? <Panel key={auth.userId} /> : <StartFlow />
+  // Signed out is the same panel: Jobs opens to everyone, the rest ask you to sign in.
+  return <Panel key={auth?.userId ?? 'guest'} guest={!auth} />
 }
 
-function Panel() {
+function Panel({ guest }: { guest: boolean }) {
   const [tab, setTab] = useState<Tab>('jobs')
   const t = useContent('nav')
   const settingsTitle = useContent('settings').title
+  const g = useContent('start').guest
 
   // Navigation hints from outside the panel ("Update profile" on the fit
   // report): consume once, then clear.
@@ -56,12 +56,13 @@ function Panel() {
   }, [])
 
   // ---------- routing ----------
-  // Signed out → the first run (what work, where you live, sign in). Signed in
-  // → the app, starting on Jobs. The profile wizard is not a route: it opens on
+  // Everyone starts on Jobs. A guest is asked what work and where they live
+  // there, can browse, and meets a sign-in prompt on whatever needs an account.
+  // The profile wizard is not a route: it opens on
   // demand ("fill it in by hand", or the Profile tab while the account still
   // asks for help with its profile, below), and stays until it calls onDone.
   const [profile, , profileLoaded] = useAccount('profile')
-  const needsProfile = resumeHelpWanted(profile)
+  const needsProfile = !guest && resumeHelpWanted(profile)
   const [activeWizard, setActiveWizard] = useState<null | 'door' | 'review'>(null)
 
   // The wizard ends on the profile it made, where the rest is added.
@@ -76,23 +77,25 @@ function Panel() {
   // The other way into a profile besides uploading a CV: the wizard's basics.
   const fillByHand = () => setActiveWizard('review')
 
-  const label: Record<Tab, string> = { settings: settingsTitle, jobs: t.jobs, apply: t.apply, profile: t.profile, cvs: t.cvs }
+  const label: Record<Tab, string> = { settings: settingsTitle, jobs: t.jobs, profile: t.profile, cvs: t.cvs }
 
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col">
-        {tab === 'jobs' && <JobsTab onGoProfile={() => setTab('profile')} />}
-        {tab === 'apply' && <ApplyTab onGoProfile={() => setTab('profile')} onBrowseJobs={() => setTab('jobs')} />}
-        {tab === 'profile' && <ProfileTab />}
+        {tab === 'jobs' && <JobsTab guest={guest} onGoProfile={() => setTab('profile')} />}
+        {guest && (tab === 'profile' || tab === 'cvs') && (
+          <GuestTab heading={label[tab]} {...g[tab]} />
+        )}
+        {!guest && tab === 'profile' && <ProfileTab />}
         {tab === 'settings' && <SettingsTab />}
-        {tab === 'cvs' && (
+        {!guest && tab === 'cvs' && (
           <ResumesTab
             onGoProfile={() => setTab('profile')}
             onFillByHand={fillByHand}
           />
         )}
       </div>
-      <nav className="grid flex-none grid-cols-5 gap-0.5 border-t border-line bg-band p-1.5">
+      <nav className="grid flex-none grid-cols-4 gap-0.5 border-t border-line bg-band p-1.5">
         {TABS.map((name) => (
           <button
             key={name}
@@ -114,7 +117,6 @@ function Panel() {
           >
             <TabIcon name={name} />
             <span className="max-w-full truncate">{label[name]}</span>
-            {name === 'apply' && <ReadyBadge />}
           </button>
         ))}
       </nav>
@@ -123,18 +125,14 @@ function Panel() {
   )
 }
 
-/**
- * How many prepared applications are ready to send, on the Apply tab. Only
- * rendered signed in; the shared queue is forgotten on sign-out, so the next
- * account starts from nothing.
- */
-function ReadyBadge() {
-  const { items } = useQueue()
-  const count = items?.filter((i) => i.status === 'ready').length ?? 0
-  if (!count) return null
+/** A tab that needs an account, as a guest sees it: what it is for, and the way in. */
+function GuestTab({ heading, title, lead }: { heading: string; title: string; lead: string }) {
   return (
-    <span className="absolute top-1 left-[calc(50%+6px)] min-w-4 rounded-full bg-accent px-1 text-[9.5px] leading-4 font-bold text-white tabular-nums">
-      {count}
-    </span>
+    <>
+      <TopBar title={heading} />
+      <Body center screen="guest">
+        <SignInEmpty title={title} lead={lead} />
+      </Body>
+    </>
   )
 }

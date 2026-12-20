@@ -1,11 +1,13 @@
 // Package jobs is the job directory for the extension and other clients:
 // GET /v1/jobs (filters, order, cursor pages) and GET /v1/jobs/{id}.
-// Signed-in only: there is no public JSON job endpoint (the public job board
-// is the dashboard's pages, handlers/jobpages).
+// A guest (no token) reads the same capped view as the public job board
+// (directory.BoardList: the first GuestMax jobs of a search, no posting links),
+// so the extension can show jobs before sign-in.
 package jobs
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"go.laravel.com/date"
@@ -23,7 +25,19 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	reader := Reader(r)
+	reader := Viewer(r)
+	if reader.Guest {
+		page, err := directory.BoardList(r, reader, q)
+		if err != nil {
+			return web.Fail(err)
+		}
+		CountSearch(r, q, reader.Now)
+		items := slices.Clone(page.Items)
+		for i := range items {
+			items[i] = WithoutPosting(items[i])
+		}
+		return api.JobPage(items, page.Next, nil, page.EarlyAccess)
+	}
 	page, err := directory.List(r, reader, q)
 	if err != nil {
 		return web.Fail(err)
@@ -49,11 +63,29 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	job, err := directory.Find(r, Reader(r), id)
+	reader := Viewer(r)
+	job, err := directory.Find(r, reader, id)
 	if err != nil {
 		return web.Fail(err)
 	}
+	if reader.Guest {
+		job.Summary = WithoutPosting(job.Summary)
+	}
 	return api.OK(job)
+}
+
+// Viewer is who reads the directory: the person signed in, else a guest.
+func Viewer(r *web.Request) directory.Reader {
+	if models.CurrentUser(r) == nil {
+		return directory.GuestReader(date.Now(r))
+	}
+	return Reader(r)
+}
+
+// WithoutPosting is a job without its posting's links: a guest applies by signing in.
+func WithoutPosting(s directory.Summary) directory.Summary {
+	s.URL, s.ApplyURL = "", nil
+	return s
 }
 
 // Reader is the person signed in, reading now (/v1, and the job board for a
