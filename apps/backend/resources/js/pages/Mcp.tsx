@@ -25,20 +25,22 @@ export default function Mcp({ apps, mcpUrl, reads, pageSize }: Props) {
   const me = useMaybeMe()
   const signIn = useSignInHref()
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={nav.mcp} description={t.description} />
       <section className="mb-8 space-y-3">
         <h2 className="font-semibold">{t.address}</h2>
         <CopyBlock text={mcpUrl} kind="address" />
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {!me && t.signIn}{' '}
-          {t.allowance(reads.searchesPerDay, reads.jobViewsPerDay, pageSize)}{' '}
+          {!me && t.signIn} {t.allowance(reads.searchesPerDay, reads.jobViewsPerDay, pageSize)}{' '}
           {!me ? (
             <a className="font-medium text-foreground underline underline-offset-4 focus-ring" href={signIn}>
               {nav.signUp}
             </a>
           ) : me.plan === 'free' ? (
-            <Link className="font-medium text-foreground underline underline-offset-4 focus-ring" href={pageHref('/pro')}>
+            <Link
+              className="font-medium text-foreground underline underline-offset-4 focus-ring"
+              href={pageHref('/pro')}
+            >
               {support.seePlans}
             </Link>
           ) : null}

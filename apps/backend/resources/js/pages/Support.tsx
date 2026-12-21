@@ -735,7 +735,7 @@ function Questions({ freeHours, weekly, monthly, monthlyAutoApplies }: Props) {
               <PlusIcon aria-hidden="true" className="size-5 shrink-0 group-open:hidden" />
               <MinusIcon aria-hidden="true" className="hidden size-5 shrink-0 group-open:block" />
             </summary>
-            <p className="max-w-3xl pb-6 leading-relaxed text-muted-foreground">{body}</p>
+            <p className="pb-6 leading-relaxed text-muted-foreground">{body}</p>
           </details>
         ))}
       </div>

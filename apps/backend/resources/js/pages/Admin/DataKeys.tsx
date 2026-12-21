@@ -18,7 +18,7 @@ export default function AdminDataKeys({ keys }: { keys: DataKey[] }) {
   return (
     <>
       <PageHeader title={k.title} description={k.description} className="mb-5" />
-      <div className="mb-8 max-w-xl space-y-1.5">
+      <div className="mb-8 space-y-1.5">
         <p className="text-xs font-medium">{k.makeOne}</p>
         <Command text={MAKE_KEY_COMMAND} />
       </div>

@@ -239,7 +239,7 @@ function PlanDetails({ plan: status, linked: subscribed, customer, ready }: Prop
             </div>
             {plan === 'ultra' && <AutoApplySetup />}
             {subscribed && (
-              <p className="max-w-md text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {free ? support.paymentCheck : support.portalHint}
               </p>
             )}
@@ -279,7 +279,7 @@ function AccountAccess() {
       <h2 className="mb-3 text-lg font-semibold tracking-tight">{t.accessTitle}</h2>
       <div className="divide-y border-y text-sm text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-          <p className="max-w-lg flex-1 basis-72">{t.signOutDescription}</p>
+          <p className="flex-1 basis-72">{t.signOutDescription}</p>
           <Button
             size="lg"
             variant="outline"
@@ -291,7 +291,7 @@ function AccountAccess() {
           </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-          <p className="max-w-lg flex-1 basis-72">{t.deleteDescription}</p>
+          <p className="flex-1 basis-72">{t.deleteDescription}</p>
           <Confirm
             trigger={
               <Button size="lg" variant="destructive">

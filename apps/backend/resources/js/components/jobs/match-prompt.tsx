@@ -170,7 +170,7 @@ function Invitation({
           <h2 className="pr-5 text-[1.0625rem] leading-snug tracking-tight @2xl:pr-0 @2xl:text-[1.1875rem]">
             {reading ? t.profile.matchReading : early ? t.support.fresh : t.profile.matchTitle}
           </h2>
-          <p className="col-span-full max-w-[52ch] text-sm leading-relaxed text-muted-foreground @2xl:mt-1">
+          <p className="col-span-full text-sm leading-relaxed text-muted-foreground @2xl:mt-1">
             {message}
           </p>
         </div>

@@ -103,7 +103,7 @@ export function FitCard({
           )}
         </div>
         <div className="col-span-2 space-y-3 @xl:col-span-1">
-          <p className="max-w-xl text-sm leading-relaxed text-foreground/75">{pro ? f.intro : f.guestBody}</p>
+          <p className="text-sm leading-relaxed text-foreground/75">{pro ? f.intro : f.guestBody}</p>
           {!pro ? (
             <Link href={pageHref('/pro')} className="font-medium text-brand-strong hover:underline">
               {t.nav.support}

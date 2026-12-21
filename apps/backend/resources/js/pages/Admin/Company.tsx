@@ -60,7 +60,7 @@ export default function AdminCompany({ company: co }: { company: Company }) {
       </header>
 
       <Block title={c.about}>
-        {co.description && <p className="max-w-prose text-sm text-muted-foreground">{co.description}</p>}
+        {co.description && <p className="text-sm text-muted-foreground">{co.description}</p>}
         <Fields>
           <Field label={t.admin.companies.industry}>
             {co.industry && (

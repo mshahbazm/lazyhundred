@@ -52,7 +52,7 @@ export function BrowseHeading({ page }: { page: Page }) {
       <h1 className="text-2xl font-semibold tracking-tight text-balance">
         {locale === 'en' ? page.title : `${nav.jobs} · ${label}`}
       </h1>
-      <p className="max-w-prose text-sm text-muted-foreground">{note}</p>
+      <p className="text-sm text-muted-foreground">{note}</p>
     </header>
   )
 }
