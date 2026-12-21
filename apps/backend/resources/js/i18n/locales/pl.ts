@@ -525,6 +525,8 @@ export const pl: Messages = {
     closedNote: 'Ta oferta jest zamknięta. Zostaje tutaj, żebyś mógł ją jeszcze przeczytać.',
     guestMoreTitle: 'Zaloguj się, aby zobaczyć wszystkie oferty',
     guestMoreBody: 'Dla tego wyszukiwania jest więcej ofert. Zaloguj się, aby zobaczyć wszystkie.',
+    moreMatchesTitle: 'Więcej ofert dopasowanych do Ciebie',
+    moreMatchesBody: (count: number) => `To Twoje ${count} najlepszych dopasowań. W Pro zobaczysz każdą ofertę bliską Twojemu profilowi.`,
     guestApply: 'Zaloguj się, aby aplikować',
     guestApplyTitle: 'Aplikuj z LazyHundred',
     guestApplyBody:

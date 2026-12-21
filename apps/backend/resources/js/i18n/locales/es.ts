@@ -520,6 +520,8 @@ export const es: Messages = {
     closedNote: 'Este empleo está cerrado. Sigue aquí para que puedas leerlo.',
     guestMoreTitle: 'Inicia sesión para ver todos los empleos',
     guestMoreBody: 'Hay más empleos para esta búsqueda. Inicia sesión para verlos todos.',
+    moreMatchesTitle: 'Más empleos que encajan contigo',
+    moreMatchesBody: (count: number) => `Estas son tus ${count} mejores coincidencias. Con Pro ves todos los empleos cercanos a tu perfil.`,
     guestApply: 'Inicia sesión para postularte',
     guestApplyTitle: 'Postúlate con LazyHundred',
     guestApplyBody:

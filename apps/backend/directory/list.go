@@ -25,6 +25,7 @@ import (
 
 	"app/api"
 	"app/pg"
+	"app/plans"
 	"app/profile"
 )
 
@@ -34,6 +35,9 @@ type Page[T any] struct {
 	Next  *string
 	// ProfileMatches counts the leading jobs actually ranked by profile on this page.
 	ProfileMatches int
+	// MoreMatches: the reader's ranked matches ended on this page because
+	// their plan shows no more of them; more close matches open on Pro.
+	MoreMatches bool
 }
 
 // listOpen is the open jobs one reader sees in the chosen order: their filters,
@@ -63,7 +67,7 @@ func listInOrder(ctx context.Context, r Reader, q Query, f Filters) (Page[Summar
 	switch q.Sort {
 	case ForYou:
 		q.Filters = f
-		return listForYou(ctx, r, q, base)
+		return listForYou(ctx, r, q, f, base)
 	default:
 		after, err := decodeCursor(q.Cursor, postedPrefix)
 		if err != nil {
@@ -122,17 +126,26 @@ func orderedRows(ctx context.Context, r Reader, q Query, cs []clause, after *cur
 // so paging never goes back.
 var forYouCursor = regexp.MustCompile(`^f(\d)\.`)
 
-func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Summary], error) {
+// forYouCountry is the reader's saved job search and the country "for you"
+// takes them to live in: the saved one, else the app's guess (homeCountry).
+func forYouCountry(ctx context.Context, r Reader, q Query) (profile.JobSearch, string, error) {
 	var search profile.JobSearch
 	if r.somebody() {
 		var err error
 		if search, err = savedSearch(ctx, r.ID); err != nil {
-			return Page[Summary]{}, err
+			return search, "", err
 		}
 	}
-	country := q.HomeCountry
 	if isCountry(search.Country) {
-		country = search.Country
+		return search, search.Country, nil
+	}
+	return search, q.HomeCountry, nil
+}
+
+func listForYou(ctx context.Context, r Reader, q Query, f Filters, base []clause) (Page[Summary], error) {
+	search, country, err := forYouCountry(ctx, r, q)
+	if err != nil {
+		return Page[Summary]{}, err
 	}
 	// A "from" filter alone already enforces this exact eligibility test.
 	// Repeating it can scan the whole board looking for an impossible tail.
@@ -146,7 +159,7 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	if !r.somebody() || (q.Cursor != "" && !strings.HasPrefix(q.Cursor, matchPrefix)) {
 		return savedOrder(ctx, r, q, base, parts)
 	}
-	ranking, skills, err := recommendations(ctx, r, q, base, country)
+	ranking, skills, err := recommendations(ctx, r, q, matching(r, f, true), country)
 	ranked := ranking.ids
 	if err != nil {
 		if ctx.Err() != nil {
@@ -158,6 +171,13 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	if len(ranked) == 0 && q.Cursor == "" {
 		return savedOrder(ctx, r, q, base, parts)
 	}
+	// What the plan shows of the matches; the rest go back to the usual order.
+	shown := plans.All[plans.Free].ProfileMatches
+	if r.Fresh {
+		shown = plans.All[plans.Pro].ProfileMatches
+	}
+	more := len(ranked) > shown
+	ranked = ranked[:min(len(ranked), shown)]
 	if q.NewestMatches && len(ranked) > 0 {
 		// The same matches, by date. Paging counts positions in this order.
 		if ranked, err = newestFirst(ctx, ranked); err != nil {
@@ -166,11 +186,12 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	}
 	q.Cursor = strings.TrimPrefix(q.Cursor, matchPrefix)
 	var head []Summary
+	lockedHere := false
 	if !forYouCursor.MatchString(q.Cursor) {
 		from := 0
 		if q.Cursor != "" {
 			from, err = strconv.Atoi(q.Cursor)
-			if err != nil || from < 0 || from > matchCount {
+			if err != nil || from < 0 || from > relevantMax {
 				return Page[Summary]{}, invalidCursor()
 			}
 		}
@@ -196,9 +217,10 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 			}
 		}
 		q.Cursor = ""
+		lockedHere = more
 	}
 	if q.MatchesOnly {
-		return Page[Summary]{Items: head, ProfileMatches: len(head)}, nil
+		return Page[Summary]{Items: head, ProfileMatches: len(head), MoreMatches: lockedHere}, nil
 	}
 	// Fill the remainder and keep excluding the promoted IDs on every
 	// subsequent page, even when a job in the prefix has been dismissed.
@@ -212,6 +234,7 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 		*tail.Next = matchPrefix + *tail.Next
 	}
 	tail.ProfileMatches = len(head)
+	tail.MoreMatches = lockedHere
 	tail.Items = append(head, tail.Items...)
 	return tail, nil
 }

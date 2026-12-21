@@ -322,7 +322,7 @@ type listedEmployer struct {
 }
 
 func listed(page directory.BoardPage) jobsPage {
-	out := jobsPage{NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore}
+	out := jobsPage{NextCursor: page.Next, cursor: page.Cursor, SignInForMore: page.SignInForMore, MoreMatches: page.MoreMatches}
 	var previews []directory.LockedJob
 	if page.EarlyAccess != nil {
 		out.EarlyAccess = &page.EarlyAccess.EarlyCount
@@ -361,8 +361,10 @@ type jobsPage struct {
 	Data          []any                 `json:"data"`
 	NextCursor    *string               `json:"nextCursor"`
 	SignInForMore bool                  `json:"signInForMore"`
-	TooSlow       bool                  `json:"tooSlow"`
-	cursor        string
+	// MoreMatches: the person's matches shown end on this page; Pro shows more.
+	MoreMatches bool `json:"moreMatches"`
+	TooSlow     bool `json:"tooSlow"`
+	cursor      string
 }
 
 func (p jobsPage) ScrollMetadata() pagination.ScrollMetadata {

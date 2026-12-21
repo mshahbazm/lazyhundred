@@ -522,6 +522,8 @@ export const nl: Messages = {
     closedNote: 'Deze vacature is gesloten. Hij blijft hier staan zodat je hem nog kunt lezen.',
     guestMoreTitle: 'Log in om alle vacatures te zien',
     guestMoreBody: 'Er zijn meer vacatures voor deze zoekopdracht. Log in om ze allemaal te zien.',
+    moreMatchesTitle: 'Meer vacatures die bij je passen',
+    moreMatchesBody: (count: number) => `Dit zijn je ${count} beste matches. Met Pro zie je elke vacature die dicht bij je profiel ligt.`,
     guestApply: 'Log in om te solliciteren',
     guestApplyTitle: 'Solliciteer met LazyHundred',
     guestApplyBody:

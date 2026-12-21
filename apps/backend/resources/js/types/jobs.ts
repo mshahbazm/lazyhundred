@@ -158,11 +158,13 @@ export type ListedJob = Pick<
 
 /**
  * A page of the board's list. A guest's search is its first 60 jobs; on their last page,
- * signInForMore says more jobs match. tooSlow: retry the page with the same filters and cursor.
+ * signInForMore says more jobs match. moreMatches: a Free list of matches ends here. tooSlow: retry the page with the same filters and cursor.
  */
 export type JobListPage = ScrollPage<ListedJob | LockedJob> & {
   earlyAccess: { days: number; count: number; more: boolean } | null
   signInForMore: boolean
+  /** The person's profile matches shown end on this page; Pro shows every close match. */
+  moreMatches: boolean
   tooSlow: boolean
 }
 

@@ -520,6 +520,8 @@ export const pt: Messages = {
     closedNote: 'Esta oferta está fechada. Fica aqui para a poderes ler.',
     guestMoreTitle: 'Inicia sessão para ver todas as vagas',
     guestMoreBody: 'Há mais vagas para esta pesquisa. Inicia sessão para as veres todas.',
+    moreMatchesTitle: 'Mais vagas que combinam contigo',
+    moreMatchesBody: (count: number) => `Estas são as tuas ${count} melhores correspondências. Com o Pro vês todas as vagas próximas do teu perfil.`,
     guestApply: 'Inicia sessão para te candidatares',
     guestApplyTitle: 'Candidata-te com o LazyHundred',
     guestApplyBody:

@@ -243,6 +243,7 @@ type envelope struct {
 	} `json:"error"`
 	NextCursor     json.RawMessage `json:"nextCursor"`
 	ProfileMatches *int            `json:"profileMatches"`
+	MoreMatches    bool            `json:"moreMatches"`
 	EarlyAccess    map[string]any  `json:"earlyAccess"`
 }
 
@@ -285,6 +286,9 @@ func toolResult(status int, raw []byte, present func(any) any) *sdk.CallToolResu
 	}
 	if body.ProfileMatches != nil {
 		structured["profileMatches"] = *body.ProfileMatches
+	}
+	if body.MoreMatches {
+		structured["moreMatches"] = true
 	}
 	if body.NextCursor != nil {
 		var next any

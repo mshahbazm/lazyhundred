@@ -521,6 +521,8 @@ export const de: Messages = {
     closedNote: 'Diese Stelle ist nicht mehr offen. Sie bleibt hier, damit du sie noch lesen kannst.',
     guestMoreTitle: 'Melde dich an, um alle Jobs zu sehen',
     guestMoreBody: 'Für diese Suche gibt es noch mehr Jobs. Melde dich an, um alle zu sehen.',
+    moreMatchesTitle: 'Mehr Jobs, die zu dir passen',
+    moreMatchesBody: (count: number) => `Das sind deine ${count} besten Treffer. Mit Pro siehst du jeden Job, der zu deinem Profil passt.`,
     guestApply: 'Anmelden und bewerben',
     guestApplyTitle: 'Mit LazyHundred bewerben',
     guestApplyBody:

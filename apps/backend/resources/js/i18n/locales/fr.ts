@@ -523,6 +523,8 @@ export const fr: Messages = {
     closedNote: 'Cette offre est fermée. Elle reste ici pour que vous puissiez encore la lire.',
     guestMoreTitle: 'Connectez-vous pour voir toutes les offres',
     guestMoreBody: 'Il y a d’autres offres pour cette recherche. Connectez-vous pour toutes les voir.',
+    moreMatchesTitle: 'Plus d’offres qui vous correspondent',
+    moreMatchesBody: (count: number) => `Voici vos ${count} meilleures correspondances. Pro affiche toutes les offres proches de votre profil.`,
     guestApply: 'Se connecter pour postuler',
     guestApplyTitle: 'Postulez avec LazyHundred',
     guestApplyBody:

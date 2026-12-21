@@ -520,6 +520,8 @@ export const en = {
     closedNote: 'This job has closed. It stays here so you can still read it.',
     guestMoreTitle: 'Sign in to see every job',
     guestMoreBody: 'You’ve reached the end of the preview. Sign in to keep browsing.',
+    moreMatchesTitle: 'More jobs that match you',
+    moreMatchesBody: (count: number) => `These are your ${count} closest matches. Pro shows every job close to your profile.`,
     guestApply: 'Sign in to apply',
     guestApplyTitle: 'Apply with LazyHundred',
     guestApplyBody: 'LazyHundred fills out the application from your profile. You review and submit it.',

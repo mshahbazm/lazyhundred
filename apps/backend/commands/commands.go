@@ -17,6 +17,7 @@ var All = slices.Concat([]laravel.Command{
 	&EmbedIndex{},
 	&EmbedPrewarm{},
 	&SearchEval{},
+	&MatchEval{},
 	&BuildSitemap{},
 	&MigrateCVs{},
 	&Enricher{},

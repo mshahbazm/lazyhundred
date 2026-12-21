@@ -122,12 +122,15 @@ func page[T any](items []T, nextCursor *string) pageEnvelope[T] {
 }
 
 // JobPage adds optional search metadata outside the list of accessible jobs.
-func JobPage[T, P any](items []T, nextCursor *string, matches *int, early *P) *web.Response {
+// moreMatches: the person's profile matches shown ended on this page and
+// more open on Pro.
+func JobPage[T, P any](items []T, nextCursor *string, matches *int, moreMatches bool, early *P) *web.Response {
 	return web.JSON(struct {
 		pageEnvelope[T]
 		ProfileMatches *int `json:"profileMatches,omitzero"`
+		MoreMatches    bool `json:"moreMatches,omitzero"`
 		EarlyAccess    *P   `json:"earlyAccess,omitzero"`
-	}{page(items, nextCursor), matches, early})
+	}{page(items, nextCursor), matches, moreMatches, early})
 }
 
 // Render renders every error on a /v1 request as the envelope; nil for any

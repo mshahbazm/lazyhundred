@@ -31,10 +31,16 @@ type EarlyCount struct {
 type EarlyAccess struct {
 	EarlyCount
 	Previews []LockedJob `json:"previews"`
+	// ProURL is where a click on a locked job goes (the Pro page), set by the
+	// route; clients that know it already ignore it.
+	ProURL string `json:"proUrl,omitzero"`
 }
 
 // LockedJob is an allowlist. Never embed Summary or a raw posting here.
 // Even titles and location text can contain an employer, URL or requisition ID.
+// A locked job is a real job shown with few details: a role, where, and how
+// new. Salary and Skills stay in the shape for clients already installed,
+// always empty.
 type LockedJob struct {
 	Position           int                    `json:"position"`
 	Title              string                 `json:"title"`
@@ -62,12 +68,7 @@ var rolePhrase = regexp.MustCompile(`(?i)\b(?:(?:` +
 	`operator|teacher|intern|supervisor|executive|advisor|cashier|pharmacist|therapist|physician|agent|clerk|strategist|` +
 	`trainer|lead|estimator|draftsperson|qualifier|support|officer|controller|partner|auditor|editor|technologist)\b`)
 
-var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
-
-type previewRow struct {
-	summaryRow
-	Skills pg.Strings `db:"skills"`
-}
+type previewRow struct{ summaryRow }
 
 func (row previewRow) locked(now time.Time) LockedJob {
 	stamp := row.postedAt()
@@ -87,22 +88,8 @@ func (row previewRow) locked(now time.Time) LockedJob {
 			job.ApplicantLocations = append(job.ApplicantLocations, code)
 		}
 	}
-	if row.SalaryCurrency != nil && currencyCode.MatchString(*row.SalaryCurrency) {
-		job.Salary = row.salary()
-	}
-	// Skills are canonical labels from the crawler's fixed dictionary.
-	for _, skill := range row.Skills {
-		if safeSkill.MatchString(skill) {
-			job.Skills = append(job.Skills, skill)
-		}
-		if len(job.Skills) == 3 {
-			break
-		}
-	}
 	return job
 }
-
-var safeSkill = regexp.MustCompile(`^[\pL\pN +#&-]{1,40}$`)
 
 const (
 	previewTimeout = 1200 * time.Millisecond
@@ -121,6 +108,9 @@ type searchCursor struct {
 	LastTime     time.Time
 	LastID       uuid.UUID
 	LockedDone   bool
+	// MoreMatches: a list of matches only reached the end of what the plan
+	// shows ranked; every later page (previews only) says so too.
+	MoreMatches bool
 	EarlyCount
 }
 
@@ -142,14 +132,24 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 		return SearchPage{Page: page}, err
 	}
 
+	// With "for you" showing only matches, the previews are matches too.
+	var only []uuid.UUID
+	if q.Sort == ForYou && q.MatchesOnly && r.somebody() {
+		if ids, ok := lockedMatches(ctx, r, q); ok {
+			only = ids
+			if only == nil {
+				only = []uuid.UUID{}
+			}
+		}
+	}
 	var rows []previewRow
-	if !state.LockedDone {
+	if !state.LockedDone && (only == nil || len(only) > 0) {
 		read := q.Limit + 1
 		if q.Cursor == "" {
 			read = max(read, countLimit+1)
 		}
 		var err error
-		rows, err = readLocked(ctx, r, q.Filters, state, read)
+		rows, err = readLocked(ctx, r, q.Filters, state, read, only)
 		if err != nil {
 			if ctx.Err() != nil || state.OpenDone || (q.PostedDays > 0 && time.Duration(q.PostedDays)*day <= r.Delay()) {
 				if tookTooLong(err) {
@@ -185,7 +185,9 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 		if !state.OpenDone {
 			state.Open = *page.Next
 		}
+		state.MoreMatches = state.MoreMatches || (q.MatchesOnly && page.MoreMatches)
 	}
+	page.MoreMatches = page.MoreMatches || state.MoreMatches
 	if state.Count == 0 {
 		return page, nil
 	}
@@ -215,7 +217,9 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 	return page, nil
 }
 
-func readLocked(ctx context.Context, r Reader, f Filters, state searchCursor, limit int) ([]previewRow, error) {
+// readLocked reads the previews, newest first; only, when not nil, is the
+// jobs they may be.
+func readLocked(ctx context.Context, r Reader, f Filters, state searchCursor, limit int, only []uuid.UUID) ([]previewRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, previewTimeout)
 	defer cancel()
 	f, err := currentEmployers(ctx, f)
@@ -224,9 +228,12 @@ func readLocked(ctx context.Context, r Reader, f Filters, state searchCursor, li
 	}
 	query := where(mainT.from(), newerConditions(r, f)).
 		SelectRaw(`j.id, j.title, j.category, j.seniority, j.workplace_type, j.locations, j.applicant_locations,
-			j.salary_min, j.salary_max, j.salary_currency, j.salary_unit, j.skills, j.date_posted, j.first_seen_at`)
+			j.date_posted, j.first_seen_at`)
 	if state.LastID != uuid.Nil() {
 		query = query.WhereRaw("("+mainT.postedAt()+", j.id) < (?::timestamptz, ?::uuid)", state.LastTime, state.LastID)
+	}
+	if only != nil {
+		query = query.WhereRaw("j.id = any(?::uuid[])", pg.UUIDs(only))
 	}
 	return limited(ctx, query.OrderByRaw(mainT.postedAt() + " desc, j.id desc").Limit(limit).Get[previewRow])
 }

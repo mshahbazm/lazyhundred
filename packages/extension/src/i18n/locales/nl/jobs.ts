@@ -4,6 +4,8 @@ export const jobs: tLocale['jobs'] = {
   earlyAccess: 'Vroege toegang',
   unlock: 'Ontgrendel met Pro',
   earlyBody: (days: number) => `Deze vacatures zijn de eerste ${days} dagen alleen beschikbaar voor Pro-leden.`,
+  moreMatchesTitle: "Meer vacatures die bij je passen",
+  moreMatchesBody: "Dit waren je beste matches. Met Pro zie je elke vacature die dicht bij je profiel ligt.",
   matchTitle: 'Vacatures die bij je profiel passen',
   matchHint: 'Upload je cv en de vacatures die bij je passen komen bovenaan.',
   earlyTitle: 'Zie nieuwe vacatures als eerste',

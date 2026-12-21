@@ -4,6 +4,8 @@ export const jobs = {
   earlyAccess: 'Early Access',
   unlock: 'Unlock with Pro',
   earlyBody: (days: number) => `See employers and apply in the first ${days} days with Pro.`,
+  moreMatchesTitle: "More jobs that match you",
+  moreMatchesBody: "These were your closest matches. Pro shows every job close to your profile.",
   matchTitle: 'Match jobs to your profile',
   matchHint: 'Upload your CV and the jobs that fit you come first.',
   earlyTitle: 'Get new jobs first',

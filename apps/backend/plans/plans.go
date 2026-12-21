@@ -70,6 +70,9 @@ type Limits struct {
 	DailyQueue         int      `json:"dailyQueue"`
 	MCP                bool     `json:"mcp"`
 	MCPReads           MCPReads `json:"mcpReads"`
+	// ProfileMatches is how many of a person's closest profile matches
+	// "for you" shows ranked; past them a Free list says more are on Pro.
+	ProfileMatches int `json:"profileMatches"`
 }
 
 // MCPReads applies per account, across all connected apps.
@@ -83,11 +86,13 @@ type MCPReads struct {
 var All = map[Plan]Limits{
 	Free: {
 		JobDelayHours: int(FreeJobDelay.Hours()), DailyPageAnswers: 20, DailyPreparations: 10, DailyPolishes: 100, DailyQueue: QueuePerDay,
-		MCP: true, MCPReads: MCPReads{SearchesPerDay: 20, SearchesPerMinute: 5, JobViewsPerDay: 40, JobViewsPerMinute: 10},
+		ProfileMatches: 20,
+		MCP:            true, MCPReads: MCPReads{SearchesPerDay: 20, SearchesPerMinute: 5, JobViewsPerDay: 40, JobViewsPerMinute: 10},
 	},
 	Pro: {
 		DailyCVs: 30, DailyLetters: 50, DailyFits: 100, DailyPageAnswers: 300, DailyPreparations: 150, DailyPolishes: 1000, DailyQueue: QueuePerDay,
-		MCP: true, MCPReads: MCPReads{SearchesPerDay: 100, SearchesPerMinute: 10, JobViewsPerDay: 200, JobViewsPerMinute: 20},
+		ProfileMatches: 300,
+		MCP:            true, MCPReads: MCPReads{SearchesPerDay: 100, SearchesPerMinute: 10, JobViewsPerDay: 200, JobViewsPerMinute: 20},
 	},
 }
 

@@ -9,7 +9,7 @@
  * jobs, with a card asking them to sign in for the rest.
  */
 import { InfiniteScroll, Link, router, usePage } from '@inertiajs/react'
-import { SearchIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
+import { ArrowUpRightIcon, SearchIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { EmptyState, LoadingRows, Spinner } from '@/components/app/page'
 import type { SignInProvider } from '@/components/app/sign-in-form'
@@ -552,12 +552,52 @@ function JobList({
             !jobs.nextCursor &&
             (jobs.signInForMore ? (
               <SignInForMore />
+            ) : jobs.moreMatches ? (
+              <MoreMatches shown={jobs.data.filter((job) => 'recommended' in job && job.recommended).length} />
             ) : (
               <p className="py-4 text-center text-sm text-muted-foreground">{t.end}</p>
             ))}
         </>
       )}
     </InfiniteScroll>
+  )
+}
+
+/** The end of a Free list of matches when more are close to the profile: faded rows, and Pro shows them. */
+function MoreMatches({ shown }: { shown: number }) {
+  const all = useT()
+  const t = all.jobs
+  return (
+    <div className="relative mt-4" role="region" aria-label={t.moreMatchesTitle}>
+      <ul aria-hidden="true" className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card opacity-60 blur-[2px] select-none">
+        {[0.7, 0.55, 0.8].map((width, i) => (
+          <li key={i} className="flex gap-4 px-5 py-5">
+            <span className="size-11 shrink-0 rounded-lg bg-muted" />
+            <span className="flex-1 space-y-2.5 pt-1">
+              <span className="block h-3.5 rounded-full bg-muted" style={{ width: `${width * 100}%` }} />
+              <span className="block h-3 w-1/3 rounded-full bg-muted" />
+              <span className="block h-3 w-1/2 rounded-full bg-muted" />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-background/10 to-background/80 p-4">
+        <div className="w-full max-w-xl">
+          <JobBanner
+            title={t.moreMatchesTitle}
+            icon={SparklesIcon}
+            button={
+              <Button variant="brand" size="lg" className="h-10 px-4" nativeButton={false} render={<Link href={pageHref('/pro')} />}>
+                {all.support.unlock}
+                <ArrowUpRightIcon aria-hidden="true" />
+              </Button>
+            }
+          >
+            {t.moreMatchesBody(shown)}
+          </JobBanner>
+        </div>
+      </div>
+    </div>
   )
 }
 

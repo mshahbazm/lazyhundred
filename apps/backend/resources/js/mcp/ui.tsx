@@ -34,7 +34,11 @@ export type Preview = Pick<Resume, 'id' | 'label' | 'status'> & {
   }
 }
 type Page<T> = { items: T[]; nextCursor?: string | null }
-export type Results = Page<JobSummary> & { earlyAccess?: EarlyAccess; profileMatches?: number }
+export type Results = Page<JobSummary> & {
+  earlyAccess?: EarlyAccess & { proUrl?: string }
+  profileMatches?: number
+  moreMatches?: boolean
+}
 type Outputs = {
   show_overview: { readyForMatching: boolean; sections: string[] }
   search_jobs: Results

@@ -482,6 +482,8 @@ export interface JobsCacheEntry {
   at: number
   items: JobListItem[]
   nextCursor: string | null
+  /** A Free list's profile matches end before this job ('end': after the rows so far); Pro shows more. */
+  moreMatchesAt?: string
 }
 
 /**

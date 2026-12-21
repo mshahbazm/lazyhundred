@@ -106,7 +106,15 @@ export function useJobFeed(search: JobSearch | undefined, prefs: JobFilterPrefs,
         if (!f || f.key !== key || f.nextCursor !== cursor) return f
         const seen = new Set(f.items.flatMap((job) => 'id' in job ? [job.id] : []))
         const added = page.items.filter((job) => !('id' in job) || !seen.has(job.id))
-        return { ...f, items: [...f.items, ...added], nextCursor: page.nextCursor, pages: f.pages + 1 }
+        // A card left at the end of the rows goes before the first row this page adds.
+        const at = f.moreMatchesAt === 'end' ? (added.flatMap((job) => ('id' in job ? [job.id] : []))[0] ?? 'end') : f.moreMatchesAt
+        return {
+          ...f,
+          items: [...f.items, ...added],
+          nextCursor: page.nextCursor,
+          pages: f.pages + 1,
+          moreMatchesAt: at ?? page.moreMatchesAt,
+        }
       })
     } catch {
       if (!signal.aborted) showToast(failedText)

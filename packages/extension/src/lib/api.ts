@@ -243,14 +243,17 @@ export const getMe = () => data<Me>('GET', '/v1/me')
 export type JobsPage = Omit<JobsCacheEntry, 'at'>
 
 export async function listJobs(query: Partial<ListJobsQuery>, signal?: AbortSignal): Promise<JobsPage> {
-  const res = await call<ApiPage<JobSummary> & { earlyAccess?: EarlyAccess }>('GET', '/v1/jobs', { query: query as Query, signal, guestOk: true })
+  const res = await call<ApiPage<JobSummary> & { earlyAccess?: EarlyAccess; profileMatches?: number; moreMatches?: boolean }>(
+    'GET', '/v1/jobs', { query: query as Query, signal, guestOk: true })
   const { data: items, nextCursor, earlyAccess } = res
-  if (!earlyAccess) return { items, nextCursor }
+  // Where a Free list's profile matches end and more are on Pro: before the first job past them.
+  const moreMatchesAt = res.moreMatches ? (items[res.profileMatches ?? 0]?.id ?? 'end') : undefined
+  if (!earlyAccess) return { items, nextCursor, moreMatchesAt }
   // Merge once per page so saves, dismissals and pagination preserve row order.
   const { previews, ...counts } = earlyAccess
   const rows: JobListItem[] = [...items]
   for (const preview of previews) rows.splice(preview.position, 0, preview)
-  return { items: rows, nextCursor, earlyAccess: counts }
+  return { items: rows, nextCursor, earlyAccess: counts, moreMatchesAt }
 }
 
 export const getJob = (id: string) => data<JobDetail>('GET', `/v1/jobs/${id}`, { guestOk: true })

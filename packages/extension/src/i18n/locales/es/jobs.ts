@@ -4,6 +4,8 @@ export const jobs: tLocale['jobs'] = {
   earlyAccess: 'Acceso anticipado',
   unlock: 'Desbloquear con Pro',
   earlyBody: (days: number) => `Estas ofertas están reservadas a miembros Pro durante los primeros ${days} días.`,
+  moreMatchesTitle: "Más empleos que encajan contigo",
+  moreMatchesBody: "Estas eran tus mejores coincidencias. Con Pro ves todos los empleos cercanos a tu perfil.",
   matchTitle: 'Empleos a la medida de tu perfil',
   matchHint: 'Sube tu CV y los empleos que encajan contigo aparecen primero.',
   earlyTitle: 'Ve los empleos nuevos primero',

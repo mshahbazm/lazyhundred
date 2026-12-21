@@ -10,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
@@ -36,18 +37,21 @@ func Index(r *web.Request) *web.Response {
 		for i := range items {
 			items[i] = WithoutPosting(items[i])
 		}
-		return api.JobPage(items, page.Next, nil, page.EarlyAccess)
+		return api.JobPage(items, page.Next, nil, false, page.EarlyAccess)
 	}
 	page, err := directory.List(r, reader, q)
 	if err != nil {
 		return web.Fail(err)
 	}
 	CountSearch(r, q, reader.Now)
+	if page.EarlyAccess != nil {
+		page.EarlyAccess.ProURL = config.From(r).App.URL + "/app/pro"
+	}
 	var matches *int
-	if agents.Is(r) && q.Sort == directory.ForYou {
+	if q.Sort == directory.ForYou {
 		matches = &page.ProfileMatches
 	}
-	return api.JobPage(page.Items, page.Next, matches, page.EarlyAccess)
+	return api.JobPage(page.Items, page.Next, matches, page.MoreMatches, page.EarlyAccess)
 }
 
 // CountSearch skips speculative loads on both the public board and the API.

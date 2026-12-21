@@ -82,14 +82,23 @@ export function JobFilters({ args }: { args: Partial<ListJobsQuery> }) {
   )
 }
 export function Jobs({ data }: { data: Results }) {
-  const { t } = useApp()
+  const { t, link } = useApp()
+  const pro = data.earlyAccess?.proUrl
   const rows = data.items.map((job, i) => <Card key={job.id} job={job} recommended={i < (data.profileMatches ?? 0)} />)
   for (const preview of [...(data.earlyAccess?.previews ?? [])].sort((a, b) => a.position - b.position)) {
     rows.splice(
       preview.position,
       0,
       <Listing key={'lock' + preview.position} employer={null}>
-        <span className="font-medium leading-snug">{preview.title || t.job}</span>
+        {/* A locked job is a real job with few details; it opens the Pro page, never a job page. */}
+        <button
+          type="button"
+          disabled={!pro}
+          onClick={() => pro && link(pro)}
+          className="text-left font-medium leading-snug outline-none after:absolute after:inset-0 after:content-[''] enabled:cursor-pointer focus-visible:underline"
+        >
+          {preview.title || t.job}
+        </button>
         <div className="mt-1 flex items-center gap-2 text-[13px] font-medium text-brand-strong">
           <span aria-hidden="true" className="h-2 w-14 rounded-sm bg-muted-foreground/40 blur-[3px]" />
           {t.locked} · Pro

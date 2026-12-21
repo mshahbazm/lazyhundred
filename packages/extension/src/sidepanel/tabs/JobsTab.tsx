@@ -11,7 +11,7 @@
 //
 // Screens (useStack): root (list) → job (one job) · search (change picks).
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Bookmark, LockKeyhole, Search, SlidersHorizontal } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { activeRole } from '../../lib/jobQuery'
@@ -306,15 +306,18 @@ function JobList({
                 {rows.length ? (
                   <div className="shrink-0 divide-y divide-line overflow-hidden rounded-card border border-line bg-bg">
                     {rows.map((job, index) => (
-                      <JobRow
-                        editItems={jobs.editItems}
-                        key={'id' in job ? job.id : 'locked-' + index}
-                        job={job}
-                        guest={guest}
-                        country={search?.country}
-                        onClick={'id' in job ? () => onOpen(job.id) : openPro}
-                      />
+                      <Fragment key={'id' in job ? job.id : 'locked-' + index}>
+                        {'id' in job && job.id === jobs.feed?.moreMatchesAt && <MoreMatches />}
+                        <JobRow
+                          editItems={jobs.editItems}
+                          job={job}
+                          guest={guest}
+                          country={search?.country}
+                          onClick={'id' in job ? () => onOpen(job.id) : openPro}
+                        />
+                      </Fragment>
                     ))}
+                    {jobs.feed.moreMatchesAt === 'end' && <MoreMatches />}
                   </div>
                 ) : (
                   <p className="m-0 text-[13px] leading-relaxed text-muted">{t.empty}</p>
@@ -344,6 +347,18 @@ function JobList({
         />
       )}
     </>
+  )
+}
+
+/** Where a Free list's profile matches end while more close ones are on Pro. */
+function MoreMatches() {
+  const t = useContent('jobs')
+  return (
+    <div className="flex flex-col items-start gap-2 bg-accent-soft p-3">
+      <p className="m-0 text-[14px] leading-snug font-semibold">{t.moreMatchesTitle}</p>
+      <p className="m-0 text-[13px] leading-snug text-muted">{t.moreMatchesBody}</p>
+      <Button size="sm" onClick={openPro}>{t.unlock}</Button>
+    </div>
   )
 }
 
