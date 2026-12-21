@@ -135,6 +135,10 @@ export type ListJobsQuery = JobFilters & {
   sort: JobSort
   /** For forYou, when the person's profile doesn't say where they live: the country to take them to be in (the app's guess from their time zone). The profile's country wins. */
   homeCountry?: string
+  /** For forYou: the order of the profile matches that lead the list. fit (the default) is best fit first; newest is the same matches newest first. */
+  matchOrder?: 'fit' | 'newest'
+  /** For forYou: true ends the list after the profile matches (none of the other jobs follow). Without matches (no profile yet) the list is as usual. */
+  matchesOnly?: boolean
   /** nextCursor from the previous page. */
   cursor?: string
   /** 1 to 100; defaults to 25. */

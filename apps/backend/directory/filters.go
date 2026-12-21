@@ -90,6 +90,12 @@ type Query struct {
 	Sort Sort
 	// HomeCountry stands in for forYou when the profile names no country.
 	HomeCountry string
+	// NewestMatches orders forYou's profile matches newest first instead of
+	// best fit first ("matchOrder=newest"); they still come before the rest.
+	NewestMatches bool
+	// MatchesOnly ends forYou's list after its profile matches
+	// ("matchesOnly=true"): a job that isn't one isn't shown.
+	MatchesOnly bool
 	Cursor      string
 	Limit       int
 }
@@ -139,6 +145,15 @@ func ParseQuery(values url.Values) (Query, error) {
 		p.fail("sort", "relevance needs search words (q)")
 	}
 	q.HomeCountry = p.code("homeCountry", 2, strings.ToUpper)
+	if order, ok := p.one("matchOrder"); ok {
+		if order != "newest" && order != "fit" {
+			p.fail("matchOrder", "Use newest or fit")
+		}
+		q.NewestMatches = order == "newest"
+	}
+	if only := p.boolean("matchesOnly"); only != nil {
+		q.MatchesOnly = *only
+	}
 	if cursor, ok := p.one("cursor"); ok {
 		if len(cursor) > 1024 {
 			p.fail("cursor", "Invalid cursor")

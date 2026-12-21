@@ -459,7 +459,9 @@ func addressQuery(in url.Values, home string) directory.Query {
 	// Two choices in the address: "sort=newest" (else the best match for search words, when
 	// there are any) and "forMe=off" (else the person's own matches come first). Together:
 	// words with newest and "for me" on is newest with matches first; words with the best
-	// match ranks by the words alone.
+	// match ranks by the words alone. "For me" shows only the person's matches (every
+	// job while there is no ranking, e.g. no profile yet): newest first, or best fit
+	// first with "sort=best" and no words.
 	sort := "newest"
 	forMe := in.Get("forMe") != "off"
 	switch {
@@ -469,8 +471,16 @@ func addressQuery(in url.Values, home string) directory.Query {
 		sort = "forYou"
 	}
 	out.Set("sort", sort)
-	if sort == "forYou" && home != "" {
-		out.Set("homeCountry", home)
+	if sort == "forYou" {
+		order := "newest"
+		if in.Get("sort") == "best" && out.Get("q") == "" {
+			order = "fit"
+		}
+		out.Set("matchOrder", order)
+		out.Set("matchesOnly", "true")
+		if home != "" {
+			out.Set("homeCountry", home)
+		}
 	}
 
 	// Drop what doesn't read, a field at a time.

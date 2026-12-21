@@ -158,6 +158,12 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	if len(ranked) == 0 && q.Cursor == "" {
 		return savedOrder(ctx, r, q, base, parts)
 	}
+	if q.NewestMatches && len(ranked) > 0 {
+		// The same matches, by date. Paging counts positions in this order.
+		if ranked, err = newestFirst(ctx, ranked); err != nil {
+			return Page[Summary]{}, err
+		}
+	}
 	q.Cursor = strings.TrimPrefix(q.Cursor, matchPrefix)
 	var head []Summary
 	if !forYouCursor.MatchString(q.Cursor) {
@@ -191,6 +197,9 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 		}
 		q.Cursor = ""
 	}
+	if q.MatchesOnly {
+		return Page[Summary]{Items: head, ProfileMatches: len(head)}, nil
+	}
 	// Fill the remainder and keep excluding the promoted IDs on every
 	// subsequent page, even when a job in the prefix has been dismissed.
 	base = append(base, cond("j.id <> all(?::uuid[])", pg.UUIDs(ranked)))
@@ -205,6 +214,14 @@ func listForYou(ctx context.Context, r Reader, q Query, base []clause) (Page[Sum
 	tail.ProfileMatches = len(head)
 	tail.Items = append(head, tail.Items...)
 	return tail, nil
+}
+
+// newestFirst is the jobs ids names, newest first, by the date the list shows.
+func newestFirst(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	return limited(ctx, func(ctx context.Context) ([]uuid.UUID, error) {
+		return db.Select[uuid.UUID](ctx, "select j.id from app.jobs j where j.id = any(?::uuid[]) order by "+
+			mainT.postedAt()+" desc, j.id desc", pg.UUIDs(ids))
+	})
 }
 
 func savedOrder(ctx context.Context, r Reader, q Query, base, parts []clause) (Page[Summary], error) {

@@ -275,7 +275,7 @@ export default function JobsPage({
               />
             </div>
             <div className="hidden h-8 w-px bg-input lg:block" />
-            <SortSelect sort={search.sort} words={!!search.q} set={set} inBar />
+            <SortSelect search={search} set={set} inBar />
             <Button
               type="submit"
               form="job-search"
@@ -353,7 +353,7 @@ export default function JobsPage({
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="space-y-3 pb-1">
-              <SortSelect sort={search.sort} words={!!search.q} set={set} />
+              <SortSelect search={search} set={set} />
               <ForMeToggle search={search} set={set} />
             </div>
             <FilterPanel search={search} set={set} homeCountry={homeCountry} />
@@ -395,28 +395,22 @@ function ForMeToggle({ search, set }: { search: JobsSearch; set: SetSearch }) {
   )
 }
 
-/** The order: the best match for the search words, or newest first. Best match needs words. */
-function SortSelect({
-  sort,
-  words,
-  set,
-  inBar,
-}: {
-  sort: JobsSearch['sort']
-  words: boolean
-  set: SetSearch
-  inBar?: boolean
-}) {
+/** The order: newest first, or the best match: for the search words, else (with "for me" on) for the person.
+ * Without words, newest is the default and best match needs "for me". */
+function SortSelect({ search, set, inBar }: { search: JobsSearch; set: SetSearch; inBar?: boolean }) {
   const t = useT().jobs
+  const words = !!search.q
+  const forMe = search.forMe !== 'off'
   const items = [
     { value: 'relevance', label: t.sorts.relevance },
     { value: 'newest', label: t.sorts.newest },
   ]
+  const best = words ? search.sort !== 'newest' : forMe && search.sort === 'best'
   return (
     <Select
       items={items}
-      value={words && sort !== 'newest' ? 'relevance' : 'newest'}
-      onValueChange={(v) => set({ sort: v === 'newest' ? 'newest' : undefined })}
+      value={best ? 'relevance' : 'newest'}
+      onValueChange={(v) => set({ sort: v === 'newest' ? 'newest' : words ? undefined : 'best' })}
     >
       <SelectTrigger
         aria-label={t.sortLabel}
@@ -433,7 +427,7 @@ function SortSelect({
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={!inBar} className="min-w-44">
         {items.map((item) => (
-          <SelectItem key={item.value} value={item.value} disabled={item.value === 'relevance' && !words}>
+          <SelectItem key={item.value} value={item.value} disabled={item.value === 'relevance' && !words && !forMe}>
             {item.label}
           </SelectItem>
         ))}
