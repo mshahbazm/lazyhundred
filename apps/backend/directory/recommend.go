@@ -25,8 +25,12 @@ import (
 // The prefix is the jobs close to the profile, not a fixed number: those no
 // farther than matchGap (cosine distance) from the closest one, at most
 // relevantMax. A plan may show fewer (plans.Limits.ProfileMatches).
+// matchGap was set from match:eval on a real profile (2026-12-21, a software
+// and AI engineer): the nearest job 0.056, the 50th 0.090 (still close: AI and
+// platform engineering), the 100th 0.107 (customer engineering), the 250th
+// 0.126 (customer success). 0.05 keeps about the first 100 there.
 const (
-	matchGap    = 0.10
+	matchGap    = 0.05
 	exactPool   = 5000
 	matchPrefix = "m."
 )
