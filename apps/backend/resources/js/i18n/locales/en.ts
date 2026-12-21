@@ -986,7 +986,8 @@ export const en = {
     designChanged: 'Design changed.',
     editContents: 'Edit',
     editUpload: 'Edit in a design',
-    editUploadHint: 'We rebuild it in one of our designs from what we read, so you can change any line. Your file stays as it is.',
+    editUploadHint: 'Your CV goes into the template you pick. Then you can change any line.',
+    pickTemplate: 'Pick a template',
     contentsSaved: 'CV updated.',
   },
   answers: {

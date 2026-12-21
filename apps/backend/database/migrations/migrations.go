@@ -65,4 +65,6 @@ var All = []db.Migration{
 	{Name: "2026_12_15_230000_add_resumes_added", Run: addResumesAdded},
 	{Name: "2026_12_15_231500_create_billing_accounts", Run: createBillingAccounts},
 	{Name: "2026_12_16_170000_create_search_terms_table", Run: createSearchTermsTable},
+	// A CV built from an uploaded one points back to it (resumes.BuildMaster).
+	{Name: "2026_12_21_120000_add_resumes_rebuilt_from", Run: addResumesRebuiltFrom},
 }

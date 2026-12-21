@@ -1016,7 +1016,8 @@ export const pl: Messages = {
     designChanged: 'Wygląd zmieniony.',
     editContents: 'Edytuj',
     editUpload: 'Edytuj w szablonie',
-    editUploadHint: 'Odtworzymy je w jednym z naszych szablonów na podstawie tego, co odczytaliśmy, żebyś mógł zmienić każdy wiersz. Twój plik zostaje bez zmian.',
+    editUploadHint: 'Twoje CV trafi do wybranego szablonu. Potem możesz zmienić każdy wiersz.',
+    pickTemplate: 'Wybierz szablon',
     contentsSaved: 'CV zaktualizowane.',
   },
   answers: {

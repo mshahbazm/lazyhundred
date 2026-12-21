@@ -40,9 +40,9 @@ export async function drawCv(id: string, change: { content?: CvContent; template
   return drawn
 }
 
-/** A CV of the whole saved profile in one design: made by the API, drawn here. */
-export async function buildMaster(templateId: string, label: string): Promise<ResumeVariant> {
-  const made = await account.takeResume(await api.buildMasterResume({ templateId, label }))
+/** A CV of the whole saved profile in one design: made by the API, drawn here. `from`: the upload it rebuilds. */
+export async function buildMaster(templateId: string, label: string, from?: string): Promise<ResumeVariant> {
+  const made = await account.takeResume(await api.buildMasterResume({ templateId, label, fromResumeId: from }))
   return drawCv(made.id)
 }
 

@@ -74,9 +74,11 @@ type Resume struct {
 	HasFile    bool       `json:"hasFile"`
 	JobID      *uuid.UUID `json:"jobId"`
 	TemplateID *string    `json:"templateId"`
-	Tags       []string   `json:"tags"`
-	IsDefault  bool       `json:"isDefault"`
-	Status     *string    `json:"status"`
+	// RebuiltFrom is the uploaded CV this one was built from, to edit it in a design.
+	RebuiltFrom *uuid.UUID `json:"rebuiltFrom"`
+	Tags        []string   `json:"tags"`
+	IsDefault   bool       `json:"isDefault"`
+	Status      *string    `json:"status"`
 	// Added is what reading the CV put into the profile (Added), once read; AddedSeen is whether the person has looked.
 	Added     any       `json:"added"`
 	AddedSeen bool      `json:"addedSeen"`
@@ -112,7 +114,7 @@ func summary(r models.Resume) Resume {
 	return Resume{
 		Added: added, AddedSeen: r.AddedSeen,
 		ID: r.ID, Label: r.Label, Source: r.Source, FileName: r.FileName, SizeBytes: r.SizeBytes,
-		HasFile: r.FileKey != nil, JobID: r.JobID, TemplateID: r.TemplateID, Tags: tags,
+		HasFile: r.FileKey != nil, JobID: r.JobID, TemplateID: r.TemplateID, RebuiltFrom: r.RebuiltFrom, Tags: tags,
 		IsDefault: r.IsDefault, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
@@ -126,7 +128,7 @@ func detail(r models.Resume) Detail {
 }
 
 // summaryColumns are every column but the text bodies, for lists.
-const summaryColumns = `id, user_id, label, source, file_key, file_name, size_bytes, job_id, template_id, tags,
+const summaryColumns = `id, user_id, label, source, file_key, file_name, size_bytes, job_id, template_id, rebuilt_from, tags,
 	is_default, status, added, added_seen, created_at, updated_at`
 
 // List is the person's CVs, the default first, then newest. A person has a

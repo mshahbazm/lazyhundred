@@ -1017,7 +1017,8 @@ export const fr: Messages = {
     designChanged: 'Design changé.',
     editContents: 'Modifier',
     editUpload: 'Modifier dans un modèle',
-    editUploadHint: 'Nous le refaisons dans un de nos modèles à partir de ce que nous avons lu, pour que vous puissiez changer chaque ligne. Votre fichier reste tel quel.',
+    editUploadHint: 'Votre CV est placé dans le modèle choisi. Vous pourrez ensuite modifier chaque ligne.',
+    pickTemplate: 'Choisissez un modèle',
     contentsSaved: 'CV mis à jour.',
   },
   answers: {

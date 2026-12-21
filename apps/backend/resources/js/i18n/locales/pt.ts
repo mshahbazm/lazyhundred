@@ -1011,7 +1011,8 @@ export const pt: Messages = {
     designChanged: 'Design alterado.',
     editContents: 'Editar',
     editUpload: 'Editar num design',
-    editUploadHint: 'Refazemo-lo num dos nossos designs com o que lemos, para poderes mudar qualquer linha. O teu ficheiro fica como está.',
+    editUploadHint: 'O teu CV vai para o modelo que escolheres. Depois podes mudar qualquer linha.',
+    pickTemplate: 'Escolhe um modelo',
     contentsSaved: 'CV atualizado.',
   },
   answers: {

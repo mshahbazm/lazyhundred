@@ -1013,7 +1013,8 @@ export const de: Messages = {
     designChanged: 'Design geändert.',
     editContents: 'Bearbeiten',
     editUpload: 'In einem Design bearbeiten',
-    editUploadHint: 'Wir bauen ihn aus dem Gelesenen in einem unserer Designs neu auf, damit du jede Zeile ändern kannst. Deine Datei bleibt, wie sie ist.',
+    editUploadHint: 'Dein Lebenslauf kommt in die Vorlage, die du wählst. Danach kannst du jede Zeile ändern.',
+    pickTemplate: 'Vorlage wählen',
     contentsSaved: 'Lebenslauf aktualisiert.',
   },
   answers: {

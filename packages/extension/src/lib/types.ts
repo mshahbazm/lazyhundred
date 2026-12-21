@@ -73,6 +73,8 @@ export interface ResumeVariant {
   createdAt: number
   source: 'uploaded' | 'generated'
   templateId?: string // design template the PDF is drawn with (generated only; @lazyhundred/cv)
+  /** The uploaded CV this one was built from: editing that upload opens this CV. */
+  rebuiltFrom?: string
   /** The PDF bytes; '' while a generated CV has none yet (our backend wrote
    *  it, for the person or their AI app): lib/account/cvs draws it first. */
   dataBase64: string

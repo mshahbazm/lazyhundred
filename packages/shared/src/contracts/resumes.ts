@@ -35,6 +35,8 @@ export type Resume = {
   hasFile: boolean
   jobId: string | null
   templateId: string | null
+  /** The uploaded CV this one was built from ("Edit in a design"): editing that upload opens this CV. */
+  rebuiltFrom: string | null
   tags: string[]
   isDefault: boolean
   status: ResumeStatus | null
@@ -59,7 +61,8 @@ export type ResumeDetail = Resume & {
 export type CvContent = TailoredResume & { gaps?: string[] }
 
 /** POST /v1/resumes/master: the whole saved profile as a new CV, without a file yet. */
-export type BuildMasterInput = { templateId: string; label: string }
+/** `fromResumeId`: the uploaded CV it rebuilds in this template, linked by `rebuiltFrom`. */
+export type BuildMasterInput = { templateId: string; label: string; fromResumeId?: string }
 
 /**
  * POST /v1/resumes/tailored: a CV for one job, written by our AI (202, status

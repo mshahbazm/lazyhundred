@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/ai"
+	"app/api"
 	"app/models"
 	"app/profile"
 )
@@ -64,26 +65,38 @@ func savedProfile(ctx context.Context, userID uuid.UUID) (ai.Profile, error) {
 
 // BuildMaster stores a new CV with the saved profile's master content in the
 // given template, without a file yet (the client draws and uploads it).
-func BuildMaster(ctx context.Context, userID uuid.UUID, templateID, label string) (Detail, error) {
+// from, when set, is the person's uploaded CV it rebuilds ("Edit in a
+// design"); NOT_FOUND if they have no such upload.
+func BuildMaster(ctx context.Context, userID uuid.UUID, templateID, label string, from *uuid.UUID) (Detail, error) {
+	if from != nil {
+		upload, err := find(ctx, userID, *from, false)
+		if err != nil {
+			return Detail{}, err
+		}
+		if upload.Source != "uploaded" {
+			return Detail{}, api.Fail(api.NotFound, "No such CV")
+		}
+	}
 	p, err := savedProfile(ctx, userID)
 	if err != nil {
 		return Detail{}, err
 	}
 	return insertGenerated(ctx, generated{
 		UserID: userID, Label: label, TemplateID: templateID, Content: ptr(MasterContent(p)),
-		Tags: nonBlankTags("master", p.Headline),
+		Tags: nonBlankTags("master", p.Headline), RebuiltFrom: from,
 	})
 }
 
 // generated is a generated CV's row before it has a file.
 type generated struct {
-	UserID     uuid.UUID
-	Label      string
-	TemplateID string
-	Content    *Content
-	JobID      *uuid.UUID
-	Tags       []string
-	Status     *string
+	UserID      uuid.UUID
+	Label       string
+	TemplateID  string
+	Content     *Content
+	JobID       *uuid.UUID
+	Tags        []string
+	Status      *string
+	RebuiltFrom *uuid.UUID
 }
 
 // insertGenerated adds the row, without a file and so not the default: its
@@ -101,10 +114,10 @@ func insertGenerated(ctx context.Context, g generated) (Detail, error) {
 		g.Tags = []string{}
 	}
 	rows, err := db.Select[models.Resume](ctx, `
-		insert into app.resumes (user_id, label, source, content, job_id, template_id, tags, status)
-		values (?, ?, 'generated', ?::jsonb, ?, ?, ?, ?)
+		insert into app.resumes (user_id, label, source, content, job_id, template_id, tags, status, rebuilt_from)
+		values (?, ?, 'generated', ?::jsonb, ?, ?, ?, ?, ?)
 		returning *`,
-		g.UserID, g.Label, content, g.JobID, g.TemplateID, pgStrings(g.Tags), g.Status)
+		g.UserID, g.Label, content, g.JobID, g.TemplateID, pgStrings(g.Tags), g.Status, g.RebuiltFrom)
 	if err != nil {
 		return Detail{}, err
 	}

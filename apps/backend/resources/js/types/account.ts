@@ -39,6 +39,8 @@ export type Resume = {
   hasFile: boolean
   jobId: string | null
   templateId: string | null
+  /** The uploaded CV this one was built from: editing that upload opens this CV. */
+  rebuiltFrom: string | null
   tags: string[]
   isDefault: boolean
   status: ResumeStatus | null

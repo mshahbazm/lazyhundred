@@ -4,6 +4,8 @@
 package mastercvs
 
 import (
+	"uuid"
+
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -14,17 +16,29 @@ import (
 )
 
 // Build is the template and the CV's name (the client's words, e.g. the
-// template's name in the person's language).
+// template's name in the person's language), and optionally the uploaded CV
+// it rebuilds in that template.
 type Build struct {
-	TemplateID string `json:"templateId"`
-	Label      string `json:"label"`
+	TemplateID   string `json:"templateId"`
+	Label        string `json:"label"`
+	FromResumeID string `json:"fromResumeId"`
 }
 
 func (f *Build) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.TemplateID, rule.Required, rule.In(resumes.TemplateIDs...)),
 		rule.Field(&f.Label, rule.Required, rule.Max(120)),
+		rule.Field(&f.FromResumeID, rule.UUID),
 	)
+}
+
+// From is the uploaded CV being rebuilt, if any.
+func (f *Build) From() *uuid.UUID {
+	if f.FromResumeID == "" {
+		return nil
+	}
+	id := uuid.MustParse(f.FromResumeID)
+	return &id
 }
 
 // Store builds the master CV. NOT_FOUND before the profile's first save.
@@ -33,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	cv, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label)
+	cv, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label, form.From())
 	if err != nil {
 		return web.Fail(err)
 	}

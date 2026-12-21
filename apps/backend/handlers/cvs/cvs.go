@@ -144,7 +144,7 @@ func Build(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	made, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label)
+	made, err := resumes.BuildMaster(r, models.CurrentUser(r).ID, form.TemplateID, form.Label, form.From())
 	if err != nil {
 		return api.FormFailure(err, "templateId")
 	}

@@ -23,6 +23,7 @@ type Resume struct {
 	Content      *db.JSON[map[string]any] `json:"content" db:"content"`
 	JobID        *uuid.UUID               `json:"jobId" db:"job_id"`
 	TemplateID   *string                  `json:"templateId" db:"template_id"`
+	RebuiltFrom  *uuid.UUID               `json:"rebuiltFrom" db:"rebuilt_from"`
 	Tags         pg.Strings               `json:"tags" db:"tags,default"`
 	IsDefault    bool                     `json:"isDefault" db:"is_default,default"`
 	Status       *string                  `json:"status" db:"status"`

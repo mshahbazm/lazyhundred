@@ -68,6 +68,10 @@ export default function CvBuilder({
   const home = format === 'home'
   const meta = t.pages[format]
   const title = resume ? t.changeDesign : meta.title
+  // From an uploaded CV's "Edit in a design": only the choice of template is left to make.
+  const editing = !resume && ready && query.get('edit') === 'upload'
+  // The upload being rebuilt, kept through the template pages so the new CV links back to it.
+  const from = (!resume && query.get('from')) || undefined
   const reading = upload?.status === 'learning'
   const href = (filter: Format, id?: string) => {
     const params = new URLSearchParams()
@@ -77,6 +81,10 @@ export default function CvBuilder({
       params.set('format', filter)
     } else if (filter !== 'all' && filter !== 'home') base += '/' + filter
     if (job) params.set('tailor', job.id)
+    if (from) {
+      params.set('edit', 'upload')
+      params.set('from', from)
+    }
     if (id) params.set('template', id)
     return pageHref(base) + (params.size ? '?' + params : '')
   }
@@ -132,7 +140,7 @@ export default function CvBuilder({
               (resume && content ? (
                 <Redesign resume={resume} content={content} profile={profile} templateId={selected.id} />
               ) : (
-                <NewCv profile={profile} templateId={selected.id} job={job} />
+                <NewCv profile={profile} templateId={selected.id} job={job} from={from} />
               ))}
           </div>
           <div className="rounded-2xl bg-band p-4">
@@ -143,20 +151,19 @@ export default function CvBuilder({
         <>
           <PageHeader
             className="mb-5"
-            title={title}
+            title={editing ? t.pickTemplate : title}
             description={
-              resume
-                ? resume.label || t.untitled
-                : job
-                  ? t.forThisJob([job.title, job.company].filter(Boolean).join(' · '))
-                  : ready && format === 'all'
-                    ? t.designHint
-                    : meta.description
+              editing
+                ? t.editUploadHint
+                : resume
+                  ? resume.label || t.untitled
+                  : job
+                    ? t.forThisJob([job.title, job.company].filter(Boolean).join(' · '))
+                    : ready && format === 'all'
+                      ? t.designHint
+                      : meta.description
             }
           />
-          {query.get('edit') === 'upload' && ready && (
-            <p className="mb-5 max-w-prose rounded-lg bg-brand-wash px-4 py-3 text-sm">{t.editUploadHint}</p>
-          )}
           {!me && !file && (
             <section className="mb-7" aria-labelledby="cv-steps">
               <h2 id="cv-steps" className="mb-3 text-sm font-semibold text-muted-foreground">
@@ -174,7 +181,7 @@ export default function CvBuilder({
               </ol>
             </section>
           )}
-          <div className="mb-7">{start}</div>
+          {!editing && <div className="mb-7">{start}</div>}
           {warning && <p className="mb-4 rounded-lg bg-warning-soft p-3 text-sm text-warning">{t.formatWarn}</p>}
           {!file && home && <h2 className="mb-3 text-lg font-semibold">{t.designTitle}</h2>}
           {!file && <TemplatePicker format={format} current={current?.id} preview={preview} href={href} />}
@@ -188,7 +195,7 @@ export default function CvBuilder({
               ].map(([question, answer]) => (
                 <details className="py-4" key={question}>
                   <summary className="cursor-pointer font-medium">{question}</summary>
-                  <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{answer}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
                 </details>
               ))}
             </div>

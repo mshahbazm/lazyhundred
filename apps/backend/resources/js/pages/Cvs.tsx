@@ -163,6 +163,7 @@ export default function CvsPage({ resumes, contents, profile: saved }: Props) {
                 return next
               })
             }
+            rebuilt={resumes.find((x) => x.rebuiltFrom === r.id && x.status === null && !!contents[x.id])}
             {...{ profile, content: contents[r.id] }}
           />
         ))}
@@ -179,7 +180,15 @@ function CvRow({
   drawing,
   drawFailed,
   retry,
-}: { resume: Resume; drawing: boolean; drawFailed: boolean; retry: () => void } & Drawing) {
+  rebuilt,
+}: {
+  resume: Resume
+  drawing: boolean
+  drawFailed: boolean
+  retry: () => void
+  /** For an upload: the CV built from it in one of our designs, which its Edit opens. */
+  rebuilt?: Resume
+} & Drawing) {
   const t = useT()
   const { locale } = useLocale()
   const update = useUpdateResume()
@@ -267,15 +276,15 @@ function CvRow({
         r.source === 'uploaded' &&
         r.status === 'done' && (
           // What we read is in the profile: built again in one of our designs, every line can change.
+          // Once built, Edit opens that CV in the design it was given.
           <Button
             variant="outline"
             size="sm"
-            title={t.cvs.editUploadHint}
-            render={<Link href={pageHref('/cvs/new?edit=upload')} />}
+            render={<Link href={pageHref(rebuilt ? `/cvs/${rebuilt.id}/edit` : `/cvs/new?edit=upload&from=${r.id}`)} />}
             nativeButton={false}
           >
             <SquarePenIcon />
-            <span className="hidden sm:inline">{t.cvs.editUpload}</span>
+            <span className="hidden sm:inline">{rebuilt ? t.cvs.editContents : t.cvs.editUpload}</span>
           </Button>
         )
       )}

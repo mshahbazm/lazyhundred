@@ -70,6 +70,8 @@ export function ResumesTab({
   // Which generation is waiting on a template pick ('edit': an uploaded CV, built again to edit).
   const [picking, setPicking] = useState<'master' | 'edit' | 'tailor' | null>(null)
   const [editingCv, setEditingCv] = useState<string | null>(null)
+  /** The uploaded CV a template is being picked for. */
+  const [rebuilding, setRebuilding] = useState<string | null>(null)
 
   // Every mutation runs against the LIVE list via account.update — the list in
   // this closure may be stale (a reading that just finished, a second add in
@@ -107,11 +109,11 @@ export function ResumesTab({
   }
 
   // Our backend makes the CV (its content, from the saved profile); it is drawn here, then opened to edit.
-  const generateMaster = async (templateId: string) => {
+  const generateMaster = async (templateId: string, from?: string) => {
     setErr('')
     setBusyStep(t.working)
     try {
-      const made = await cvs.buildMaster(templateId, uniqueLabel(styleName(t, templateId), await account.get('resumes')))
+      const made = await cvs.buildMaster(templateId, uniqueLabel(styleName(t, templateId), await account.get('resumes')), from)
       showToast(t.cvReady)
       setEditingCv(made.id)
     } catch (e) {
@@ -147,7 +149,8 @@ export function ResumesTab({
   const onPickTemplate = (templateId: string) => {
     const action = picking
     setPicking(null)
-    if (action === 'master' || action === 'edit') void generateMaster(templateId)
+    if (action === 'master') void generateMaster(templateId)
+    if (action === 'edit') void generateMaster(templateId, rebuilding ?? undefined)
     if (action === 'tailor') void runTailor(templateId)
   }
 
@@ -303,10 +306,16 @@ export function ResumesTab({
                 ) : null}
                 <div className="flex flex-wrap gap-[13px] pt-0.5">
                   {r.content && !r.status && <Button variant="link" onClick={() => setEditingCv(r.id)}>{t.editLabel}</Button>}
-                  {/* What we read is in the profile: built again in one of our designs, every line can change. */}
-                  {r.source === 'uploaded' && r.status === 'done' && hasName && (
-                    <Button variant="link" onClick={() => setPicking('edit')}>{t.editUpload}</Button>
-                  )}
+                  {/* What we read is in the profile: built again in one of our designs, every line can change.
+                      Once built, the upload's Edit opens that CV in the design it was given. */}
+                  {r.source === 'uploaded' && r.status === 'done' && hasName && (() => {
+                    const rebuilt = resumes.find((x) => x.rebuiltFrom === r.id && x.content && !x.status)
+                    return rebuilt ? (
+                      <Button variant="link" onClick={() => setEditingCv(rebuilt.id)}>{t.editLabel}</Button>
+                    ) : (
+                      <Button variant="link" onClick={() => { setRebuilding(r.id); setPicking('edit') }}>{t.editUpload}</Button>
+                    )
+                  })()}
                   {r.dataBase64 && <Button variant="link" onClick={() => void openPreview(r)}>{t.previewLabel}</Button>}
                   {r.dataBase64 && <Button variant="link" onClick={() => download(r)}>{t.pdf}</Button>}
                   <Button variant="link" onClick={() => setEditingTags(r.id)}>{t.editTags}</Button>

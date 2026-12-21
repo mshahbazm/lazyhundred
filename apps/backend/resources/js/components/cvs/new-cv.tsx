@@ -16,7 +16,18 @@ import { templateName } from './template-picker'
 
 export type TailorJob = { id: string; title: string; company: string }
 
-export function NewCv({ profile, templateId, job }: { profile: Profile; templateId: string; job: TailorJob | null }) {
+export function NewCv({
+  profile,
+  templateId,
+  job,
+  from,
+}: {
+  profile: Profile
+  templateId: string
+  job: TailorJob | null
+  /** The uploaded CV this rebuilds ("Edit in a design"). */
+  from?: string
+}) {
   const t = useT()
   const pro = hasProAccess(useMe())
   const ready = cvReady(profile)
@@ -26,7 +37,7 @@ export function NewCv({ profile, templateId, job }: { profile: Profile; template
   const build = useAction<void>(() => ({
     method: 'post',
     url: '/cvs/master',
-    data: { templateId, label: templateName(t.cvs, templateId) },
+    data: { templateId, label: templateName(t.cvs, templateId), ...(from ? { fromResumeId: from } : {}) },
   }))
   const tailor = useAction<void>(() => ({
     method: 'post',

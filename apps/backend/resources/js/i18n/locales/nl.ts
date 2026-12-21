@@ -1013,7 +1013,8 @@ export const nl: Messages = {
     designChanged: 'Ontwerp gewijzigd.',
     editContents: 'Bewerken',
     editUpload: 'Bewerken in een ontwerp',
-    editUploadHint: 'We bouwen het opnieuw op in een van onze ontwerpen met wat we lazen, zodat je elke regel kunt aanpassen. Je bestand blijft zoals het is.',
+    editUploadHint: 'Je cv komt in het sjabloon dat je kiest. Daarna kun je elke regel aanpassen.',
+    pickTemplate: 'Kies een sjabloon',
     contentsSaved: 'Cv bijgewerkt.',
   },
   answers: {

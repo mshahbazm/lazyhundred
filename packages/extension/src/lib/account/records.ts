@@ -175,6 +175,7 @@ function toVariant(r: Resume, dataBase64: string, content: CvContent | undefined
     createdAt: ms(r.createdAt),
     source: r.source,
     templateId: r.templateId ?? undefined,
+    rebuiltFrom: r.rebuiltFrom ?? undefined,
     dataBase64,
     content,
   }
