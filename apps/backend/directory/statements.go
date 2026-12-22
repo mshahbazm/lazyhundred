@@ -56,9 +56,9 @@ func limited[T any](ctx context.Context, fn func(context.Context) (T, error)) (T
 // line, so checking the words on the job itself reads several pages from disk,
 // which Postgres's own estimate leaves out: for a word many jobs hold
 // ("support" is in half of them) it skipped the word index and opened every
-// job of the day (over 15 s cold on the main server, 1.2 s with this,
-// 2026-12-22). Below 5 the most common words still skip the index.
-const jobVisitCost = "5"
+// job of the day (over 15 s cold on the main server). Measured there
+// (2026-12-22): about 1.4 ms a job, some 25 units; reads take 0.5 to 1.2 s.
+const jobVisitCost = "25"
 
 // limitedWords is limited for a statement that filters jobs by their words:
 // it makes Postgres use the word index (jobVisitCost).

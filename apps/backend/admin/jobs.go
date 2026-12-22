@@ -96,7 +96,7 @@ const wordsProbe = 2000
 // Jobs is a page of every job we hold, open or closed, with no plan delay,
 // through the job directory's own filters (directory.Conditions). Open jobs newest first (jobs_newest_idx), closed ones by when they closed
 // (jobs_closed_idx). Filters are checked along that order, except a company's
-// jobs (jobs_employer_idx) and a country among open jobs (jobs_countries_idx).
+// jobs (jobs_employer_idx) and a country among open jobs (jobs_country_codes_idx).
 // With search words, the matching ids are fetched first (probeIDs) and
 // sorted, unless there are many, when the order finds a page soon.
 func Jobs(ctx context.Context, f JobFilters) (Page[JobRow], error) {

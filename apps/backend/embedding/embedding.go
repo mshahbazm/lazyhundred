@@ -32,6 +32,12 @@ const Dimensions = 384
 // request are refused, so a longer list goes in several.
 const maxInputs = 32
 
+// bulkInputs is how many texts the embedder sends in one request. The server
+// answers in turn, so a search's words wait behind every text sent before
+// them: two workers with 32 texts each held a search about 6 s (2026-12-22),
+// far past its limit. The server computes some 8 long texts at a time anyway.
+const bulkInputs = 4
+
 // Config is the embedding settings, from the environment (restart to change).
 type Config struct {
 	// URL is the embedding server (EMBED_URL, e.g. http://10.0.0.5:8080).
@@ -100,6 +106,16 @@ type embedRequest struct {
 // Embed is one vector per text, in the texts' order. Texts are sent shortest
 // first, at most maxInputs a request, so each request pads its texts little.
 func (c *Client) Embed(ctx context.Context, texts []string) ([]db.Vector, error) {
+	return c.embed(ctx, texts, maxInputs)
+}
+
+// EmbedBulk is Embed for the queue's jobs, which nobody is waiting for: few
+// texts a request, so searches get their turn in between.
+func (c *Client) EmbedBulk(ctx context.Context, texts []string) ([]db.Vector, error) {
+	return c.embed(ctx, texts, bulkInputs)
+}
+
+func (c *Client) embed(ctx context.Context, texts []string, perRequest int) ([]db.Vector, error) {
 	order := make([]int, len(texts))
 	for i := range order {
 		order[i] = i
@@ -107,7 +123,7 @@ func (c *Client) Embed(ctx context.Context, texts []string) ([]db.Vector, error)
 	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(len(texts[a]), len(texts[b])) })
 
 	out := make([]db.Vector, len(texts))
-	for chunk := range slices.Chunk(order, maxInputs) {
+	for chunk := range slices.Chunk(order, perRequest) {
 		inputs := make([]string, len(chunk))
 		for i, at := range chunk {
 			inputs[i] = texts[at]

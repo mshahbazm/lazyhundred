@@ -444,7 +444,7 @@ func sortedIDs(ids []uuid.UUID) []uuid.UUID {
 }
 
 // textArray binds a list as one text[] parameter, so an index on an array
-// column (applicant_locations' GIN, jobs_countries_idx) can serve `&&`.
+// column (applicant_locations' GIN, jobs_country_codes_idx) can serve `&&`.
 func textArray[T ~string](values []T) pg.Strings {
 	out := make(pg.Strings, len(values))
 	for i, v := range values {

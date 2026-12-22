@@ -67,4 +67,6 @@ var All = []db.Migration{
 	{Name: "2026_12_16_170000_create_search_terms_table", Run: createSearchTermsTable},
 	// A CV built from an uploaded one points back to it (resumes.BuildMaster).
 	{Name: "2026_12_21_120000_add_resumes_rebuilt_from", Run: addResumesRebuiltFrom},
+	// The country index covers every job, so it combines with the others.
+	{Name: "2026_12_22_090000_widen_jobs_country_index", Run: widenJobsCountryIndex},
 }

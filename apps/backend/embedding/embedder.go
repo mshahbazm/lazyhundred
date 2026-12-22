@@ -150,7 +150,7 @@ func (e *Embedder) batch(ctx context.Context) (int, error) {
 			texts = append(texts, TitleCard(r.Title, r.Department), Core(r.Title, r.Description, employer))
 		}
 		if len(ids) > 0 {
-			vectors, err := e.client.Embed(ctx, texts)
+			vectors, err := e.client.EmbedBulk(ctx, texts)
 			if err != nil {
 				return 0, err
 			}
