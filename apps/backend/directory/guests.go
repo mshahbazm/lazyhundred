@@ -3,6 +3,7 @@ package directory
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strconv"
 	"time"
@@ -39,7 +40,10 @@ func BoardList(ctx context.Context, r Reader, q Query) (BoardPage, error) {
 	// Cold reads can exhaust the first statement budget. Allow one more
 	// bounded attempt on the same page, shared with any concurrent readers.
 	if errors.Is(err, ErrTooSlow) && ctx.Err() == nil {
-		result, err = guestPage(ctx, r, q, page)
+		logTooSlow(ctx, q, page, 1)
+		if result, err = guestPage(ctx, r, q, page); errors.Is(err, ErrTooSlow) {
+			logTooSlow(ctx, q, page, 2)
+		}
 	}
 	if err != nil {
 		return BoardPage{}, err
@@ -54,6 +58,13 @@ func BoardList(ctx context.Context, r Reader, q Query) (BoardPage, error) {
 		}
 	}
 	return out, nil
+}
+
+// logTooSlow records a guest's list that ran out of time: after attempt 2 they
+// see "took too long". Never the words themselves, only how many.
+func logTooSlow(ctx context.Context, q Query, page, attempt int) {
+	slog.WarnContext(ctx, "board_too_slow", "attempt", attempt, "sort", q.Sort, "page", page,
+		"words", len(tokens(q.Q)), "from", q.From, "location", q.Location, "posted_days", q.PostedDays)
 }
 
 func guestPage(ctx context.Context, r Reader, q Query, page int) (_ SearchPage, err error) {

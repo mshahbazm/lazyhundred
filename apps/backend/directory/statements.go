@@ -51,6 +51,30 @@ func limited[T any](ctx context.Context, fn func(context.Context) (T, error)) (T
 	})
 }
 
+// jobVisitCost is what a text search is told each job it opens costs, in
+// Postgres's units (a page read is 1). A job's search vector is stored out of
+// line, so checking the words on the job itself reads several pages from disk,
+// which Postgres's own estimate leaves out: for a word many jobs hold
+// ("support" is in half of them) it skipped the word index and opened every
+// job of the day (over 15 s cold on the main server, 1.2 s with this,
+// 2026-12-22). Below 5 the most common words still skip the index.
+const jobVisitCost = "5"
+
+// limitedWords is limited for a statement that filters jobs by their words:
+// it makes Postgres use the word index (jobVisitCost).
+func limitedWords[T any](ctx context.Context, fn func(context.Context) (T, error)) (T, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (T, error) {
+		var zero T
+		if err := limitStatements(ctx); err != nil {
+			return zero, err
+		}
+		if _, err := db.Exec(ctx, "set local cpu_tuple_cost = "+jobVisitCost); err != nil {
+			return zero, err
+		}
+		return fn(ctx)
+	})
+}
+
 // queryCanceled is Postgres's code for a statement stopped by
 // statement_timeout (or a cancel request).
 const queryCanceled = "57014"

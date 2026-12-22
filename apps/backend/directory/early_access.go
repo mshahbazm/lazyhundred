@@ -2,14 +2,18 @@ package directory
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"uuid"
 
 	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/task"
 
 	"app/pg"
 	"app/posting"
@@ -142,42 +146,63 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 			}
 		}
 	}
-	var rows []previewRow
-	if !state.LockedDone && (only == nil || len(only) > 0) {
-		read := q.Limit + 1
-		if q.Cursor == "" {
-			read = max(read, countLimit+1)
-		}
-		var err error
-		rows, err = readLocked(ctx, r, q.Filters, state, read, only)
-		if err != nil {
-			if ctx.Err() != nil || state.OpenDone || (q.PostedDays > 0 && time.Duration(q.PostedDays)*day <= r.Delay()) {
-				if tookTooLong(err) {
-					return SearchPage{}, ErrTooSlow
-				}
-				return SearchPage{}, err
-			}
-			// A slow preview query must not make open listings unavailable.
-			slog.WarnContext(ctx, "early access unavailable", "error", err)
-			q.Cursor = state.Open
-			page, err := listOpen(ctx, r, q)
-			return SearchPage{Page: page}, err
-		}
-		if q.Cursor == "" {
-			state.EarlyCount = EarlyCount{Count: min(len(rows), countLimit), More: len(rows) > countLimit, Days: int(r.Delay() / day)}
-		}
-	}
-
 	// Reserve one slot after every three open jobs, carrying partial groups
 	// across pages. If either side runs out, the other fills the page.
-	slots := min(len(rows), (q.Limit+state.SincePreview)/(openPerPreview+1))
-	page := SearchPage{Page: Page[Summary]{Items: []Summary{}}}
+	readsLocked := !state.LockedDone && (only == nil || len(only) > 0)
+	reserved := 0
+	if readsLocked {
+		reserved = min(q.Limit, (q.Limit+state.SincePreview)/(openPerPreview+1))
+	}
+	// The two reads run side by side, so the previews take none of the time
+	// the open jobs have.
+	open := q
+	open.Cursor = state.Open
+	var (
+		page      SearchPage
+		rows      []previewRow
+		cut       bool
+		lockedErr error
+	)
+	page.Items = []Summary{}
+	err := task.Run(ctx,
+		func(ctx context.Context) (err error) {
+			if !state.OpenDone {
+				page.Page, err = openPart(ctx, r, open, q.Limit-reserved)
+			}
+			return err
+		},
+		func(ctx context.Context) error {
+			if readsLocked {
+				read := q.Limit + 1
+				if q.Cursor == "" {
+					read = max(read, countLimit+1)
+				}
+				rows, cut, lockedErr = readLocked(ctx, r, q.Filters, state, read, only)
+			}
+			return nil
+		},
+	)
+	if err != nil {
+		return SearchPage{}, err
+	}
+	if lockedErr != nil {
+		if ctx.Err() != nil || state.OpenDone || (q.PostedDays > 0 && time.Duration(q.PostedDays)*day <= r.Delay()) {
+			if tookTooLong(lockedErr) {
+				return SearchPage{}, ErrTooSlow
+			}
+			return SearchPage{}, lockedErr
+		}
+		// A slow preview query must not make open listings unavailable.
+		slog.WarnContext(ctx, "early access unavailable", "error", lockedErr)
+		page.Page, err = resize(ctx, r, open, page.Page, q.Limit-reserved, q.Limit)
+		return page, err
+	}
+	if readsLocked && q.Cursor == "" {
+		state.EarlyCount = EarlyCount{Count: min(len(rows), countLimit), More: cut || len(rows) > countLimit, Days: int(r.Delay() / day)}
+	}
+	slots := min(len(rows), reserved)
 	if !state.OpenDone && slots < q.Limit {
-		open := q
-		open.Cursor = state.Open
-		open.Limit -= slots
-		var err error
-		page.Page, err = listOpen(ctx, r, open)
+		page.Page, err = resize(ctx, r, open, page.Page, q.Limit-reserved, q.Limit-slots)
 		if err != nil {
 			return SearchPage{}, err
 		}
@@ -186,6 +211,9 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 			state.Open = *page.Next
 		}
 		state.MoreMatches = state.MoreMatches || (q.MatchesOnly && page.MoreMatches)
+	} else {
+		// The previews fill the page: its open jobs wait for the next.
+		page.Page = Page[Summary]{Items: []Summary{}}
 	}
 	page.MoreMatches = page.MoreMatches || state.MoreMatches
 	if state.Count == 0 {
@@ -200,7 +228,7 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 		access.Previews = append(access.Previews, job)
 	}
 	state.SincePreview = min(openPerPreview, max(0, state.SincePreview+len(page.Items)-openPerPreview*n))
-	state.LockedDone = n == len(rows)
+	state.LockedDone = n == len(rows) && !cut
 	if n > 0 {
 		state.LastID = rows[n-1].ID
 		state.LastTime = rows[n-1].postedAt()
@@ -217,25 +245,99 @@ func List(ctx context.Context, r Reader, q Query) (SearchPage, error) {
 	return page, nil
 }
 
+// openPart reads the first want of a page's open jobs, before it is known how
+// many previews join them (resize then settles it). A relevance page is read
+// whole: ranking again for the rest would cost far more than its few rows.
+func openPart(ctx context.Context, r Reader, q Query, want int) (Page[Summary], error) {
+	if q.Sort != Relevance {
+		q.Limit = want
+	}
+	if q.Limit == 0 {
+		return Page[Summary]{Items: []Summary{}, Next: &q.Cursor}, nil
+	}
+	return listOpen(ctx, r, q)
+}
+
+// resize makes page, read by openPart for had jobs, one of want (at least
+// had). When time runs out it stays short: its cursor goes on from there.
+func resize(ctx context.Context, r Reader, q Query, page Page[Summary], had, want int) (Page[Summary], error) {
+	if q.Sort == Relevance {
+		if len(page.Items) <= want {
+			return page, nil
+		}
+		from, err := relevanceCursor(q.Cursor)
+		if err != nil {
+			return page, err
+		}
+		next := relevancePrefix + strconv.Itoa(from+want)
+		page.Items, page.Next = page.Items[:want], &next
+		return page, nil
+	}
+	if want <= had || page.Next == nil {
+		return page, nil
+	}
+	q.Cursor, q.Limit = *page.Next, want-had
+	rest, err := listOpen(ctx, r, q)
+	if err != nil {
+		if len(page.Items) > 0 && errors.Is(err, ErrTooSlow) {
+			return page, nil
+		}
+		return page, err
+	}
+	rest.Items = append(page.Items, rest.Items...)
+	rest.ProfileMatches += page.ProfileMatches
+	rest.MoreMatches = rest.MoreMatches || page.MoreMatches
+	return rest, nil
+}
+
 // readLocked reads the previews, newest first; only, when not nil, is the
-// jobs they may be.
-func readLocked(ctx context.Context, r Reader, f Filters, state searchCursor, limit int, only []uuid.UUID) ([]previewRow, error) {
+// jobs they may be. A search by words reads the newest day first, as
+// orderedRows does: a common word has thousands of matches in the whole
+// window, and reading them all to show a few took 2 s. cut says time ran out
+// after that day, so there may be more than these.
+func readLocked(ctx context.Context, r Reader, f Filters, state searchCursor, limit int, only []uuid.UUID) (_ []previewRow, cut bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, previewTimeout)
 	defer cancel()
-	f, err := currentEmployers(ctx, f)
+	f, err = currentEmployers(ctx, f)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	query := where(mainT.from(), newerConditions(r, f)).
-		SelectRaw(`j.id, j.title, j.category, j.seniority, j.workplace_type, j.locations, j.applicant_locations,
-			j.date_posted, j.first_seen_at`)
+	stamp, end := mainT.postedAt(), r.Now
 	if state.LastID != uuid.Nil() {
-		query = query.WhereRaw("("+mainT.postedAt()+", j.id) < (?::timestamptz, ?::uuid)", state.LastTime, state.LastID)
+		end = state.LastTime
 	}
-	if only != nil {
-		query = query.WhereRaw("j.id = any(?::uuid[])", pg.UUIDs(only))
+	query := func() *db.Query {
+		query := where(mainT.from(), newerConditions(r, f)).
+			SelectRaw(`j.id, j.title, j.category, j.seniority, j.workplace_type, j.locations, j.applicant_locations,
+			j.date_posted, j.first_seen_at`)
+		if state.LastID != uuid.Nil() {
+			query = query.WhereRaw("("+stamp+", j.id) < (?::timestamptz, ?::uuid)", state.LastTime, state.LastID)
+		}
+		if only != nil {
+			query = query.WhereRaw("j.id = any(?::uuid[])", pg.UUIDs(only))
+		}
+		return query
 	}
-	return limited(ctx, query.OrderByRaw(mainT.postedAt() + " desc, j.id desc").Limit(limit).Get[previewRow])
+	if f.Q == "" || only != nil {
+		rows, err := limited(ctx, query().OrderByRaw(stamp + " desc, j.id desc").Limit(limit).Get[previewRow])
+		return rows, false, err
+	}
+	// The sort isn't the date index's own expression, so Postgres joins the
+	// date and word indexes instead of walking the dates (orderedRows).
+	order := "(" + stamp + " + interval '0 seconds') desc, j.id desc"
+	start := end.Add(-day)
+	rows, err := limitedWords(ctx, query().WhereRaw(stamp+" >= ?", start).OrderByRaw(order).Limit(limit).Get[previewRow])
+	if err != nil || len(rows) == limit {
+		return rows, false, err
+	}
+	older, err := limitedWords(ctx, query().WhereRaw(stamp+" < ?", start).OrderByRaw(order).Limit(limit - len(rows)).Get[previewRow])
+	if err != nil {
+		if len(rows) > 0 && tookTooLong(err) {
+			return rows, true, nil
+		}
+		return nil, false, err
+	}
+	return append(rows, older...), false, nil
 }
 
 func newerConditions(r Reader, f Filters) []clause {

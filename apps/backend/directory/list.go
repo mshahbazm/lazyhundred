@@ -102,17 +102,17 @@ func orderedRows(ctx context.Context, r Reader, q Query, cs []clause, after *cur
 		return rows
 	}
 	order := stamp + " desc, j.id desc"
-	if !r.board || q.Q == "" {
+	if q.Q == "" {
 		return limited(ctx, query().OrderByRaw(order).Limit(count).Get[summaryRow])
 	}
 	start := end.Add(-day)
 	recent := query().WhereRaw(stamp+" >= ?", start).OrderByRaw("(" + stamp + " + interval '0 seconds') desc, j.id desc")
-	rows, err := limited(ctx, recent.Limit(count).Get[summaryRow])
+	rows, err := limitedWords(ctx, recent.Limit(count).Get[summaryRow])
 	if err != nil || len(rows) == count {
 		return rows, err
 	}
 	older := query().WhereRaw(stamp+" < ?", start).OrderByRaw(order)
-	rest, err := limited(ctx, older.Limit(count - len(rows)).Get[summaryRow])
+	rest, err := limitedWords(ctx, older.Limit(count - len(rows)).Get[summaryRow])
 	if err != nil {
 		return nil, err
 	}
