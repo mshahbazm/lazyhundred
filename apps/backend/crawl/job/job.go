@@ -48,7 +48,17 @@ var AllATS = []ATS{
 
 // Disabled is a source we keep the companies of but no longer read or add boards for
 // (its boards are 'paused'). To bring one back: take it out here and set its boards active.
-func Disabled(a ATS) bool { return a == Workday || a == ICIMS || a == UKG || a == Paylocity }
+func Disabled(a ATS) bool {
+	switch a {
+	case Workday, ICIMS, UKG, Paylocity:
+		return true
+	case Rippling:
+		// Its whole job site answers our crawler with a Cloudflare challenge
+		// (since 2026-12-18). Off until Rippling lets us read it.
+		return true
+	}
+	return false
+}
 
 // DisabledSources lists the sources Disabled names, as the database spells them.
 func DisabledSources() []string {

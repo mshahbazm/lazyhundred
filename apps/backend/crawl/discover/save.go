@@ -34,6 +34,7 @@ const (
 	ViaJobText      FoundVia = "job_text"
 	ViaCareersPage  FoundVia = "careers_page"
 	ViaATSDirectory FoundVia = "ats_directory"
+	ViaStapply      FoundVia = "stapply"
 )
 
 type count struct{ found, added int }

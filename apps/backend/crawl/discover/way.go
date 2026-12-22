@@ -1,6 +1,6 @@
 // Package discover finds companies to crawl and adds their boards to
 // crawl.feeds: one file per way (common_crawl, job_text, careers_page,
-// ats_directory), every found board saved through save.go with the way as its
+// ats_directory, stapply), every found board saved through save.go with the way as its
 // found_via. crawl:discover runs a way by hand; the discoverer (scheduler.go)
 // runs slices of them (jobs.go) on its own, carrying on from cursors kept in
 // crawl.discover_state.
@@ -61,7 +61,7 @@ type Way struct {
 }
 
 // Ways is every way, in the order the usage text lists them.
-var Ways = []Way{commonCrawlWay, jobTextWay, careersPageWay, atsDirectoryWay}
+var Ways = []Way{commonCrawlWay, jobTextWay, careersPageWay, atsDirectoryWay, stapplyWay}
 
 // WayFlags are every way's own flags, for the command to declare.
 var WayFlags = []string{"batch", "snapshots", "domains", "top", "list", "limit", "concurrency", "pages", "rescan-days", "max-requests"}

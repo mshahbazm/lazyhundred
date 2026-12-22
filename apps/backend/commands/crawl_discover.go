@@ -38,7 +38,7 @@ func (*CrawlDiscover) Description() string {
 func (*CrawlDiscover) Signals() []os.Signal { return console.ShutdownSignals() }
 
 func (*CrawlDiscover) Arguments() []laravel.Argument {
-	return []laravel.Argument{{Name: "way", Description: "common_crawl, job_text, careers_page or ats_directory (none: list them)", Many: true}}
+	return []laravel.Argument{{Name: "way", Description: "common_crawl, job_text, careers_page, ats_directory or stapply (none: list them)", Many: true}}
 }
 
 func (d *CrawlDiscover) Flags(flags *flag.FlagSet) {
