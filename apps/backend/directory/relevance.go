@@ -1,6 +1,7 @@
 package directory
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -601,12 +602,18 @@ func wordsLane(request context.Context, l *lane, cs []clause, search string) err
 	ctx, cancel := laneContext(request)
 	defer cancel()
 	started := time.Now()
-	found, err := wordsRanking(ctx, cs, wq)
+	found, late, err := wordsRanking(ctx, cs, wq)
 	hits := make([]hit, len(found))
 	for i, id := range found {
 		hits[i] = hit{id: id}
 	}
-	return l.settle(request, hits, err, started)
+	err = l.settle(request, hits, err, started)
+	if late && !l.late {
+		// Half the lane answered: used, but the list isn't kept (guestRanks).
+		l.late = true
+		logLate(l)
+	}
+	return err
 }
 
 // wordsRanking is the jobs matching cs and the words, best first: the jobs
@@ -614,22 +621,36 @@ func wordsLane(request context.Context, l *lane, cs []clause, search string) err
 // (the title's matches are looked for apart, by the title's own index, since
 // among a common word's tens of thousands of matches the newest 2,000 hold
 // few of them), each group by ts_rank_cd. When no job holds every word, one
-// that holds any is better than nothing.
-func wordsRanking(ctx context.Context, cs []clause, wq wordsQuery) ([]uuid.UUID, error) {
+// that holds any is better than nothing. When one of the two reads runs out
+// of time the other's jobs are the ranking, and late says so; an error only
+// when neither found any in time.
+func wordsRanking(ctx context.Context, cs []clause, wq wordsQuery) (_ []uuid.UUID, late bool, err error) {
 	var titled, anywhere []uuid.UUID
-	err := task.Run(ctx,
-		func(ctx context.Context) (err error) {
-			titled, err = matchesRanked(ctx, cs, inTitle, wq.title, wq.all)
-			return
+	var titledErr, anywhereErr error
+	// Its own time running out must not stop the other read.
+	unlessLate := func(err error) error {
+		if tookTooLong(err) {
+			return nil
+		}
+		return err
+	}
+	err = task.Run(ctx,
+		func(ctx context.Context) error {
+			titled, titledErr = matchesRanked(ctx, cs, inTitle, wq.title, wq.all)
+			return unlessLate(titledErr)
 		},
-		func(ctx context.Context) (err error) {
-			anywhere, err = matchesRanked(ctx, cs, inText, wq.all, wq.all)
-			return
+		func(ctx context.Context) error {
+			anywhere, anywhereErr = matchesRanked(ctx, cs, inText, wq.all, wq.all)
+			return unlessLate(anywhereErr)
 		},
 	)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
+	if err = cmp.Or(titledErr, anywhereErr); err != nil && len(titled)+len(anywhere) == 0 {
+		return nil, true, err
+	}
+	late = err != nil
 	out := titled
 	seen := make(map[uuid.UUID]bool, len(titled))
 	for _, id := range titled {
@@ -643,10 +664,10 @@ func wordsRanking(ctx context.Context, cs []clause, wq wordsQuery) ([]uuid.UUID,
 	if len(out) == 0 && wq.any != wq.all {
 		out, err = matchesRanked(ctx, cs, inText, wq.any, wq.any)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
-	return out[:min(len(out), relevantMax)], nil
+	return out[:min(len(out), relevantMax)], late, nil
 }
 
 // What a words query is read against, and how its matches are ranked: the
