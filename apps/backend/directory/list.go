@@ -48,7 +48,7 @@ func listOpen(ctx context.Context, r Reader, q Query) (_ Page[Summary], err erro
 	if q.PostedDays > 0 && time.Duration(q.PostedDays)*day <= r.Delay() {
 		return Page[Summary]{Items: []Summary{}}, nil
 	}
-	ctx, done := r.boundFor(ctx, listTimeout(q))
+	ctx, done := r.bound(ctx)
 	defer done(&err)
 	f, err := currentEmployers(ctx, q.Filters)
 	if err != nil {

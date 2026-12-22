@@ -68,7 +68,7 @@ func logTooSlow(ctx context.Context, q Query, page, attempt int) {
 }
 
 func guestPage(ctx context.Context, r Reader, q Query, page int) (_ SearchPage, err error) {
-	ctx, done := r.boundFor(ctx, listTimeout(q))
+	ctx, done := r.bound(ctx)
 	defer done(&err)
 	// Walking the cached keys keeps a pasted page number bounded even on a cold
 	// server. A normal scroll reads one more page, with just one lookahead row.
@@ -95,7 +95,7 @@ func guestPage(ctx context.Context, r Reader, q Query, page int) (_ SearchPage, 
 
 var guestPages = newSharedCache[SearchPage](guestListFor, guestTimeout, 600)
 
-var guestRelevantPages = newSharedCache[SearchPage](guestListFor, guestRelevanceTimeout, 300)
+var guestRelevantPages = newSharedCache[SearchPage](guestListFor, guestTimeout, 300)
 
 // Relevance already ranks a bounded set of IDs. Keep just that order across
 // pages, fetching the summaries only for the requested slice. Don't cache
@@ -105,7 +105,7 @@ type guestRanking struct {
 	degraded bool
 }
 
-var guestRanks = newSharedCache[guestRanking](guestListFor, guestRelevanceTimeout, 300).keeping(func(g guestRanking) bool { return !g.degraded })
+var guestRanks = newSharedCache[guestRanking](guestListFor, guestTimeout, 300).keeping(func(g guestRanking) bool { return !g.degraded })
 
 func guestOrder(ctx context.Context, r Reader, q Query, f Filters) ([]uuid.UUID, error) {
 	g, err := guestRanks.get(ctx, q.key(), func(ctx context.Context) (guestRanking, error) {

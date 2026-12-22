@@ -46,23 +46,10 @@ func ReaderOf(user *models.User, now time.Time) Reader {
 func GuestReader(now time.Time) Reader { return Reader{Guest: true, Now: now} }
 
 // guestTimeout bounds each read a guest makes (a list, one job), so a heavy
-// search fails fast instead of piling up behind others. Postgres stops the
-// statements too (limitStatements), not only the wait for them.
-// guestRelevanceTimeout is the same for a search by relevance only: it runs
-// the words and the meaning lanes (up to 2 s) and then the reranker, and at
-// launch a slow answer is better than none.
-const (
-	guestTimeout          = 2 * time.Second
-	guestRelevanceTimeout = 2800 * time.Millisecond
-)
-
-// listTimeout is the time a guest's read of the list q has.
-func listTimeout(q Query) time.Duration {
-	if q.Sort == Relevance {
-		return guestRelevanceTimeout
-	}
-	return guestTimeout
-}
+// search ends instead of piling up behind others. Postgres stops the
+// statements too (limitStatements), not only the wait for them. Most answer
+// far sooner; the rest is for a search whose pages must come from disk.
+const guestTimeout = 4 * time.Second
 
 // ErrTooSlow marks a read cut off by its time limit. The board offers
 // a retry, and API callers receive a 503 with code TOO_SLOW.
@@ -72,15 +59,10 @@ var ErrTooSlow error = &web.Error{Status: http.StatusServiceUnavailable, Message
 // for anyone else), and done, deferred with the read's error: it ends the
 // limit and turns a read the limit cut off into ErrTooSlow.
 func (r Reader) bound(ctx context.Context) (_ context.Context, done func(*error)) {
-	return r.boundFor(ctx, guestTimeout)
-}
-
-// boundFor is bound with a guest's limit given (listTimeout).
-func (r Reader) boundFor(ctx context.Context, limit time.Duration) (_ context.Context, done func(*error)) {
 	if !r.Guest {
 		return ctx, func(*error) {}
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	ctx, cancel := context.WithTimeout(ctx, guestTimeout)
 	return ctx, func(err *error) {
 		if *err != nil && (errors.Is(ctx.Err(), context.DeadlineExceeded) || tookTooLong(*err)) {
 			*err = ErrTooSlow

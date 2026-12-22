@@ -91,8 +91,7 @@ const (
 	// ends first; a vector lane that is cold (its pages on disk: 0.4 to 4.6 s
 	// measured on prod) must not hold the whole page up for the read's whole
 	// time, so past this the words alone answer. A guest's read has
-	// guestRelevanceTimeout (2.8 s) less fetchReserve (2.1 s), so a guest's
-	// lanes can have the 2 s.
+	// guestTimeout (4 s) less fetchReserve, so a guest's lanes can have the 2 s.
 	vectorBudget = 2000 * time.Millisecond
 	// nearCandidates is how many jobs the binary-quantized index proposes
 	// (by Hamming distance) for re-ranking by exact cosine on the halfvec;
